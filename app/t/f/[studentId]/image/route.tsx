@@ -1,5 +1,3 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import { ImageResponse } from "next/og";
 import type { NextRequest } from "next/server";
 import { getAdminClientOrNull } from "@/lib/supabase/admin";
@@ -14,18 +12,27 @@ import { getPublicOrigin } from "@/lib/site-public-url";
 
 export const revalidate = 3600;
 
-// Lido uma vez por instância de servidor (ficheiro local, sem pedido de rede — ao contrário de
-// carregar uma Google Font em runtime, o que reintroduziria o mesmo tipo de falha silenciosa
-// que o avatar remoto já causava).
+// Lida uma vez por instância de servidor a partir dos estáticos do próprio site (`/fonts/…`).
+// Não usa `fs`: no Cloudflare Workers não há sistema de ficheiros. Não é uma Google Font
+// remota, por isso não reintroduz a falha silenciosa que o avatar remoto já causava.
 let displayFontPromise: Promise<{ name: string; data: ArrayBuffer; weight: 400; style: "normal" }> | null = null;
-function loadDisplayFont() {
+function loadDisplayFont(requestUrl: string) {
   if (!displayFontPromise) {
-    displayFontPromise = readFile(path.join(process.cwd(), "public/fonts/BebasNeue-Regular.ttf")).then((buf) => ({
-      name: DISPLAY_FONT_FAMILY,
-      data: buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer,
-      weight: 400 as const,
-      style: "normal" as const,
-    }));
+    displayFontPromise = fetch(new URL("/fonts/BebasNeue-Regular.ttf", requestUrl))
+      .then((res) => {
+        if (!res.ok) throw new Error(`font ${res.status}`);
+        return res.arrayBuffer();
+      })
+      .then((data) => ({
+        name: DISPLAY_FONT_FAMILY,
+        data,
+        weight: 400 as const,
+        style: "normal" as const,
+      }))
+      .catch((err) => {
+        displayFontPromise = null;
+        throw err;
+      });
   }
   return displayFontPromise;
 }
@@ -59,7 +66,7 @@ function fallbackImage() {
   );
 }
 
-export async function GET(_request: NextRequest, { params }: { params: Promise<{ studentId: string }> }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ studentId: string }> }) {
   const { studentId } = await params;
   const ctaHost = hostOnly(getPublicOrigin());
 
@@ -73,7 +80,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     return new ImageResponse(fallbackImage(), { width: FIGHTER_CARD_WIDTH, height: FIGHTER_CARD_HEIGHT });
   }
 
-  const fonts = await loadDisplayFont()
+  const fonts = await loadDisplayFont(request.url)
     .then((font) => [font])
     .catch(() => []);
 

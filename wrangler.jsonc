@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "main": "cloudflare/worker.ts",
+  "name": "kfs-online",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "kfs-online" }],
+  "r2_buckets": [{ "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "kfs-online-cache" }],
+  "observability": { "enabled": true }
+  // Crons DESLIGADOS no teste: o worker usa a BD de produção e duplicaria emails/cobranças.
+  // Ligar só quando a Vercel deixar de correr os crons:
+  // ,"triggers": { "crons": ["0 3 * * *", "0 6 * * *", "0 6 1 * *", "0 7 * * *", "30 7 * * *", "0 8 * * 1", "0 9 * * *", "0 10 * * *"] }
+}

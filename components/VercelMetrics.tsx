@@ -23,7 +23,8 @@ export function VercelMetrics() {
   const hasConsent = useHasAnalyticsConsent();
   const enableSpeed = process.env.NEXT_PUBLIC_ENABLE_SPEED_INSIGHTS === "true";
 
-  if (!hasConsent) return null;
+  // Fora da Vercel os endpoints /_vercel/* não existem.
+  if (!hasConsent || process.env.NEXT_PUBLIC_DEPLOY_TARGET === "cloudflare") return null;
 
   return (
     <>

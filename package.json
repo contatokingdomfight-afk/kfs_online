@@ -43,7 +43,11 @@
     "db:studio": "prisma studio",
     "db:migrate-data": "tsx scripts/migrate-old-db-to-eu.ts",
     "db:migrate-ama-only": "tsx scripts/migrate-old-db-to-eu.ts --ama-only",
-    "db:migrate-extended": "tsx scripts/migrate-old-db-to-eu.ts --extended-only"
+    "db:migrate-extended": "tsx scripts/migrate-old-db-to-eu.ts --extended-only",
+    "cf:build": "node -e \"process.env.DEPLOY_TARGET='cloudflare';require('child_process').execSync('npx opennextjs-cloudflare build',{stdio:'inherit',env:process.env})\"",
+    "cf:deploy": "wrangler deploy",
+    "cf:secrets": "wrangler secret bulk .env.cloudflare",
+    "cf:size": "wrangler deploy --dry-run --outdir .wrangler/dryrun"
   },
   "dependencies": {
     "@capacitor/android": "^8.3.4",
@@ -66,7 +70,7 @@
     "date-fns-tz": "^3.2.0",
     "html5-qrcode": "^2.3.8",
     "lucide-react": "^1.47.0",
-    "next": "15.5.14",
+    "next": "~15.5.28",
     "pdfjs-dist": "^6.3.289",
     "qrcode": "^1.5.4",
     "react": "^18.3.0",
@@ -82,7 +86,8 @@
   "devDependencies": {
     "@capacitor/assets": "^3.0.5",
     "@lhci/cli": "^0.14.0",
-    "@next/bundle-analyzer": "^15.5.14",
+    "@next/bundle-analyzer": "~15.5.28",
+    "@opennextjs/cloudflare": "^1.20.13",
     "@playwright/test": "^1.52.0",
     "@types/node": "^22.9.0",
     "@types/pg": "^8.20.0",
@@ -91,7 +96,7 @@
     "@types/react-dom": "^19.0.0",
     "dotenv": "^16.4.7",
     "eslint": "^8.57.0",
-    "eslint-config-next": "15.5.14",
+    "eslint-config-next": "~15.5.28",
     "pg": "^8.20.0",
     "postcss": "^8.4.49",
     "prisma": "^5.22.0",
@@ -99,6 +104,7 @@
     "tailwindcss": "^3.4.15",
     "tsx": "^4.19.2",
     "typescript": "^5.6.3",
-    "vitest": "^3.0.5"
+    "vitest": "^3.0.5",
+    "wrangler": "^4.152.0"
   }
 }

@@ -1,12 +1,26 @@
 import bundleAnalyzer from "@next/bundle-analyzer";
 import { withSentryConfig } from "@sentry/nextjs";
+import path from "node:path";
 
 const withBundleAnalyzer = bundleAnalyzer({
   enabled: process.env.ANALYZE === "true",
 });
 
+/** Build para Cloudflare Workers (OpenNext): sem Sentry no servidor por causa do limite de 10 MiB. */
+const isCloudflare = process.env.DEPLOY_TARGET === "cloudflare";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  env: { NEXT_PUBLIC_DEPLOY_TARGET: isCloudflare ? "cloudflare" : "vercel" },
+  webpack(config, { isServer }) {
+    if (isCloudflare && isServer) {
+      config.resolve.alias = {
+        ...config.resolve.alias,
+        "@sentry/nextjs$": path.resolve("lib/cloudflare/sentry-server-stub.ts"),
+      };
+    }
+    return config;
+  },
   /** Tribo: até 4 imagens × 3 MB no FormData da Server Action (o default do Next é 1 MB). */
   experimental: {
     serverActions: {
@@ -27,14 +41,16 @@ const nextConfig = {
   },
 };
 
-export default withSentryConfig(withBundleAnalyzer(nextConfig), {
-  org: process.env.SENTRY_ORG,
-  project: process.env.SENTRY_PROJECT,
-  silent: !process.env.CI,
-  widenClientFileUpload: true,
-  disableLogger: true,
-  automaticVercelMonitors: true,
-  sourcemaps: {
-    disable: process.env.NODE_ENV !== "production",
-  },
-});
+export default isCloudflare
+  ? withBundleAnalyzer(nextConfig)
+  : withSentryConfig(withBundleAnalyzer(nextConfig), {
+      org: process.env.SENTRY_ORG,
+      project: process.env.SENTRY_PROJECT,
+      silent: !process.env.CI,
+      widenClientFileUpload: true,
+      disableLogger: true,
+      automaticVercelMonitors: true,
+      sourcemaps: {
+        disable: process.env.NODE_ENV !== "production",
+      },
+    });
