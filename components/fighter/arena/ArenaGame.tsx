@@ -89,6 +89,20 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
   const [saved, setSaved] = useState<ArenaFinishResponse | null>(null);
   const [runId, setRunId] = useState(0);
   const [stageId, setStageId] = useState<StageId>(defaultStage);
+  // App instalada presa na vertical (manifest) ou iPhone: se o ecrã está na vertical, o próprio jogo roda 90°.
+  const [portrait, setPortrait] = useState(false);
+  useEffect(() => {
+    const mq = matchMedia("(orientation: portrait)");
+    const on = () => setPortrait(mq.matches);
+    on();
+    mq.addEventListener?.("change", on);
+    return () => mq.removeEventListener?.("change", on);
+  }, []);
+  const rotated = touch && portrait;
+  // Ao sair da página, devolve a orientação ao sistema.
+  useEffect(() => () => {
+    try { (window.screen as unknown as { orientation?: { unlock?: () => void } }).orientation?.unlock?.(); } catch { /* opcional */ }
+  }, []);
 
   // Pré-visualização do cenário atrás do ecrã inicial.
   useEffect(() => {
@@ -268,17 +282,20 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
   };
   const padAt = (e: RPointerEvent) => {
     const b = padRef.current!.getBoundingClientRect();
-    const x = (e.clientX - b.left) / b.width;
+    // Com o jogo rodado 90°, o eixo horizontal do pad corre de cima para baixo no ecrã.
+    const x = rotated ? (e.clientY - b.top) / b.height : (e.clientX - b.left) / b.width;
     setDir(x < 0.42 ? "left" : x > 0.58 ? "right" : null);
   };
 
   const begin = async (full: boolean) => {
     if (full) await enterFs();
+    // Android (app instalada ou ecrã inteiro): pede a horizontal ao sistema; se não der, o jogo roda sozinho.
+    try { await (window.screen as unknown as { orientation?: { lock?: (o: string) => Promise<void> } }).orientation?.lock?.("landscape"); } catch { /* sem permissão: fica a rotação do jogo */ }
     setPaused(false); setResult(null); setSaved(null);
     setScreen("play"); setRunId((n) => n + 1);
   };
 
-  const wrapCls = [s.wrap, pixel.variable, fs ? s.fs : "", touch ? s.touchMode : ""].join(" ");
+  const wrapCls = [s.wrap, pixel.variable, fs ? s.fs : "", touch ? s.touchMode : "", rotated ? s.rotated : ""].join(" ");
   const st = result?.stats;
   const acc = st && st.thrown ? Math.round((st.landed / st.thrown) * 100) : 0;
 
@@ -389,9 +406,6 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
           <div className={`${s.tb} ${s.kick} ${s.tKR}`} {...btn("kickR")}><i>🦵</i>TRÁS</div>
           <div className={`${s.tb} ${s.tSp}`} {...btn("special")}><i>⚡</i>{player.special.label.slice(0, 8)}</div>
         </div>
-      )}
-      {touch && (
-        <div className={s.rotate}><span className={s.pix}>↻</span>Roda o telemóvel para a horizontal para lutar.</div>
       )}
     </div>
   );

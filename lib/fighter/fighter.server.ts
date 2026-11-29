@@ -14,6 +14,7 @@ import {
   type UnlockContext,
 } from "./catalog";
 import type { FighterAvatarState } from "./look";
+import { isLegend } from "./arena/config";
 
 export type FighterTraitRow = { code: string; kind: string; note: string | null; createdAt: string };
 
@@ -120,5 +121,6 @@ export async function loadUnlockContext(fallback: SupabaseClient, studentId: str
     totalClasses: stats.totalClasses,
     consecutiveWeeks: stats.consecutiveWeeks,
     hasGrade: (grades.data ?? []).length > 0,
+    everything: isLegend(studentId),
   };
 }

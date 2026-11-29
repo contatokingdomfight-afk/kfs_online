@@ -24,9 +24,15 @@
   position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 60;
   border: 0; border-radius: 0; display: flex; align-items: center; justify-content: center; container-type: size;
 }
-.fs .stage, .touchMode .stage { width: min(100vw, calc(100vh * 16 / 9)); }
+/* O palco encaixa na área do jogo (unidades do contentor: funcionam também com o jogo rodado). */
+.fs .stage, .touchMode .stage { width: min(100cqw, calc(100cqh * 16 / 9)); }
+/* Ecrã na vertical sem poder rodar (app instalada / iPhone): o jogo roda 90° e ocupa o ecrã deitado. */
+.touchMode.rotated {
+  inset: auto; top: 0; left: 0; width: 100vh; height: 100vw;
+  transform-origin: top left; transform: rotate(90deg) translateY(-100%);
+}
 @supports (height: 100dvh) {
-  .fs .stage, .touchMode .stage { width: min(100vw, calc(100dvh * 16 / 9)); }
+  .touchMode.rotated { width: 100dvh; height: 100dvw; }
 }
 
 /* HUD */
@@ -102,10 +108,6 @@
 .tSp { right: calc(var(--r) + var(--u) * 55); bottom: calc(var(--u) * 17); width: calc(var(--u) * 23); height: calc(var(--u) * 23); background: radial-gradient(circle, #fde047, #f59e0b); color: #111; text-shadow: none; border-color: #fef9c3; box-shadow: 0 0 calc(var(--u) * 4) #fde04799; }
 .off { filter: grayscale(1) brightness(.55); box-shadow: none; }
 
-.rotate { display: none; }
-@media (orientation: portrait) {
-  .touchMode .rotate { display: flex; position: absolute; inset: 0; z-index: 10; background: #05060a; align-items: center; justify-content: center; text-align: center; padding: 24px; font-size: 15px; flex-direction: column; gap: 14px; }
-}
 @media (prefers-reduced-motion: reduce) { .tb { transition: none; } }
 
 /* Escolha do lugar do combate */

@@ -101,9 +101,12 @@ export type UnlockContext = {
   consecutiveWeeks: number;
   /** Já tem um grau atribuído (exame ou migração) em alguma modalidade. */
   hasGrade: boolean;
+  /** Lendas da escola: o armário inteiro está desbloqueado. */
+  everything?: boolean;
 };
 
 export function isUnlocked(rule: UnlockRule, ctx: UnlockContext): boolean {
+  if (ctx.everything) return true;
   switch (rule.kind) {
     case "free":
       return true;
