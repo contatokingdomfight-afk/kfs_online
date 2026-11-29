@@ -20,7 +20,11 @@ import {
 import { buildFighterLook, type FighterAvatarState } from "@/lib/fighter/look";
 import type { LevelInfo } from "@/lib/levels";
 import type { FighterAttributes } from "@/lib/fighter/fighter-attributes.server";
+import { InlineInfoTip } from "@/components/ui/InlineInfoTip";
+import { ARENA_DAILY_SCORED_MATCHES } from "@/lib/fighter/arena/config";
 import { saveFighterLook } from "./actions";
+
+const HOW_IT_WORKS = `O teu Fighter é o espelho do teu treino. Os atributos vêm das tuas avaliações de performance; o golpe especial é a técnica que o coach marca em ti; o coach também marca o teu físico (pernas fortes, ombros largos…) e a braçadeira tem as cores do teu grau. O armário é só visual: as peças desbloqueiam-se a treinar. Na Arena ganhas Pontos de Arena (só nos primeiros ${ARENA_DAILY_SCORED_MATCHES} combates de cada dia), que não mexem no nível nem nos graus.`;
 
 type Props = {
   name: string;
@@ -95,6 +99,7 @@ export function FighterStudio({ name, schoolName, avatar, traits, grade, ctx, le
           <div className="flex flex-wrap items-center gap-2 justify-center sm:justify-start">
             <h1 className="text-2xl font-extrabold text-[var(--text-primary)]">{name}</h1>
             {legend && <span className="rounded-md border border-[#facc15] px-1.5 py-0.5 font-mono text-[11px] font-bold text-[#facc15]">⭐ LENDA</span>}
+            <InlineInfoTip ariaLabel="Como funciona o Fighter" detail={HOW_IT_WORKS} />
           </div>
           <p className="text-sm text-[var(--text-secondary)]">
             {[schoolName ?? "PM Team", grade.modality, grade.name ? `Grau ${grade.name}` : null].filter(Boolean).join(" · ")}
@@ -106,7 +111,7 @@ export function FighterStudio({ name, schoolName, avatar, traits, grade, ctx, le
               <div className="h-full" style={{ width: `${pct}%`, background: "linear-gradient(90deg,#f97316,#eab308)" }} />
             </div>
           </div>
-          <p className="mt-1 text-xs text-[var(--text-secondary)] tabular-nums">{level.xp} XP · faltam {level.nextLevelAt - level.xp} para o nível {level.level + 1}</p>
+          <p className="mt-1 text-xs text-[var(--text-secondary)] tabular-nums">{level.xp} XP · faltam {level.nextLevelAt - level.xp}</p>
 
           <div className="mt-4 flex flex-wrap gap-2 justify-center sm:justify-start">
             <Link href="/dashboard/fighter/arena" className="inline-flex items-center gap-2 rounded-[var(--radius-md)] bg-[#f97316] px-4 py-2.5 text-sm font-bold text-[#111] no-underline">
@@ -218,11 +223,12 @@ export function FighterStudio({ name, schoolName, avatar, traits, grade, ctx, le
       {/* ---------- Atributos e identidade ---------- */}
       <div className="grid gap-4 md:grid-cols-[1.3fr_1fr]">
         <section className={card} aria-labelledby="attr-title">
-          <div className="flex items-baseline justify-between gap-2 mb-3">
+          <div className="flex items-center gap-2 mb-3">
             <h2 id="attr-title" className={label}>Atributos</h2>
-            <span className="text-[11px] text-[var(--text-secondary)]">
-              {legend ? "Lenda: sempre no máximo" : attributes ? (attributes.physicalOnly ? "da avaliação física" : "da tua avaliação") : "sem avaliação"}
-            </span>
+            <InlineInfoTip
+              ariaLabel="Sobre os atributos"
+              detail={`${legend ? "Lenda: sempre no máximo. " : attributes ? (attributes.physicalOnly ? "Vêm da tua avaliação física. " : "Vêm das tuas avaliações de performance. ") : "Ainda sem avaliação: na Arena lutas com 5 em tudo. "}Na Arena: Técnico dá golpes mais fortes; Tático, recuperação mais rápida; Físico, mais energia; Mental, aguentas mais com pouca vida; Teórico, enches o ⚡ mais depressa. A diferença máxima entre dois alunos é de 15 %.`}
+            />
           </div>
           {attributes ? (
             <ul className="flex flex-col gap-2">
@@ -243,7 +249,7 @@ export function FighterStudio({ name, schoolName, avatar, traits, grade, ctx, le
               })}
             </ul>
           ) : (
-            <p className="text-sm text-[var(--text-secondary)]">Na Arena lutas com 5 em tudo. Quando o coach te avaliar, o Fighter fica com os teus valores.</p>
+            <p className="text-sm text-[var(--text-secondary)]">Sem avaliação ainda.</p>
           )}
         </section>
 
@@ -251,13 +257,18 @@ export function FighterStudio({ name, schoolName, avatar, traits, grade, ctx, le
           <div className="flex items-center gap-3">
             <FighterEmblem code={avatar.signatureCode} size={44} className="rounded-md shrink-0" />
             <div className="min-w-0">
-              <div className={label}>A tua Marca</div>
+              <div className="flex items-center gap-1.5">
+                <span className={label}>A tua Marca</span>
+                <InlineInfoTip ariaLabel="Sobre a Marca" detail="O teu emblema pixel: só tu o tens em toda a rede PM Team, e é teu para sempre, mesmo que mudes o resto do visual." />
+              </div>
               <div className="font-mono text-sm font-bold text-[var(--text-primary)]">{emblemTag(avatar.signatureCode)}</div>
-              <div className="text-xs text-[var(--text-secondary)]">Única em toda a rede.</div>
             </div>
           </div>
           <div>
-            <div className={`${label} mb-2`}>Marcado pelo coach</div>
+            <div className="mb-2 flex items-center gap-1.5">
+              <span className={label}>Marcado pelo coach</span>
+              <InlineInfoTip ariaLabel="Sobre o que o coach marca" detail="O coach marca a tua técnica de assinatura (vira o teu golpe especial na Arena) e o teu físico (o avatar muda). Não dá para escolher: vem do que ele vê no treino." />
+            </div>
             {traitDefs.length > 0 ? (
               <div className="flex flex-wrap gap-1.5">
                 {traitDefs.map((t) => (
@@ -267,7 +278,7 @@ export function FighterStudio({ name, schoolName, avatar, traits, grade, ctx, le
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-[var(--text-secondary)]">Ainda nada. O coach marca a tua técnica de assinatura e o teu físico.</p>
+              <p className="text-xs text-[var(--text-secondary)]">Ainda nada.</p>
             )}
           </div>
         </section>

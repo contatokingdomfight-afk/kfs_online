@@ -14,7 +14,6 @@ import {
 } from "@/lib/fighter/fighter.server";
 import { loadFighterAttributes } from "@/lib/fighter/fighter-attributes.server";
 import { isLegend } from "@/lib/fighter/arena/config";
-import { HowItWorks } from "./HowItWorks";
 import { FighterStudio } from "./FighterStudio";
 
 export const metadata = { title: "O meu Fighter" };
@@ -77,7 +76,6 @@ export default async function FighterPage() {
         attributes={shownAttributes}
         legend={legend}
       />
-      <HowItWorks />
     </div>
   );
 }

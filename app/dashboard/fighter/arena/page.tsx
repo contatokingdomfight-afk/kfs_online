@@ -4,6 +4,7 @@ import { getCurrentStudentId } from "@/lib/auth/get-current-student";
 import { requirePlan } from "@/lib/require-plan";
 import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { PixelFighter } from "@/components/fighter/PixelFighter";
+import { InlineInfoTip } from "@/components/ui/InlineInfoTip";
 import { CPU_TIERS, cpuLook, ARENA_DAILY_SCORED_MATCHES, isLegend } from "@/lib/fighter/arena/config";
 import { loadFighterAvatar, loadFighterGrade, loadFighterTraits } from "@/lib/fighter/fighter.server";
 import { buildFighterLook } from "@/lib/fighter/look";
@@ -42,39 +43,39 @@ export default async function ArenaPage() {
         </Link>
       </div>
 
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+      <header className="flex flex-col gap-3">
+        <div className="flex items-center gap-2">
           <h1 className="text-2xl font-extrabold text-[var(--text-primary)]">Arena</h1>
-          <p className="text-sm text-[var(--text-secondary)] max-w-[60ch]">
-            Treina contra a CPU e desafia o Fighter dos teus colegas. A Arena dá <b>Pontos de Arena</b>: não mexe no teu nível,
-            nos atributos nem na graduação, que vêm do treino real.
-          </p>
+          <InlineInfoTip
+            ariaLabel="Sobre a Arena"
+            detail={`Treina contra a CPU e desafia o Fighter dos teus colegas. A Arena dá Pontos de Arena para o ranking da escola (últimos 30 dias): não mexe no teu nível, nos atributos nem na graduação, que vêm do treino real. Só os primeiros ${ARENA_DAILY_SCORED_MATCHES} combates de cada dia dão pontos.`}
+          />
         </div>
-        <div className="flex flex-wrap items-stretch gap-2">
         <Link
           href="/dashboard/fighter"
-          className="flex items-center gap-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] py-1 pl-1.5 pr-3 no-underline hover:border-[#f97316]"
+          className="flex w-full items-center gap-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-2 pr-4 no-underline hover:border-[#f97316]"
+          style={{ background: "linear-gradient(120deg,#2a1a0e,var(--surface) 60%)" }}
         >
-          <span className="rounded-[var(--radius-sm)] px-0.5" style={stage}>
-            <PixelFighter look={myLook} scale={1.8} title="O teu Fighter" />
+          <span className="rounded-[var(--radius-md)] px-1" style={stage}>
+            <PixelFighter look={myLook} scale={2.2} title="O teu Fighter" />
           </span>
-          <span className="text-sm font-bold text-[var(--text-primary)]">O meu Fighter</span>
+          <span className="flex-1 text-base font-bold text-[var(--text-primary)]">O meu Fighter</span>
+          <span className="text-lg text-[var(--text-secondary)]" aria-hidden>›</span>
         </Link>
         {summary && (
-          <div className="flex gap-2 text-center">
+          <div className="grid grid-cols-3 gap-2 text-center">
             {[
               [summary.pointsTotal, "pontos"],
               [`${summary.scoredToday}/${ARENA_DAILY_SCORED_MATCHES}`, "com pontos hoje"],
               [`${summary.desafio.w}–${summary.desafio.l}`, "desafios"],
             ].map(([v, l]) => (
-              <div key={String(l)} className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 min-w-[84px]">
+              <div key={String(l)} className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
                 <div className="font-mono text-lg font-bold text-[var(--text-primary)] tabular-nums">{v}</div>
                 <div className="text-[11px] text-[var(--text-secondary)]">{l}</div>
               </div>
             ))}
           </div>
         )}
-        </div>
       </header>
 
       {!tablesReady && (
@@ -103,9 +104,9 @@ export default async function ArenaPage() {
       )}
 
       <section className="flex flex-col gap-3">
-        <div className="flex items-baseline justify-between gap-2">
+        <div className="flex items-center gap-2">
           <h2 className={h2}>Treino contra a CPU</h2>
-          <span className="text-xs text-[var(--text-secondary)]">Vence um sparring para desbloquear o seguinte</span>
+          <InlineInfoTip ariaLabel="Sobre o treino contra a CPU" detail={`${CPU_TIERS.length} sparrings, do mais fácil ao mais difícil: ${CPU_TIERS.map((t) => `${t.name} (${t.style.replace(/.$/, "").toLowerCase()})`).join("; ")}. Vence um para desbloquear o seguinte.`} />
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           {CPU_TIERS.map((t) => {
@@ -120,7 +121,6 @@ export default async function ArenaPage() {
                   <b className="text-sm text-[var(--text-primary)]">{t.tier}. {t.name}</b>
                   <span className="text-xs">{beaten ? "✅" : open ? "" : "🔒"}</span>
                 </div>
-                <p className="text-xs text-[var(--text-secondary)] mt-0.5 min-h-[2.6em]">{t.style}</p>
                 <div className="mt-2 text-center text-xs font-bold rounded-[var(--radius-md)] py-1.5 border border-[var(--border)]"
                   style={open ? { background: "var(--primary)", color: "#fff", borderColor: "var(--primary)" } : undefined}>
                   {open ? (beaten ? "Lutar outra vez" : "Lutar") : `Vence o ${CPU_TIERS[t.tier - 2]?.name ?? ""}`}
@@ -138,9 +138,12 @@ export default async function ArenaPage() {
 
       <div className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
         <section className="flex flex-col gap-3 min-w-0">
-          <div className="flex items-baseline justify-between gap-2">
+          <div className="flex items-center gap-2">
             <h2 className={h2}>Desafiar um colega</h2>
-            <span className="text-xs text-[var(--text-secondary)]">Lutas contra o Fighter dele, com os atributos e o estilo reais. ⭐ Lendas: o desafio máximo</span>
+            <InlineInfoTip
+              ariaLabel="Sobre os desafios"
+              detail="Lutas contra o Fighter de um colega da tua escola e do teu escalão, controlado pela CPU com os atributos e o golpe especial dele. Ele recebe o resultado e pode pedir a desforra. As Lendas (⭐) são o desafio máximo."
+            />
           </div>
           {opponents.length === 0 ? (
             <p className={`${card} text-sm text-[var(--text-secondary)]`}>Ainda não há colegas da tua escola e do teu escalão para desafiar.</p>
@@ -161,7 +164,13 @@ export default async function ArenaPage() {
         </section>
 
         <section className={`${card} h-fit`}>
-          <h2 className={`${h2} mb-3`}>Ranking da Arena · 30 dias</h2>
+          <div className="mb-3 flex items-center gap-2">
+            <h2 className={h2}>Ranking da Arena · 30 dias</h2>
+            <InlineInfoTip
+              ariaLabel="Sobre o ranking da Arena"
+              detail={`Soma dos Pontos de Arena dos últimos 30 dias na tua escola. Só os primeiros ${ARENA_DAILY_SCORED_MATCHES} combates de cada dia dão pontos: treinar no tatame continua a valer mais.`}
+            />
+          </div>
           {!summary || summary.ranking.length === 0 ? (
             <p className="text-sm text-[var(--text-secondary)]">Ainda ninguém tem pontos. Sê o primeiro!</p>
           ) : (
@@ -174,9 +183,6 @@ export default async function ArenaPage() {
               ))}
             </ol>
           )}
-          <p className="mt-3 text-xs text-[var(--text-secondary)]">
-            Pontos só nos primeiros {ARENA_DAILY_SCORED_MATCHES} combates de cada dia: treinar no tatame continua a valer mais.
-          </p>
         </section>
       </div>
     </div>
