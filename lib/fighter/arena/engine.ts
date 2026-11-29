@@ -3,14 +3,16 @@
  * O desenho e os controlos vivem em components/fighter/arena/ArenaGame.tsx.
  */
 import { drawFighter, FIGHTER_VIEW_H, FIGHTER_VIEW_Y, type FighterLook } from "../pixel-fighter";
-import { LEGEND_BONUS, type ArenaAiProfile, type ArenaAttributes, type ArenaFighterSetup, type ArenaMoveName, type ArenaSpecial } from "./config";
+import { LEGEND_BONUS, type ArenaAiProfile, type ArenaAttributes, type ArenaFighterSetup, type ArenaMoveName, type ArenaSpecial, type SpecialPose } from "./config";
 
 // ---------------------------------------------------------------- Poses (grelhas de cor)
 
-export const POSE_W = 30;
+export const POSE_W = 32;
 export const POSE_H = FIGHTER_VIEW_H;
 export type PoseName =
-  | "idle" | "walk" | "jab" | "jabW" | "cross" | "crossW" | "kickF" | "kickFW" | "kickR" | "kickRW" | "teep" | "teepW" | "block" | "hit";
+  | "idle" | "walk" | "block" | "hit" | "victory"
+  | "jab" | "jabW" | "cross" | "crossW" | "hook" | "hookW" | "upper" | "upperW" | "elbow" | "elbowW"
+  | "kickF" | "kickFW" | "kickChamber" | "kickLow" | "kickMid" | "kickHigh" | "teep" | "teepW" | "knee" | "kneeW";
 export type PoseGrid = (string | null)[][];
 
 function shade(hex: string, f: number): string {
@@ -21,7 +23,8 @@ function shade(hex: string, f: number): string {
 
 /**
  * Gera as poses a partir do lutador de frente (virado para a direita: x 16–19 = mão/perna da frente,
- * x 4–11 = de trás). A altura (alto/baixo) desloca o tronco; as pernas fortes engrossam os chutes.
+ * x 4–11 = de trás). Cada técnica tem preparação (…W / Chamber) e golpe. A altura (alto/baixo) desloca o
+ * tronco; as pernas fortes engrossam os chutes.
  */
 export function buildPoses(look: FighterLook): Record<PoseName, PoseGrid> {
   const clean: FighterLook = { ...look, aura: null, limbs: [] };
@@ -32,66 +35,125 @@ export function buildPoses(look: FighterLook): Record<PoseName, PoseGrid> {
   const u = (y: number) => y - h; // linhas do tronco para cima
   const legTop = 18 - h;
   const clr = (g: PoseGrid, x0: number, x1: number, y0: number, y1: number) => {
-    for (let y = Math.max(0, y0); y <= Math.min(POSE_H - 1, y1); y++) for (let x = x0; x <= x1; x++) g[y][x] = null;
+    for (let y = Math.max(0, y0); y <= Math.min(POSE_H - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(POSE_W - 1, x1); x++) g[y][x] = null;
   };
   const box = (g: PoseGrid, x0: number, x1: number, y0: number, y1: number, c: string) => {
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (y >= 0 && y < POSE_H && x >= 0 && x < POSE_W) g[y][x] = c;
   };
-  const skin = look.skin, dark = shade(skin, -0.25), glove = look.gloves, gd = shade(glove, -0.3), wrap = "#f1f1f1";
-  const thick = look.morph.legs ? 1 : 0;
-  const diag = (g: PoseGrid, x0: number, y0: number, x1: number, y1: number) => {
-    const n = x1 - x0;
-    for (let t = 0; t <= n; t++) {
-      const x = x0 + t, y = Math.round(y0 + ((y1 - y0) * t) / n);
-      box(g, x, x, y, y + 1 + thick, t > n - 2 ? wrap : skin);
+  /** Segmento grosso entre dois pontos (membros em ângulo). */
+  const line = (g: PoseGrid, x0: number, y0: number, x1: number, y1: number, c: string, t = 2) => {
+    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+    for (let i = 0; i <= n; i++) {
+      const x = Math.round(x0 + ((x1 - x0) * i) / n), y = Math.round(y0 + ((y1 - y0) * i) / n);
+      box(g, x, x + t - 1, y, y + t - 1, c);
     }
-    box(g, x1 + 1, x1 + 2, y1 - 1, y1 + 1 + thick, dark);
   };
+  /** Inclina o tronco (tudo acima das pernas) dx colunas: negativo = para trás. */
+  const lean = (g: PoseGrid, dx: number) => {
+    for (let y = 0; y < legTop; y++) {
+      const row = g[y];
+      g[y] = dx < 0 ? [...row.slice(-dx), ...Array<string | null>(-dx).fill(null)] : [...Array<string | null>(dx).fill(null), ...row.slice(0, POSE_W - dx)];
+    }
+  };
+  const skin = look.skin, dark = shade(skin, -0.25), glove = look.gloves, gd = shade(glove, -0.3), wrap = "#f1f1f1";
+  const lt = 2 + (look.morph.legs ? 1 : 0); // grossura das pernas
+  const at = 2 + (look.morph.arms ? 1 : 0); // grossura dos braços
+  const frontArm = (g: PoseGrid) => clr(g, 15, 20, u(9), u(14));
+  const rearArm = (g: PoseGrid) => clr(g, 3, 7, u(9), u(14));
   const frontLeg = (g: PoseGrid) => clr(g, 13, 16, legTop, 23);
   const rearLeg = (g: PoseGrid) => clr(g, 7, 11, legTop, 23);
+  const gloveAt = (g: PoseGrid, x: number, y: number, w = 3, hh = 3) => { box(g, x, x + w - 1, y, y + hh - 1, glove); box(g, x, x + w - 1, y + hh - 1, y + hh - 1, gd); };
+  /** Perna de chute: coxa do quadril ao joelho, canela do joelho ao pé, ligadura e pé. */
+  const leg = (g: PoseGrid, hip: [number, number], knee: [number, number], foot: [number, number]) => {
+    line(g, hip[0], hip[1], knee[0], knee[1], skin, lt);
+    line(g, knee[0], knee[1], foot[0], foot[1], skin, lt);
+    box(g, foot[0] - 1, foot[0], foot[1], foot[1] + lt - 1, wrap);
+    box(g, foot[0] + 1, foot[0] + 2, foot[1] - 1, foot[1] + lt, dark);
+  };
 
+  // Base
   const idle = base();
-  const walk = base(); frontLeg(walk); box(walk, 14, 16 + thick, legTop, 21, skin); box(walk, 14, 16 + thick, 22, 22, wrap); box(walk, 14, 16, 23, 23, dark);
-  const jab = base(); clr(jab, 16, 19, u(9), u(14)); box(jab, 16, 21, u(11), u(12), skin); box(jab, 16, 21, u(12), u(12), dark); box(jab, 22, 24, u(10), u(12), glove); box(jab, 22, 24, u(12), u(12), gd);
-  const jabW = base(); clr(jabW, 16, 19, u(9), u(14)); box(jabW, 16, 18, u(11), u(12), skin); box(jabW, 18, 20, u(10), u(12), glove);
-  const cross = base(); clr(cross, 4, 7, u(9), u(14)); clr(cross, 16, 19, u(9), u(14));
-  box(cross, 14, 16, u(7), u(9), glove); box(cross, 14, 16, u(9), u(9), gd);
-  box(cross, 8, 22, u(11), u(12), skin); box(cross, 8, 22, u(12), u(12), dark); box(cross, 23, 25, u(10), u(12), glove); box(cross, 23, 25, u(12), u(12), gd);
-  const crossW = base(); clr(crossW, 4, 7, u(9), u(14)); box(crossW, 7, 9, u(8), u(10), glove); box(crossW, 7, 9, u(10), u(10), gd);
-  const kickF = base(); frontLeg(kickF); diag(kickF, 14, legTop - 1, 23, legTop - 3);
-  const kickFW = base(); frontLeg(kickFW); box(kickFW, 14, 17, legTop - 1, legTop, skin); box(kickFW, 16, 17, legTop + 1, 21, skin); box(kickFW, 16, 17, 22, 22, wrap);
-  const kickR = base(); rearLeg(kickR); diag(kickR, 9, legTop - 1, 24, u(10));
-  const kickRW = base(); rearLeg(kickRW); box(kickRW, 9, 13, legTop - 2, legTop - 1 + thick, skin); box(kickRW, 12, 13, legTop, 20, skin); box(kickRW, 12, 13, 21, 21, wrap);
-  const teep = base(); frontLeg(teep); box(teep, 15, 22, u(15), u(16) + thick, skin); box(teep, 21, 22, u(15), u(16), wrap); box(teep, 23, 24, u(13), u(18), dark);
-  const teepW = base(); frontLeg(teepW); box(teepW, 14, 17, u(15), u(17), skin); box(teepW, 16, 17, legTop, 21, skin);
-  const block = base(); clr(block, 4, 7, u(9), u(14)); clr(block, 16, 19, u(9), u(14));
-  box(block, 9, 11, u(6), u(8), glove); box(block, 12, 14, u(6), u(8), glove); box(block, 9, 14, u(8), u(8), gd); box(block, 10, 10, u(9), u(10), skin); box(block, 13, 13, u(9), u(10), skin);
+  const walk = base(); frontLeg(walk); box(walk, 14, 15 + lt - 1, legTop, 21, skin); box(walk, 14, 15 + lt - 1, 22, 22, wrap); box(walk, 14, 16, 23, 23, dark);
+  const block = base(); rearArm(block); frontArm(block);
+  gloveAt(block, 9, u(6)); gloveAt(block, 12, u(6)); box(block, 10, 10, u(9), u(10), skin); box(block, 13, 13, u(9), u(10), skin);
   const hit = base().map((r) => [null, null, ...r.slice(0, POSE_W - 2)]);
   for (let y = 0; y < u(11); y++) hit[y] = [null, ...hit[y].slice(0, POSE_W - 1)];
+  const victory = base(); rearArm(victory); frontArm(victory);
+  box(victory, 7, 7 + at - 2, u(3), u(10), skin); box(victory, 15, 15 + at - 2, u(3), u(10), skin);
+  gloveAt(victory, 5, u(0), 4, 3); gloveAt(victory, 14, u(0), 4, 3);
 
-  return { idle, walk, jab, jabW, cross, crossW, kickF, kickFW, kickR, kickRW, teep, teepW, block, hit };
+  // Socos
+  const jab = base(); frontArm(jab); box(jab, 16, 21, u(11), u(10) + at, skin); box(jab, 16, 21, u(10) + at, u(10) + at, dark); gloveAt(jab, 22, u(10));
+  const jabW = base(); frontArm(jabW); box(jabW, 16, 18, u(11), u(12), skin); gloveAt(jabW, 18, u(10));
+  const cross = base(); rearArm(cross); frontArm(cross);
+  gloveAt(cross, 14, u(7)); box(cross, 8, 22, u(11), u(10) + at, skin); box(cross, 8, 22, u(10) + at, u(10) + at, dark); gloveAt(cross, 23, u(10));
+  const crossW = base(); rearArm(crossW); gloveAt(crossW, 7, u(8));
+  // Gancho: braço da frente dobrado na horizontal, punho a entrar à altura da cabeça
+  const hookW = base(); frontArm(hookW); box(hookW, 16, 18, u(10), u(11), skin); gloveAt(hookW, 14, u(8));
+  const hook = base(); frontArm(hook); line(hook, 16, u(11), 21, u(10), skin, at); line(hook, 21, u(10), 22, u(7), skin, at); gloveAt(hook, 19, u(4), 4, 3);
+  // Uppercut: o punho de trás desce à cintura e sobe a direito por baixo do queixo
+  const upperW = base(); rearArm(upperW); line(upperW, 8, u(12), 12, u(14), skin, at); gloveAt(upperW, 12, u(13));
+  const upper = base(); rearArm(upper); line(upper, 9, u(12), 18, u(13), skin, at); line(upper, 19, u(13), 19, u(7), skin, at); gloveAt(upper, 18, u(3), 4, 4);
+  // Cotovelada: braço de trás dobrado, mão junto à cara e o cotovelo a cortar à frente
+  const elbowW = base(); rearArm(elbowW); line(elbowW, 7, u(11), 6, u(8), skin, at); gloveAt(elbowW, 5, u(5));
+  const elbow = base(); rearArm(elbow); line(elbow, 9, u(10), 20, u(9), skin, at); line(elbow, 20, u(9), 14, u(7), skin, 2); gloveAt(elbow, 12, u(6));
+  box(elbow, 21, 22, u(8), u(11), dark); box(elbow, 23, 23, u(9), u(10), dark);
+
+  // Chutes circulares (perna de trás): preparação com o joelho dobrado, depois a canela entra na horizontal
+  const kickChamber = base(); rearLeg(kickChamber); lean(kickChamber, -1);
+  leg(kickChamber, [9, legTop - 1], [16, legTop - 3], [13, legTop + 2]);
+  const kickLow = base(); rearLeg(kickLow); lean(kickLow, -2); leg(kickLow, [8, legTop - 1], [14, legTop], [25, legTop + 1]);
+  const kickMid = base(); rearLeg(kickMid); lean(kickMid, -2); leg(kickMid, [8, legTop - 2], [15, u(14)], [26, u(13)]);
+  const kickHigh = base(); rearLeg(kickHigh); lean(kickHigh, -3); leg(kickHigh, [7, legTop - 2], [15, u(12)], [25, u(5)]);
+  // Chute de frente (perna da frente, rápido e baixo)
+  const kickFW = base(); frontLeg(kickFW); leg(kickFW, [14, legTop - 1], [18, legTop - 1], [16, 21]);
+  const kickF = base(); frontLeg(kickF); leg(kickF, [14, legTop - 1], [18, legTop], [25, legTop + 1]);
+  // Teep: joelho ao peito, depois a perna estica a direito e o corpo inclina para trás
+  const teepW = base(); frontLeg(teepW); leg(teepW, [14, legTop - 1], [19, u(14)], [19, legTop + 1]);
+  const teep = base(); frontLeg(teep); lean(teep, -2); line(teep, 13, u(16), 24, u(15), skin, lt); box(teep, 23, 24, u(15), u(15) + lt - 1, wrap); box(teep, 25, 26, u(12), u(17), dark);
+  // Joelhada: agarra a cabeça do adversário (clinch) e sobe o joelho de trás
+  const clinchArms = (g: PoseGrid) => { rearArm(g); frontArm(g); line(g, 9, u(11), 18, u(9), skin, at); line(g, 15, u(11), 20, u(8), skin, at); gloveAt(g, 19, u(6)); gloveAt(g, 21, u(7)); };
+  const kneeW = base(); rearLeg(kneeW); clinchArms(kneeW); leg(kneeW, [9, legTop - 1], [15, legTop - 2], [14, 21]);
+  const knee = base(); rearLeg(knee); clinchArms(knee); line(knee, 9, legTop - 1, 19, u(13), skin, lt + 1); box(knee, 20, 21, u(12), u(14), dark);
+  line(knee, 18, u(14), 17, u(19), skin, lt); box(knee, 16, 18, u(19), u(19), wrap); box(knee, 15, 17, u(20), u(20), dark);
+
+  return {
+    idle, walk, block, hit, victory, jab, jabW, cross, crossW, hook, hookW, upper, upperW, elbow, elbowW,
+    kickF, kickFW, kickChamber, kickLow, kickMid, kickHigh, teep, teepW, knee, kneeW,
+  };
 }
 
 // ---------------------------------------------------------------- Golpes
 
 type MoveDef = {
   label: string; s: number; a: number; r: number; dmg: number; st: number; stun: number; push: number; launch?: number;
-  reach: number; pose: PoseName; wind: PoseName; hy: number; chain: ArenaMoveName[]; word?: string; cost?: number;
+  reach: number; pose: PoseName; wind: PoseName; hy: number; chain: ArenaMoveName[]; word?: string; cost?: number; heavy?: boolean;
 };
 
 const BASE_MOVES: Record<Exclude<ArenaMoveName, "special">, MoveDef> = {
   jab: { label: "JAB", s: 4, a: 3, r: 9, dmg: 4, st: 7, stun: 12, push: 4, reach: 62, pose: "jab", wind: "jabW", hy: 128, chain: ["cross", "kickR", "kickF"] },
   cross: { label: "DIRETO", s: 7, a: 3, r: 13, dmg: 8, st: 11, stun: 16, push: 7, reach: 66, pose: "cross", wind: "crossW", hy: 128, chain: ["kickR", "kickF"] },
-  kickF: { label: "CHUTE FRENTE", s: 8, a: 4, r: 14, dmg: 8, st: 13, stun: 16, push: 8, reach: 64, pose: "kickF", wind: "kickFW", hy: 172, chain: ["cross"] },
-  kickR: { label: "CHUTE TRÁS", s: 13, a: 4, r: 20, dmg: 13, st: 19, stun: 22, push: 12, reach: 70, pose: "kickR", wind: "kickRW", hy: 150, chain: [] },
+  kickF: { label: "CHUTE FRENTE", s: 8, a: 4, r: 14, dmg: 8, st: 13, stun: 16, push: 8, reach: 64, pose: "kickF", wind: "kickFW", hy: 196, chain: ["cross"], heavy: true },
+  kickR: { label: "CHUTE TRÁS", s: 13, a: 4, r: 20, dmg: 13, st: 19, stun: 22, push: 12, reach: 70, pose: "kickMid", wind: "kickChamber", hy: 162, chain: [], heavy: true },
+};
+
+/** Golpe especial com o movimento da técnica: cada uma tem a sua preparação, alcance e altura. */
+const SPECIAL_BASE: Record<SpecialPose, Omit<MoveDef, "label" | "word" | "cost" | "chain">> = {
+  teep: { s: 8, a: 5, r: 14, dmg: 9, st: 12, stun: 26, push: 0, launch: 7, reach: 70, pose: "teep", wind: "teepW", hy: 176, heavy: true },
+  kickLow: { s: 10, a: 4, r: 16, dmg: 14, st: 16, stun: 24, push: 10, reach: 70, pose: "kickLow", wind: "kickChamber", hy: 200, heavy: true },
+  kickMid: { s: 11, a: 4, r: 17, dmg: 16, st: 17, stun: 24, push: 14, reach: 72, pose: "kickMid", wind: "kickChamber", hy: 162, heavy: true },
+  kickHigh: { s: 13, a: 4, r: 19, dmg: 19, st: 19, stun: 28, push: 14, reach: 72, pose: "kickHigh", wind: "kickChamber", hy: 122, heavy: true },
+  knee: { s: 7, a: 5, r: 14, dmg: 16, st: 14, stun: 26, push: 9, reach: 56, pose: "knee", wind: "kneeW", hy: 150, heavy: true },
+  elbow: { s: 6, a: 4, r: 13, dmg: 16, st: 13, stun: 26, push: 8, reach: 54, pose: "elbow", wind: "elbowW", hy: 124 },
+  jab: { s: 3, a: 3, r: 8, dmg: 9, st: 8, stun: 18, push: 8, reach: 64, pose: "jab", wind: "jabW", hy: 128 },
+  cross: { s: 6, a: 3, r: 12, dmg: 13, st: 11, stun: 22, push: 11, reach: 68, pose: "cross", wind: "crossW", hy: 128 },
+  hook: { s: 6, a: 4, r: 13, dmg: 14, st: 12, stun: 24, push: 9, reach: 58, pose: "hook", wind: "hookW", hy: 122 },
+  upper: { s: 7, a: 4, r: 13, dmg: 15, st: 12, stun: 26, push: 8, reach: 54, pose: "upper", wind: "upperW", hy: 116 },
 };
 
 function specialMove(sp: ArenaSpecial): MoveDef {
-  if (sp.pose === "teep") {
-    return { label: sp.label, s: 8, a: 5, r: 14, dmg: 9, st: 12, stun: 26, push: 0, launch: 7, reach: 68, pose: "teep", wind: "teepW", hy: 172, word: sp.word, cost: 50, chain: [] };
-  }
-  const b = BASE_MOVES[sp.pose];
-  return { ...b, label: sp.label, dmg: b.dmg + 5, stun: b.stun + 6, push: b.push + 4, s: Math.max(5, b.s - 2), word: sp.word, cost: 50, chain: [] };
+  const b = SPECIAL_BASE[sp.pose] ?? SPECIAL_BASE.teep;
+  return { ...b, label: sp.label, word: sp.word, cost: 50, chain: [] };
 }
 
 // ---------------------------------------------------------------- Estado
@@ -101,7 +163,7 @@ type Mods = Record<keyof ArenaAttributes, number>;
 const toMods = (a: ArenaAttributes): Mods => ({ tecnico: mod(a.tecnico), tatico: mod(a.tatico), fisico: mod(a.fisico), mental: mod(a.mental), teorico: mod(a.teorico) });
 
 export type FighterStats = { thrown: number; landed: number; blocked: number; specials: number; dmg: number; bestCombo: number };
-type FState = "idle" | "walk" | "attack" | "block" | "hit" | "ko";
+type FState = "idle" | "walk" | "attack" | "block" | "hit" | "ko" | "win";
 
 export type Fighter = {
   side: "p" | "c"; x: number; vx: number; face: 1 | -1; hp: number; hpLag: number; st: number; sp: number;
@@ -111,13 +173,22 @@ export type Fighter = {
 
 export type Fx =
   | { kind: "spark"; x: number; y: number; vx: number; vy: number; color: string; t: number }
-  | { kind: "text"; x: number; y: number; text: string; color: string; size: number; t: number };
+  | { kind: "text"; x: number; y: number; text: string; color: string; size: number; t: number }
+  | { kind: "confetti"; x: number; y: number; vx: number; vy: number; color: string; t: number };
 
 type Input = { left?: boolean; right?: boolean; block?: boolean; want?: ArenaMoveName | null; used?: () => void };
 
-export type ArenaPhase = "intro" | "fight" | "ko" | "end";
+export type ArenaPhase = "intro" | "fight" | "ko" | "victory" | "end";
+/** Sons que o motor pede ao ecrã (o som em si vive em sound.ts). */
+export type SfxName = "whoosh" | "special" | "hit" | "heavy" | "block" | "bell" | "ko" | "win" | "lose";
 export type ArenaResult = { won: boolean; roundsWon: number; roundsLost: number; durationSec: number; stats: FighterStats };
-export type ArenaHooks = { message?: (title: string, sub: string) => void; buzz?: (ms: number) => void; end?: (r: ArenaResult) => void };
+export type ArenaHooks = {
+  message?: (title: string, sub: string) => void;
+  buzz?: (ms: number) => void;
+  sfx?: (name: SfxName) => void;
+  /** Fim da celebração: o combate acabou mesmo. */
+  end?: (r: ArenaResult) => void;
+};
 
 export const ARENA_W = 480;
 export const ARENA_FLOOR = 246;
@@ -198,6 +269,7 @@ export class ArenaEngine {
     if (m.cost) { f.sp -= m.cost; f.stats.specials++; }
     f.st = Math.max(0, f.st - m.st); if (f.st <= 0) f.exhausted = true;
     f.state = "attack"; f.move = m; f.moveName = name; f.t = 0; f.hitDone = false; f.stats.thrown++;
+    this.hooks.sfx?.(m.cost ? "special" : "whoosh");
     return true;
   }
 
@@ -213,6 +285,7 @@ export class ArenaEngine {
       dmg *= 0.15; d.st = Math.max(0, d.st - 6); a.sp = Math.min(100, a.sp + 4 * (1 + a.mods.teorico));
       d.vx = a.face * 2.5; d.stats.blocked++; a.combo = 0;
       this.burst(hx, hy, "#93c5fd"); this.float(hx, hy - 16, "DEF", "#93c5fd", 9);
+      this.hooks.sfx?.("block");
     } else {
       a.stats.landed++;
       a.combo = a.comboT > 0 ? a.combo + 1 : 1; a.comboT = 50; a.stats.bestCombo = Math.max(a.stats.bestCombo, a.combo);
@@ -225,9 +298,10 @@ export class ArenaEngine {
       if (m.word) { this.float(hx, hy - 34, m.word, "#fde047", 14); this.shake = 10; }
       else this.shake = Math.max(this.shake, m.dmg >= 10 ? 6 : m.dmg >= 8 ? 4 : 2);
       this.hooks.buzz?.(a.side === "p" ? (m.dmg >= 10 ? 25 : 12) : 30);
+      this.hooks.sfx?.(m.heavy || m.word ? "heavy" : "hit");
     }
     d.hp = Math.max(0, d.hp - dmg);
-    if (d.hp <= 0) { d.state = "ko"; d.t = 0; d.vx = a.face * 3; }
+    if (d.hp <= 0) { d.state = "ko"; d.t = 0; d.vx = a.face * 3; this.hooks.sfx?.("ko"); }
   }
 
   private updateFighter(f: Fighter, o: Fighter, input: Input) {
@@ -313,10 +387,12 @@ export class ArenaEngine {
     this.fx = this.fx.filter((e) => {
       e.t++;
       if (e.kind === "spark") { e.x += e.vx; e.y += e.vy; e.vy += 0.18; return e.t < 26; }
+      if (e.kind === "confetti") { e.x += e.vx + Math.sin((e.t + e.x) * 0.15) * 0.6; e.y += e.vy; e.vy = Math.min(1.6, e.vy + 0.03); return e.t < 160; }
       e.y -= 0.5; return e.t < 50;
     });
     if (this.phase === "intro") {
       this.msg(this.t < 70 ? `ROUND ${this.round}` : "LUTEM!", this.t < 70 && this.round === 3 ? "Round decisivo" : "");
+      if (this.t === 70) this.hooks.sfx?.("bell");
       if (this.t > 110) { this.phase = "fight"; this.msg(""); this.buf = null; }
       return;
     }
@@ -340,15 +416,36 @@ export class ArenaEngine {
       if (this.t > 150) {
         this.msg("");
         if (this.wins.p === 2 || this.wins.c === 2) {
-          this.phase = "end";
-          this.hooks.end?.({ won: this.wins.p === 2, roundsWon: this.wins.p, roundsLost: this.wins.c, durationSec: Math.round(this.fightFrames / 60), stats: this.p.stats });
+          // Celebração: o vencedor ergue os braços; confettis se ganhaste.
+          const won = this.wins.p === 2;
+          const winner = won ? this.p : this.c;
+          winner.state = "win"; winner.t = 0; winner.vx = 0;
+          this.phase = "victory"; this.t = 0;
+          this.msg(won ? "VITÓRIA!" : "DERROTA", won ? `${this.wins.p}–${this.wins.c} · ${this.player.name} vence!` : `${this.opponent.name} vence ${this.wins.c}–${this.wins.p}`);
+          this.hooks.sfx?.(won ? "win" : "lose");
         } else { this.round++; this.resetRound(); }
+      }
+      return;
+    }
+    if (this.phase === "victory") {
+      for (const f of [this.p, this.c]) { f.t++; f.vx *= 0.9; f.x = Math.max(34, Math.min(ARENA_W - 34, f.x + f.vx)); }
+      if (this.wins.p === 2 && this.t % 2 === 0 && this.t < 120) {
+        const colors = ["#fde047", "#f97316", "#22c55e", "#38bdf8", "#f472b6", "#ffffff"];
+        for (let i = 0; i < 3; i++) {
+          this.fx.push({ kind: "confetti", x: Math.random() * ARENA_W, y: -6, vx: (Math.random() - 0.5) * 1.2, vy: 0.6 + Math.random(), color: colors[Math.floor(Math.random() * colors.length)], t: 0 });
+        }
+      }
+      if (this.t > 190) {
+        this.phase = "end";
+        this.msg("");
+        this.hooks.end?.({ won: this.wins.p === 2, roundsWon: this.wins.p, roundsLost: this.wins.c, durationSec: Math.round(this.fightFrames / 60), stats: this.p.stats });
       }
     }
   }
 
   /** Pose a desenhar para cada lutador neste passo. */
   poseOf(f: Fighter): PoseName {
+    if (f.state === "win") return "victory";
     if (f.state === "walk") return Math.floor(f.walkT / 9) % 2 ? "walk" : "idle";
     if (f.state === "block") return "block";
     if (f.state === "hit") return "hit";

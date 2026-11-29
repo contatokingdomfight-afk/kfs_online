@@ -35,7 +35,7 @@ export default async function ArenaCpuPage({ params }: Props) {
         specialChoices={me.legend ? ALL_SPECIALS : undefined}
         nextHref={next ? `/dashboard/fighter/arena/cpu/${next.tier}` : null}
         nextLabel={next ? `Enfrentar o ${next.name}` : null}
-        defaultStage={tier.tier === 1 ? "kingdom" : tier.tier === 2 ? "ginasio" : tier.tier === 5 ? "templo" : "ringue"}
+        defaultStage={(["kingdom", "ginasio", "ringue", "ringue", "templo", "ginasio", "ringue", "kingdom", "templo", "templo"] as const)[tier.tier - 1] ?? "ringue"}
       />
     </div>
   );

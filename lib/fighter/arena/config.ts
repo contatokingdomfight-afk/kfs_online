@@ -8,7 +8,9 @@ import type { FighterLook } from "../pixel-fighter";
 export type ArenaMoveName = "jab" | "cross" | "kickF" | "kickR" | "special";
 
 /** Golpe especial do lutador (sai da técnica de assinatura marcada pelo coach). */
-export type ArenaSpecial = { label: string; word: string; pose: "teep" | "kickR" | "kickF" | "cross" };
+/** Movimento do golpe especial (cada técnica tem a sua animação no motor). */
+export type SpecialPose = "teep" | "kickLow" | "kickMid" | "kickHigh" | "knee" | "elbow" | "jab" | "cross" | "hook" | "upper";
+export type ArenaSpecial = { label: string; word: string; pose: SpecialPose };
 
 /** Comportamento da CPU: reação (frames), defesa (0–1), agressividade (0–1) e preferência socos/chutes. */
 export type ArenaAiProfile = { react: number; block: number; aggr: number; kickBias: number; combo: number };
@@ -61,7 +63,7 @@ export const CPU_TIERS: CpuTier[] = [
   {
     tier: 1, name: "Sombra", style: "Sparring para aquecer: lento e pouco agressivo.",
     attrs: flat(3), ai: { react: 34, block: 0.12, aggr: 0.35, kickBias: 0.4, combo: 0.1 },
-    special: { label: "LOW KICK", word: "LOW KICK!", pose: "kickR" },
+    special: { label: "LOW KICK", word: "LOW KICK!", pose: "kickLow" },
     colors: { skin: "#3b4560", hair: "#151925", gloves: "#7c3aed", shorts: "#1e1b2e", trim: "#a78bfa" },
     morph: { legs: true, arms: false, shoulders: false, height: 0 },
   },
@@ -82,7 +84,7 @@ export const CPU_TIERS: CpuTier[] = [
   {
     tier: 4, name: "Touro", style: "Chutes pesados e muita energia.",
     attrs: { tecnico: 6, tatico: 5, fisico: 9, mental: 7, teorico: 5 }, ai: { react: 15, block: 0.45, aggr: 0.65, kickBias: 0.7, combo: 0.45 },
-    special: { label: "CHUTE DE TRÁS", word: "BOOM!", pose: "kickR" },
+    special: { label: "MIDDLE KICK", word: "BOOM!", pose: "kickMid" },
     colors: { skin: "#a0663e", hair: "#1f1a17", gloves: "#b91c1c", shorts: "#7f1d1d", trim: "#fde047" },
     morph: { legs: true, arms: true, shoulders: true, height: 0 },
   },
@@ -92,6 +94,41 @@ export const CPU_TIERS: CpuTier[] = [
     special: { label: "TEEP", word: "TEEP!", pose: "teep" },
     colors: { skin: "#e6b48f", hair: "#9ca3af", gloves: "#eab308", shorts: "#f4f4f5", trim: "#ca8a04" },
     morph: { legs: false, arms: false, shoulders: false, height: 0 },
+  },
+  {
+    tier: 6, name: "Cobra", style: "Rapidíssima: jabs em série e sai antes de levares.",
+    attrs: { tecnico: 8, tatico: 8, fisico: 7, mental: 7, teorico: 7 }, ai: { react: 9, block: 0.6, aggr: 0.8, kickBias: 0.2, combo: 0.7 },
+    special: { label: "JAB RELÂMPAGO", word: "ZAP!", pose: "jab" },
+    colors: { skin: "#c68a5c", hair: "#14532d", gloves: "#16a34a", shorts: "#052e16", trim: "#84cc16" },
+    morph: { legs: false, arms: false, shoulders: false, height: -1 },
+  },
+  {
+    tier: 7, name: "Lobo", style: "Combos de mãos e o gancho a fechar.",
+    attrs: { tecnico: 8, tatico: 7, fisico: 8, mental: 8, teorico: 7 }, ai: { react: 9, block: 0.62, aggr: 0.78, kickBias: 0.3, combo: 0.8 },
+    special: { label: "GANCHO", word: "GANCHO!", pose: "hook" },
+    colors: { skin: "#a0663e", hair: "#6b7280", gloves: "#475569", shorts: "#1f2937", trim: "#cbd5e1" },
+    morph: { legs: false, arms: true, shoulders: false, height: 0 },
+  },
+  {
+    tier: 8, name: "Gorila", style: "Força bruta: o uppercut dele desliga a luz.",
+    attrs: { tecnico: 7, tatico: 6, fisico: 10, mental: 9, teorico: 6 }, ai: { react: 8, block: 0.55, aggr: 0.85, kickBias: 0.35, combo: 0.55 },
+    special: { label: "UPPERCUT", word: "UPPER!", pose: "upper" },
+    colors: { skin: "#4f2f1c", hair: "#0a0a0a", gloves: "#7f1d1d", shorts: "#450a0a", trim: "#f97316" },
+    morph: { legs: true, arms: true, shoulders: true, height: 1 },
+  },
+  {
+    tier: 9, name: "Raposa", style: "Contra-ataca tudo e corta com o cotovelo.",
+    attrs: { tecnico: 9, tatico: 10, fisico: 7, mental: 8, teorico: 9 }, ai: { react: 7, block: 0.75, aggr: 0.7, kickBias: 0.45, combo: 0.7 },
+    special: { label: "COTOVELADA", word: "CORTE!", pose: "elbow" },
+    colors: { skin: "#e6b48f", hair: "#b4532a", gloves: "#ea580c", shorts: "#7c2d12", trim: "#fde68a" },
+    morph: { legs: false, arms: false, shoulders: false, height: 0 },
+  },
+  {
+    tier: 10, name: "Dragão", style: "O último sparring: high kick à cabeça e joelhadas no clinch.",
+    attrs: flat(10), ai: { react: 6, block: 0.78, aggr: 0.82, kickBias: 0.6, combo: 0.8 },
+    special: { label: "HIGH KICK", word: "DRAGÃO!", pose: "kickHigh" },
+    colors: { skin: "#c68a5c", hair: "#b91c1c", gloves: "#dc2626", shorts: "#facc15", trim: "#b91c1c" },
+    morph: { legs: true, arms: false, shoulders: true, height: 1 },
   },
 ];
 
@@ -122,18 +159,11 @@ export function specialFromTraits(traitCodes: string[]): ArenaSpecial {
   const t = code ? getTrait(code) : undefined;
   if (!t) return { label: "TEEP", word: "TEEP!", pose: "teep" };
   const word = `${t.label.toUpperCase()}!`;
-  switch (t.code) {
-    case "teep":
-      return { label: "TEEP", word: "TEEP!", pose: "teep" };
-    case "low_kick":
-    case "middle_kick":
-    case "high_kick":
-      return { label: t.label.toUpperCase(), word, pose: "kickR" };
-    case "joelhada":
-      return { label: "JOELHADA", word, pose: "kickF" };
-    default:
-      return { label: t.label.toUpperCase(), word, pose: "cross" };
-  }
+  const pose: Record<string, SpecialPose> = {
+    teep: "teep", low_kick: "kickLow", middle_kick: "kickMid", high_kick: "kickHigh", joelhada: "knee",
+    cotovelada: "elbow", jab: "jab", direto: "cross", gancho: "hook", uppercut: "upper", clinch: "knee",
+  };
+  return { label: t.label.toUpperCase(), word, pose: pose[t.code] ?? "teep" };
 }
 
 /** Todos os golpes especiais possíveis (um por técnica de assinatura): as Lendas escolhem antes de cada combate. */

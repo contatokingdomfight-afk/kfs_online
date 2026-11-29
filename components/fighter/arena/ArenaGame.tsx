@@ -16,6 +16,7 @@ import {
 } from "@/lib/fighter/arena/engine";
 import type { ArenaAiProfile, ArenaFighterSetup, ArenaMoveName, ArenaSpecial } from "@/lib/fighter/arena/config";
 import { STAGES, createStage, type StageId } from "@/lib/fighter/arena/stages";
+import { ArenaAudio } from "@/lib/fighter/arena/sound";
 import { BRAND_EMBLEM_HEADER } from "@/lib/brand";
 import s from "./ArenaGame.module.css";
 
@@ -93,6 +94,20 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
   const [result, setResult] = useState<ArenaResult | null>(null);
   const [saved, setSaved] = useState<ArenaFinishResponse | null>(null);
   const [runId, setRunId] = useState(0);
+  // Som: efeitos + música chiptune; a preferência (com/sem som) fica guardada neste dispositivo.
+  const audioRef = useRef<ArenaAudio | null>(null);
+  const [muted, setMuted] = useState(false);
+  useEffect(() => {
+    try { setMuted(localStorage.getItem("arena-muted") === "1"); } catch { /* sem armazenamento */ }
+    return () => { audioRef.current?.dispose(); audioRef.current = null; };
+  }, []);
+  const toggleMute = () => {
+    const m = !muted;
+    setMuted(m);
+    audioRef.current?.setMuted(m);
+    if (!m) audioRef.current?.startMusic();
+    try { localStorage.setItem("arena-muted", m ? "1" : "0"); } catch { /* sem armazenamento */ }
+  };
   const [stageId, setStageId] = useState<StageId>(defaultStage);
   // App instalada presa na vertical (manifest) ou iPhone: se o ecrã está na vertical, o próprio jogo roda 90°.
   const [portrait, setPortrait] = useState(false);
@@ -142,6 +157,7 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
     const engine = new ArenaEngine({ ...player, special }, opponent, {
       message: (t, sub) => { if (msgRef.current) msgRef.current.innerHTML = t ? `${t}${sub ? `<small>${sub}</small>` : ""}` : ""; },
       buzz,
+      sfx: (n) => audioRef.current?.sfx(n),
       end: (r) => {
         setResult(r);
         setSaved(null);
@@ -150,6 +166,12 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
       },
     });
     engineRef.current = engine;
+    audioRef.current?.startMusic();
+    const onVisibility = () => {
+      if (document.hidden) audioRef.current?.stopMusic();
+      else if (engine.phase !== "victory" && engine.phase !== "end") audioRef.current?.startMusic();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
     const poses = { p: poseCanvases(player.look), c: poseCanvases(opponent.look) };
     const stage = createStage(stageId, schoolName, getEmblem());
     const ctx = canvasRef.current!.getContext("2d")!;
@@ -167,7 +189,7 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
 
     const drawFighter = (f: Fighter) => {
       const img = poses[f.side][engine.poseOf(f)];
-      const bob = f.state === "idle" ? Math.floor(engine.t / 20) % 2 : 0;
+      const bob = f.state === "idle" ? Math.floor(engine.t / 20) % 2 : f.state === "win" ? -Math.round(Math.abs(Math.sin(engine.t * 0.12)) * 10) : 0;
       ctx.save();
       ctx.fillStyle = "#0006"; ctx.beginPath(); ctx.ellipse(f.x, ARENA_FLOOR + 2, 30, 4, 0, 0, Math.PI * 2); ctx.fill();
       if (f.state === "ko") {
@@ -194,8 +216,18 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
       if (engine.shake && !reduce) ctx.translate((Math.random() - 0.5) * engine.shake, (Math.random() - 0.5) * engine.shake * 0.6);
       stage.draw(ctx, engine.frame);
       [engine.p, engine.c].sort((a, b) => Number(a.state === "attack") - Number(b.state === "attack")).forEach(drawFighter);
+      if (engine.phase === "victory") {
+        if (engine.wins.p === 2) {
+          const g = ctx.createRadialGradient(240, 60, 10, 240, 60, 300);
+          g.addColorStop(0, `rgba(253,224,71,${0.25 + Math.sin(engine.t * 0.15) * 0.1})`); g.addColorStop(1, "rgba(253,224,71,0)");
+          ctx.fillStyle = g; ctx.fillRect(0, 0, ARENA_W, 270);
+        } else {
+          ctx.fillStyle = `rgba(25,0,0,${Math.min(0.55, engine.t / 120)})`; ctx.fillRect(0, 0, ARENA_W, 270);
+        }
+      }
       for (const e of engine.fx) {
         if (e.kind === "spark") { ctx.fillStyle = e.color; ctx.globalAlpha = 1 - e.t / 26; ctx.fillRect(Math.round(e.x), Math.round(e.y), 3, 3); ctx.globalAlpha = 1; }
+        else if (e.kind === "confetti") { ctx.fillStyle = e.color; const flip = Math.floor((e.t + e.x) / 6) % 2; ctx.fillRect(Math.round(e.x), Math.round(e.y), flip ? 3 : 2, flip ? 2 : 3); }
         else {
           ctx.globalAlpha = 1 - Math.max(0, e.t - 30) / 20; ctx.font = `${e.size}px ${pixelFamily}`; ctx.textAlign = "center";
           ctx.fillStyle = "#000"; ctx.fillText(e.text, e.x + 1, e.y + 1); ctx.fillStyle = e.color; ctx.fillText(e.text, e.x, e.y); ctx.globalAlpha = 1;
@@ -228,6 +260,8 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
     addEventListener("keydown", onKey); addEventListener("keyup", onUp); addEventListener("blur", onBlur);
     return () => {
       cancelAnimationFrame(raf);
+      audioRef.current?.stopMusic();
+      document.removeEventListener("visibilitychange", onVisibility);
       removeEventListener("keydown", onKey); removeEventListener("keyup", onUp); removeEventListener("blur", onBlur);
       engineRef.current = null;
     };
@@ -293,6 +327,10 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
   };
 
   const begin = async (full: boolean) => {
+    // O áudio tem de nascer dentro do clique/toque (regra dos browsers).
+    if (!audioRef.current) audioRef.current = new ArenaAudio();
+    audioRef.current.muted = muted;
+    audioRef.current.start();
     if (full) await enterFs();
     // Android (app instalada ou ecrã inteiro): pede a horizontal ao sistema; se não der, o jogo roda sozinho.
     try { await (window.screen as unknown as { orientation?: { lock?: (o: string) => Promise<void> } }).orientation?.lock?.("landscape"); } catch { /* sem permissão: fica a rotação do jogo */ }
@@ -339,6 +377,7 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
         {screen === "play" && (
           <div className={s.sys}>
             <button type="button" aria-label={paused ? "Continuar" : "Pausa"} onClick={() => { engineRef.current?.togglePause(); setPaused(!!engineRef.current?.paused); }}>{paused ? "▶" : "II"}</button>
+            <button type="button" aria-label={muted ? "Ligar o som" : "Desligar o som"} aria-pressed={!muted} onClick={toggleMute}>{muted ? "×♪" : "♪"}</button>
             <button type="button" aria-label={fs ? "Sair do ecrã inteiro" : "Ecrã inteiro"} onClick={() => toggleFsRef.current()}>{fs ? "><" : "[ ]"}</button>
           </div>
         )}
