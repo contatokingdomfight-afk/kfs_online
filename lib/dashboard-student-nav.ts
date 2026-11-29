@@ -84,6 +84,7 @@ export function getStudentNavAreas(params: StudentNavParams): StudentNavArea[] {
     ...(planAccess.hasPerformanceTracking
       ? [
           { label: t("navAthleteProfile"), href: "/dashboard/performance" },
+          { label: pt ? "O meu Fighter" : "My Fighter", href: "/dashboard/fighter" },
           { label: pt ? "A minha graduação" : "My graduation", href: "/dashboard/graduacao" },
           { label: pt ? "Avaliações" : "Evaluations", href: "/dashboard/performance/historico" },
           { label: t("navConquests"), href: "/dashboard/conquistas" },

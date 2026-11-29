@@ -1,0 +1,398 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState, type MouseEvent as RMouseEvent, type PointerEvent as RPointerEvent } from "react";
+import { Press_Start_2P } from "next/font/google";
+import {
+  ArenaEngine,
+  ARENA_FLOOR,
+  ARENA_W,
+  POSE_H,
+  POSE_W,
+  buildPoses,
+  type ArenaResult,
+  type Fighter,
+  type PoseName,
+} from "@/lib/fighter/arena/engine";
+import type { ArenaAiProfile, ArenaFighterSetup, ArenaMoveName } from "@/lib/fighter/arena/config";
+import { STAGES, createStage, type StageId } from "@/lib/fighter/arena/stages";
+import { BRAND_EMBLEM_HEADER } from "@/lib/brand";
+import s from "./ArenaGame.module.css";
+
+const pixel = Press_Start_2P({ weight: "400", subsets: ["latin"], variable: "--font-pixel", display: "swap" });
+
+export type ArenaFinishResponse = { points: number; note?: string | null; error?: string | null };
+
+type Props = {
+  player: ArenaFighterSetup;
+  opponent: ArenaFighterSetup & { ai: ArenaAiProfile };
+  /** Texto curto do adversário no ecrã inicial (ex. «Sparring nível 2 · pressiona sempre»). */
+  opponentNote: string;
+  schoolName: string;
+  /** Grava o resultado no servidor e devolve os Pontos de Arena. */
+  onFinish: (r: ArenaResult) => Promise<ArenaFinishResponse>;
+  exitHref: string;
+  /** Ligação extra no fim (ex. próximo nível da CPU). */
+  nextHref?: string | null;
+  nextLabel?: string | null;
+  /** Cenário escolhido à partida (o aluno pode trocar no ecrã inicial). */
+  defaultStage?: StageId;
+};
+
+const S = 4; // pixels de jogo por pixel do sprite
+const KEYMAP: Record<string, ArenaMoveName | "left" | "right" | "block"> = {
+  ArrowLeft: "left", a: "left", A: "left", ArrowRight: "right", d: "right", D: "right",
+  u: "jab", U: "jab", i: "cross", I: "cross", j: "kickF", J: "kickF", k: "kickR", K: "kickR", l: "special", L: "special",
+  s: "block", S: "block", ArrowDown: "block",
+};
+
+function poseCanvases(look: ArenaFighterSetup["look"]): Record<PoseName, HTMLCanvasElement> {
+  const grids = buildPoses(look);
+  const out = {} as Record<PoseName, HTMLCanvasElement>;
+  for (const [name, g] of Object.entries(grids) as [PoseName, (string | null)[][]][]) {
+    const c = document.createElement("canvas");
+    c.width = POSE_W; c.height = POSE_H;
+    const x = c.getContext("2d")!;
+    g.forEach((row, y) => row.forEach((col, i) => { if (col) { x.fillStyle = col; x.fillRect(i, y, 1, 1); } }));
+    out[name] = c;
+  }
+  return out;
+}
+
+/** Emblema da escola para os cenários (carregado uma vez; os cenários desenham-no assim que estiver pronto). */
+let emblemImg: HTMLImageElement | null = null;
+function getEmblem(): HTMLImageElement {
+  if (!emblemImg) { emblemImg = new Image(); emblemImg.src = BRAND_EMBLEM_HEADER; }
+  return emblemImg;
+}
+
+function coachTip(st: ArenaResult["stats"]): string {
+  const acc = st.thrown ? st.landed / st.thrown : 0;
+  if (acc < 0.45) return "falhaste muitos golpes por estares longe. No treino, trabalha a <b>gestão de distância</b>: é o teu atributo <b>Tático</b>.";
+  if (st.blocked < 3) return "quase não defendeste. Pede ao coach para trabalhar a <b>guarda e as defesas</b>: sobe o teu <b>Técnico</b>.";
+  if (st.bestCombo < 3) return "acertas golpes soltos. Treina a combinação <b>jab, direto, chute de trás</b>: é a base do Muay Thai.";
+  return "boa gestão do combate! Usa mais o teu golpe especial para afastar o adversário quando ele pressiona.";
+}
+
+export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish, exitHref, nextHref, nextLabel, defaultStage = "kingdom" }: Props) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const hudRef = useRef<HTMLDivElement>(null);
+  const msgRef = useRef<HTMLDivElement>(null);
+  const comboRef = useRef<HTMLDivElement>(null);
+  const engineRef = useRef<ArenaEngine | null>(null);
+  const [screen, setScreen] = useState<"start" | "play" | "end">("start");
+  const [fs, setFs] = useState(false);
+  const [touch, setTouch] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [result, setResult] = useState<ArenaResult | null>(null);
+  const [saved, setSaved] = useState<ArenaFinishResponse | null>(null);
+  const [runId, setRunId] = useState(0);
+  const [stageId, setStageId] = useState<StageId>(defaultStage);
+
+  // Pré-visualização do cenário atrás do ecrã inicial.
+  useEffect(() => {
+    if (screen !== "start") return;
+    const ctx = canvasRef.current?.getContext("2d");
+    if (!ctx) return;
+    ctx.imageSmoothingEnabled = false;
+    const stage = createStage(stageId, schoolName, getEmblem());
+    let raf = 0, t = 0;
+    stage.draw(ctx, 0);
+    const tick = () => { t++; stage.draw(ctx, t); raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [screen, stageId, schoolName]);
+  const finishRef = useRef(onFinish);
+  finishRef.current = onFinish;
+
+  // Controlos de toque: ecrãs tácteis (ou ao primeiro toque).
+  useEffect(() => {
+    const mq = matchMedia("(pointer:coarse)");
+    if (mq.matches || navigator.maxTouchPoints > 0) setTouch(true);
+    const on = () => setTouch(true);
+    mq.addEventListener?.("change", (e) => { if (e.matches) on(); });
+    addEventListener("touchstart", on, { once: true, passive: true });
+    return () => removeEventListener("touchstart", on);
+  }, []);
+
+  // Ciclo do jogo (recomeça em cada «Revanche»).
+  useEffect(() => {
+    if (screen !== "play") return;
+    const buzz = (ms: number) => { try { navigator.vibrate?.(ms); } catch { /* opcional */ } };
+    const engine = new ArenaEngine(player, opponent, {
+      message: (t, sub) => { if (msgRef.current) msgRef.current.innerHTML = t ? `${t}${sub ? `<small>${sub}</small>` : ""}` : ""; },
+      buzz,
+      end: (r) => {
+        setResult(r);
+        setSaved(null);
+        setScreen("end");
+        finishRef.current(r).then(setSaved).catch(() => setSaved({ points: 0, error: "Não foi possível gravar o combate." }));
+      },
+    });
+    engineRef.current = engine;
+    const poses = { p: poseCanvases(player.look), c: poseCanvases(opponent.look) };
+    const stage = createStage(stageId, schoolName, getEmblem());
+    const ctx = canvasRef.current!.getContext("2d")!;
+    ctx.imageSmoothingEnabled = false;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const pixelFamily = pixel.style.fontFamily;
+    const hud = hudRef.current!;
+    const q = <T extends Element>(sel: string) => hud.querySelector<T>(sel)!;
+    const sideEls = (side: "p" | "c") => ({
+      hp: q<HTMLElement>(`[data-hp="${side}"]`), lag: q<HTMLElement>(`[data-lag="${side}"]`), st: q<HTMLElement>(`[data-st="${side}"]`),
+      stBox: q<HTMLElement>(`[data-stbox="${side}"]`), pips: Array.from(hud.querySelectorAll<HTMLElement>(`[data-sp="${side}"] span`)),
+    });
+    const els = { p: sideEls("p"), c: sideEls("c"), timer: q<HTMLElement>("[data-timer]"), rd: q<HTMLElement>("[data-rd]"), dots: Array.from(hud.querySelectorAll<HTMLElement>("[data-dots] span")) };
+    const spBtn = wrapRef.current?.querySelector<HTMLElement>("[data-k='special']");
+
+    const drawFighter = (f: Fighter) => {
+      const img = poses[f.side][engine.poseOf(f)];
+      const bob = f.state === "idle" ? Math.floor(engine.t / 20) % 2 : 0;
+      ctx.save();
+      ctx.fillStyle = "#0006"; ctx.beginPath(); ctx.ellipse(f.x, ARENA_FLOOR + 2, 30, 4, 0, 0, Math.PI * 2); ctx.fill();
+      if (f.state === "ko") {
+        ctx.translate(f.x, ARENA_FLOOR - 6); ctx.rotate(-f.face * Math.min(1, f.t / 18) * Math.PI / 2);
+        ctx.scale(f.face, 1); ctx.drawImage(img, -12 * S, -(POSE_H - 1) * S, POSE_W * S, POSE_H * S);
+      } else {
+        ctx.translate(f.x, ARENA_FLOOR - (POSE_H - 1) * S + bob); ctx.scale(f.face, 1);
+        ctx.drawImage(img, -12 * S, 0, POSE_W * S, POSE_H * S);
+        if (f.flash > 0) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.5; ctx.drawImage(img, -12 * S, 0, POSE_W * S, POSE_H * S); }
+      }
+      ctx.restore();
+    };
+    const hudSide = (e: ReturnType<typeof sideEls>, f: Fighter) => {
+      e.hp.style.width = `${f.hp}%`; e.lag.style.width = `${f.hpLag}%`; e.st.style.width = `${f.st}%`;
+      e.stBox.classList.toggle(s.stLow, f.exhausted);
+      e.pips.forEach((pip, i) => pip.classList.toggle(s.on, f.sp >= (i + 1) * 25));
+    };
+
+    let raf = 0, acc = 0, last = performance.now();
+    const loop = (now: number) => {
+      acc += Math.min(100, now - last); last = now;
+      while (acc >= 1000 / 60) { engine.step(); acc -= 1000 / 60; }
+      ctx.save();
+      if (engine.shake && !reduce) ctx.translate((Math.random() - 0.5) * engine.shake, (Math.random() - 0.5) * engine.shake * 0.6);
+      stage.draw(ctx, engine.frame);
+      [engine.p, engine.c].sort((a, b) => Number(a.state === "attack") - Number(b.state === "attack")).forEach(drawFighter);
+      for (const e of engine.fx) {
+        if (e.kind === "spark") { ctx.fillStyle = e.color; ctx.globalAlpha = 1 - e.t / 26; ctx.fillRect(Math.round(e.x), Math.round(e.y), 3, 3); ctx.globalAlpha = 1; }
+        else {
+          ctx.globalAlpha = 1 - Math.max(0, e.t - 30) / 20; ctx.font = `${e.size}px ${pixelFamily}`; ctx.textAlign = "center";
+          ctx.fillStyle = "#000"; ctx.fillText(e.text, e.x + 1, e.y + 1); ctx.fillStyle = e.color; ctx.fillText(e.text, e.x, e.y); ctx.globalAlpha = 1;
+        }
+      }
+      ctx.restore();
+      if (engine.paused) { ctx.fillStyle = "#000a"; ctx.fillRect(0, 0, ARENA_W, 270); }
+      hudSide(els.p, engine.p); hudSide(els.c, engine.c);
+      els.timer.textContent = String(Math.max(0, Math.ceil(engine.timer / 60)));
+      els.rd.textContent = `ROUND ${engine.round}`;
+      const res = [...Array(engine.wins.p).fill(s.w), ...Array(engine.wins.c).fill(s.l)];
+      els.dots.forEach((d, i) => { d.className = res[i] ?? ""; });
+      spBtn?.classList.toggle(s.off, engine.p.sp < 50);
+      const combo = engine.p.combo >= 2 && engine.p.comboT > 0 ? `${engine.p.combo} HITS!` : "";
+      if (comboRef.current && comboRef.current.textContent !== combo) comboRef.current.textContent = combo;
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "p" || e.key === "P") { engine.togglePause(); setPaused(engine.paused); return; }
+      if (e.key === "f" || e.key === "F") { toggleFsRef.current(); return; }
+      const k = KEYMAP[e.key];
+      if (!k) return;
+      e.preventDefault();
+      if (!e.repeat) engine.press(k);
+    };
+    const onUp = (e: KeyboardEvent) => { const k = KEYMAP[e.key]; if (k) engine.release(k); };
+    const onBlur = () => engine.clearKeys();
+    addEventListener("keydown", onKey); addEventListener("keyup", onUp); addEventListener("blur", onBlur);
+    return () => {
+      cancelAnimationFrame(raf);
+      removeEventListener("keydown", onKey); removeEventListener("keyup", onUp); removeEventListener("blur", onBlur);
+      engineRef.current = null;
+    };
+    // `runId` recomeça o combate; os setups chegam do servidor e não mudam durante a página.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [screen, runId]);
+
+  // ---------- ecrã inteiro (real quando o browser deixa; senão ocupa a janela)
+  const fsEl = () => document.fullscreenElement ?? (document as Document & { webkitFullscreenElement?: Element }).webkitFullscreenElement;
+  async function enterFs() {
+    const el = wrapRef.current as (HTMLDivElement & { webkitRequestFullscreen?: () => Promise<void> }) | null;
+    try {
+      if (el?.requestFullscreen) await el.requestFullscreen({ navigationUI: "hide" });
+      else if (el?.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+      try { await (window.screen as unknown as { orientation?: { lock?: (o: string) => Promise<void> } }).orientation?.lock?.("landscape"); } catch { /* opcional */ }
+    } catch { /* sem ecrã inteiro (ex. iPhone): o modo simulado chega */ }
+    setFs(true);
+  }
+  async function exitFs() {
+    if (fsEl()) { try { await document.exitFullscreen(); } catch { /* já saiu */ } }
+    setFs(false);
+  }
+  const toggleFsRef = useRef<() => void>(() => {});
+  toggleFsRef.current = () => { if (fs) void exitFs(); else void enterFs(); };
+  useEffect(() => {
+    const onChange = () => { if (!fsEl()) setFs(false); };
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+  useEffect(() => {
+    const lock = fs || touch;
+    document.body.style.overflow = lock ? "hidden" : "";
+    return () => { document.body.style.overflow = ""; };
+  }, [fs, touch]);
+
+  // ---------- botões de toque
+  const btn = (k: ArenaMoveName | "block") => ({
+    "data-k": k,
+    onPointerDown: (e: RPointerEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* opcional */ }
+      engineRef.current?.press(k); e.currentTarget.classList.add(s.down);
+      try { navigator.vibrate?.(8); } catch { /* opcional */ }
+    },
+    onPointerUp: (e: RPointerEvent<HTMLDivElement>) => { e.preventDefault(); engineRef.current?.release(k); e.currentTarget.classList.remove(s.down); },
+    onPointerCancel: (e: RPointerEvent<HTMLDivElement>) => { engineRef.current?.release(k); e.currentTarget.classList.remove(s.down); },
+    onContextMenu: (e: RMouseEvent) => e.preventDefault(),
+  });
+  const padRef = useRef<HTMLDivElement>(null);
+  const padId = useRef<number | null>(null);
+  const setDir = (dir: "left" | "right" | null) => {
+    const eng = engineRef.current;
+    if (!eng) return;
+    if (dir === "left") { eng.press("left"); eng.release("right"); } else if (dir === "right") { eng.press("right"); eng.release("left"); } else { eng.release("left"); eng.release("right"); }
+    const spans = padRef.current?.querySelectorAll("span");
+    spans?.[0]?.classList.toggle(s.on, dir === "left"); spans?.[1]?.classList.toggle(s.on, dir === "right");
+  };
+  const padAt = (e: RPointerEvent) => {
+    const b = padRef.current!.getBoundingClientRect();
+    const x = (e.clientX - b.left) / b.width;
+    setDir(x < 0.42 ? "left" : x > 0.58 ? "right" : null);
+  };
+
+  const begin = async (full: boolean) => {
+    if (full) await enterFs();
+    setPaused(false); setResult(null); setSaved(null);
+    setScreen("play"); setRunId((n) => n + 1);
+  };
+
+  const wrapCls = [s.wrap, pixel.variable, fs ? s.fs : "", touch ? s.touchMode : ""].join(" ");
+  const st = result?.stats;
+  const acc = st && st.thrown ? Math.round((st.landed / st.thrown) * 100) : 0;
+
+  return (
+    <div ref={wrapRef} className={wrapCls}>
+      <div className={s.stage}>
+        <canvas ref={canvasRef} className={s.canvas} width={480} height={270} />
+        <div ref={hudRef} className={s.hud}>
+          {(["p", "c"] as const).map((side) => {
+            const f = side === "p" ? player : opponent;
+            return (
+              <div key={side} className={side === "c" ? s.right : undefined} style={side === "c" ? { gridColumn: 3 } : undefined}>
+                <div className={`${s.nm} ${s.pix}`}><span>{f.name.toUpperCase()}</span><small>{side === "c" && !f.level ? "CPU" : `NV ${f.level ?? 1}`}</small></div>
+                <div className={s.hp}><b data-lag={side} /><i data-hp={side} /></div>
+                <div className={s.st} data-stbox={side}><i data-st={side} /></div>
+                <div className={`${s.sp} ${s.pix}`} data-sp={side}>
+                  {side === "p" && <>⚡ {f.special.label}</>}
+                  <span /><span /><span /><span />
+                  {side === "c" && <>{f.special.label}</>}
+                </div>
+              </div>
+            );
+          })}
+          <div className={s.mid} style={{ gridColumn: 2, gridRow: 1 }}>
+            <div className={`${s.timer} ${s.pix}`} data-timer>45</div>
+            <div className={`${s.rd} ${s.pix}`} data-rd>ROUND 1</div>
+            <div className={s.dots} data-dots><span /><span /><span /></div>
+          </div>
+        </div>
+        <div ref={comboRef} className={`${s.combo} ${s.pix}`} />
+        <div ref={msgRef} className={`${s.msg} ${s.pix}`} />
+        {paused && screen === "play" && <div className={`${s.msg} ${s.pix}`}>PAUSA<small>Toca em ▶ ou carrega em P</small></div>}
+        {screen === "play" && (
+          <div className={s.sys}>
+            <button type="button" aria-label={paused ? "Continuar" : "Pausa"} onClick={() => { engineRef.current?.togglePause(); setPaused(!!engineRef.current?.paused); }}>{paused ? "▶" : "II"}</button>
+            <button type="button" aria-label={fs ? "Sair do ecrã inteiro" : "Ecrã inteiro"} onClick={() => toggleFsRef.current()}>{fs ? "><" : "[ ]"}</button>
+          </div>
+        )}
+
+        {screen === "start" && (
+          <div className={s.screen}>
+            <div className={s.panel}>
+              <h2 className={s.pix}>{player.name.toUpperCase()} vs {opponent.name.toUpperCase()}</h2>
+              <p>{opponentNote}</p>
+              <div className={s.stages} role="radiogroup" aria-label="Lugar do combate">
+                {STAGES.map((st) => (
+                  <button key={st.id} type="button" role="radio" aria-checked={stageId === st.id} title={st.desc}
+                    className={`${s.stageBtn} ${stageId === st.id ? s.stageOn : ""}`} onClick={() => setStageId(st.id)}>
+                    <span aria-hidden="true">{st.icon}</span>{st.name}
+                  </button>
+                ))}
+              </div>
+              <div className={s.keys}>
+                <span><kbd>←</kbd><kbd>→</kbd>mover</span><span><kbd>U</kbd>jab</span><span><kbd>I</kbd>direto</span>
+                <span><kbd>J</kbd>chute frente</span><span><kbd>K</kbd>chute trás</span><span><kbd>L</kbd>{player.special.label} ⚡</span><span><kbd>S</kbd>defender</span>
+              </div>
+              <p>Golpes certeiros enchem o ⚡: com 2 barras soltas o teu golpe especial. Combo: <b>jab → direto → chute de trás</b>.</p>
+              <div className={s.row}>
+                <button type="button" className={`${s.btn} ${s.pri}`} onClick={() => void begin(false)}>Lutar</button>
+                <button type="button" className={s.btn} onClick={() => void begin(true)}>Lutar em ecrã inteiro</button>
+                <Link href={exitHref} className={s.btn}>Voltar</Link>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {screen === "end" && result && st && (
+          <div className={s.screen}>
+            <div className={s.panel}>
+              <h2 className={s.pix} style={{ color: result.won ? "#fde047" : "#f87171" }}>{result.won ? "VITÓRIA!" : "DERROTA"}</h2>
+              <p>{result.roundsWon}–{result.roundsLost} contra {opponent.name}</p>
+              <div className={s.reward}>
+                {saved == null ? "A gravar…" : saved.error ? saved.error : `+${saved.points} PONTOS DE ARENA`}
+              </div>
+              {saved?.note && <p>{saved.note}</p>}
+              <div className={s.stats}>
+                {[[`${acc}%`, "golpes certeiros"], [st.bestCombo, "maior combo"], [st.blocked, "golpes defendidos"], [Math.round(st.dmg), "dano causado"]].map(([b, label]) => (
+                  <div key={String(label)} className={s.stat}><b>{b}</b><span>{label}</span></div>
+                ))}
+              </div>
+              <div className={s.tip} dangerouslySetInnerHTML={{ __html: `<b>Dica do coach:</b> ${coachTip(st)}` }} />
+              <div className={s.row}>
+                <button type="button" className={`${s.btn} ${s.pri}`} onClick={() => void begin(false)}>Revanche</button>
+                {result.won && nextHref && <Link href={nextHref} className={s.btn}>{nextLabel ?? "Seguinte"}</Link>}
+                <Link href={exitHref} className={s.btn} onClick={() => void exitFs()}>Voltar à Arena</Link>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {touch && screen === "play" && (
+        <div className={s.touch} aria-hidden="true">
+          <div
+            ref={padRef}
+            className={s.pad}
+            onPointerDown={(e) => { e.preventDefault(); padId.current = e.pointerId; try { padRef.current?.setPointerCapture(e.pointerId); } catch { /* opcional */ } padAt(e); }}
+            onPointerMove={(e) => { if (e.pointerId === padId.current) padAt(e); }}
+            onPointerUp={(e) => { if (e.pointerId === padId.current) { padId.current = null; setDir(null); } }}
+            onPointerCancel={() => { padId.current = null; setDir(null); }}
+          >
+            <span>◀</span><span>▶</span>
+          </div>
+          <div className={`${s.tb} ${s.def}`} {...btn("block")}><i>🛡</i>DEF</div>
+          <div className={`${s.tb} ${s.punch} ${s.tJab}`} {...btn("jab")}><i>👊</i>JAB</div>
+          <div className={`${s.tb} ${s.punch} ${s.tCross}`} {...btn("cross")}><i>👊</i>DIRETO</div>
+          <div className={`${s.tb} ${s.kick} ${s.tKF}`} {...btn("kickF")}><i>🦵</i>FRENTE</div>
+          <div className={`${s.tb} ${s.kick} ${s.tKR}`} {...btn("kickR")}><i>🦵</i>TRÁS</div>
+          <div className={`${s.tb} ${s.tSp}`} {...btn("special")}><i>⚡</i>{player.special.label.slice(0, 8)}</div>
+        </div>
+      )}
+      {touch && (
+        <div className={s.rotate}><span className={s.pix}>↻</span>Roda o telemóvel para a horizontal para lutar.</div>
+      )}
+    </div>
+  );
+}

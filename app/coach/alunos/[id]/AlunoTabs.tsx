@@ -27,6 +27,7 @@ export function AlunoTabs({ studentId, showInscricaoTab = false }: Props) {
     { href: `${base}/avaliacao-fisica`, label: "Avaliação física" },
     { href: `${base}/avaliacoes`, label: "Avaliações" },
     { href: `${base}/performance`, label: "Performance" },
+    { href: `${base}/fighter`, label: "Fighter" },
   ];
 
   return (
