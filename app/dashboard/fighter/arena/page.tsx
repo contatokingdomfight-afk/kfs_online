@@ -4,7 +4,9 @@ import { getCurrentStudentId } from "@/lib/auth/get-current-student";
 import { requirePlan } from "@/lib/require-plan";
 import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { PixelFighter } from "@/components/fighter/PixelFighter";
-import { CPU_TIERS, cpuLook, ARENA_DAILY_SCORED_MATCHES } from "@/lib/fighter/arena/config";
+import { CPU_TIERS, cpuLook, ARENA_DAILY_SCORED_MATCHES, isLegend } from "@/lib/fighter/arena/config";
+import { loadFighterAvatar, loadFighterGrade, loadFighterTraits } from "@/lib/fighter/fighter.server";
+import { buildFighterLook } from "@/lib/fighter/look";
 import { listChallengeOpponents, loadArenaSummary, loadCpuProgress } from "@/lib/fighter/arena/arena.server";
 
 export const metadata = { title: "Arena" };
@@ -23,6 +25,9 @@ export default async function ArenaPage() {
   const schoolId = (me as { schoolId?: string | null } | null)?.schoolId ?? null;
 
   let tablesReady = true;
+  const [avatar, traits, grade] = await Promise.all([loadFighterAvatar(studentId), loadFighterTraits(studentId), loadFighterGrade(studentId)]);
+  const myLook = buildFighterLook(avatar, traits.map((t) => t.code), grade.colors, { legend: isLegend(studentId) });
+
   const [best, opponents, summary] = await Promise.all([
     loadCpuProgress(studentId),
     listChallengeOpponents(studentId).catch(() => []),
@@ -32,8 +37,8 @@ export default async function ArenaPage() {
   return (
     <div className="max-w-[min(1040px,100%)] mx-auto pb-10 flex flex-col gap-5">
       <div>
-        <Link href="/dashboard/fighter" className="text-[var(--text-secondary)] text-sm font-medium no-underline hover:text-[var(--text-primary)]">
-          ← O meu Fighter
+        <Link href="/dashboard/evolucao" className="text-[var(--text-secondary)] text-sm font-medium no-underline hover:text-[var(--text-primary)]">
+          ← Evolução
         </Link>
       </div>
 
@@ -45,6 +50,16 @@ export default async function ArenaPage() {
             nos atributos nem na graduação, que vêm do treino real.
           </p>
         </div>
+        <div className="flex flex-wrap items-stretch gap-2">
+        <Link
+          href="/dashboard/fighter"
+          className="flex items-center gap-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] py-1 pl-1.5 pr-3 no-underline hover:border-[#f97316]"
+        >
+          <span className="rounded-[var(--radius-sm)] px-0.5" style={stage}>
+            <PixelFighter look={myLook} scale={1.8} title="O teu Fighter" />
+          </span>
+          <span className="text-sm font-bold text-[var(--text-primary)]">O meu Fighter</span>
+        </Link>
         {summary && (
           <div className="flex gap-2 text-center">
             {[
@@ -59,6 +74,7 @@ export default async function ArenaPage() {
             ))}
           </div>
         )}
+        </div>
       </header>
 
       {!tablesReady && (
