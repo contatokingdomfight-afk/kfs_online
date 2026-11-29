@@ -29,12 +29,13 @@ export type ArenaFighterSetup = {
 // ---------------------------------------------------------------- Lendas
 
 /**
- * Lendas da escola (pedido do Oséias, 2026-11-29): Icaro e Oséias são sempre os Fighters mais fortes.
+ * Lendas da escola (pedido do Oséias, 2026-11-29): Icaro, Oséias e a conta Kingdom Fight são sempre os Fighters mais fortes.
  * É público: aparece no avatar («LENDA»), na lista de Desafios e na explicação do jogo.
  */
 export const LEGEND_STUDENT_IDS: ReadonlySet<string> = new Set([
   "76134ae9-e7b8-46fc-8385-a67abdc4f6ec", // Icaro Bueno
   "5eb4fad6-cfab-407b-8d5f-5f7912d52e31", // Oséias Beu
+  "7b553d50-9bb1-4684-b221-3946c59b12f0", // Kingdom Fight (conta da escola)
 ]);
 export const isLegend = (studentId: string | null | undefined) => !!studentId && LEGEND_STUDENT_IDS.has(studentId);
 /** Bónus das Lendas em todos os atributos (o máximo de um aluno é +15 %). */

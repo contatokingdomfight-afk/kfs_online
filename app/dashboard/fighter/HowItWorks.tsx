@@ -66,7 +66,7 @@ export function HowItWorks() {
           <div className={card} style={{ borderColor: "#facc15" }}>
             <h3 className={h3}>⭐ As Lendas da escola</h3>
             <p className={p}>
-              O <b className="text-[var(--text-primary)]">Icaro</b> e o <b className="text-[var(--text-primary)]">Oséias</b> são as Lendas da PM Team: têm a aura dourada, o armário inteiro desbloqueado, os atributos no máximo e um bónus de Lenda que nenhum aluno consegue atingir.
+              O <b className="text-[var(--text-primary)]">Icaro</b>, o <b className="text-[var(--text-primary)]">Oséias</b> e a <b className="text-[var(--text-primary)]">Kingdom Fight</b> são as Lendas da PM Team: têm a aura dourada, o armário inteiro desbloqueado, os atributos no máximo e um bónus de Lenda que nenhum aluno consegue atingir.
               São sempre os Fighters mais fortes. Desafiá-los é o teste máximo da Arena: quem ganha a uma Lenda tem muito para contar no treino seguinte.
             </p>
           </div>
