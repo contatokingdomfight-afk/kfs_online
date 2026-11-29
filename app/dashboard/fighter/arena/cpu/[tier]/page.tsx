@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentStudentId } from "@/lib/auth/get-current-student";
 import { requirePlan } from "@/lib/require-plan";
 import { ArenaGame } from "@/components/fighter/arena/ArenaGame";
-import { CPU_TIERS, cpuLook, getCpuTier } from "@/lib/fighter/arena/config";
+import { ALL_SPECIALS, CPU_TIERS, cpuLook, getCpuTier } from "@/lib/fighter/arena/config";
 import { isCpuTierUnlocked, loadArenaFighter, loadCpuProgress } from "@/lib/fighter/arena/arena.server";
 import { recordArenaMatch } from "../../actions";
 
@@ -32,6 +32,7 @@ export default async function ArenaCpuPage({ params }: Props) {
         schoolName={me.schoolName}
         onFinish={recordArenaMatch.bind(null, { mode: "CPU", cpuTier: tier.tier })}
         exitHref="/dashboard/fighter/arena"
+        specialChoices={me.legend ? ALL_SPECIALS : undefined}
         nextHref={next ? `/dashboard/fighter/arena/cpu/${next.tier}` : null}
         nextLabel={next ? `Enfrentar o ${next.name}` : null}
         defaultStage={tier.tier === 1 ? "kingdom" : tier.tier === 2 ? "ginasio" : tier.tier === 5 ? "templo" : "ringue"}

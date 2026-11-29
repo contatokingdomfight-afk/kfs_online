@@ -2,7 +2,7 @@
  * Regras da Arena partilhadas por cliente e servidor: escada da CPU, golpe especial e Pontos de Arena.
  * A Arena nunca dá XP oficial, graus nem atributos.
  */
-import { getTrait } from "../catalog";
+import { TRAITS, getTrait } from "../catalog";
 import type { FighterLook } from "../pixel-fighter";
 
 export type ArenaMoveName = "jab" | "cross" | "kickF" | "kickR" | "special";
@@ -134,6 +134,14 @@ export function specialFromTraits(traitCodes: string[]): ArenaSpecial {
     default:
       return { label: t.label.toUpperCase(), word, pose: "cross" };
   }
+}
+
+/** Todos os golpes especiais possíveis (um por técnica de assinatura): as Lendas escolhem antes de cada combate. */
+export const ALL_SPECIALS: ArenaSpecial[] = TRAITS.filter((t) => t.kind === "TECNICA").map((t) => specialFromTraits([t.code]));
+
+/** Especial ao calhas (as Lendas controladas pela CPU mudam de golpe em cada combate). */
+export function randomSpecial(): ArenaSpecial {
+  return ALL_SPECIALS[Math.floor(Math.random() * ALL_SPECIALS.length)];
 }
 
 /** CPU que imita um colega no Desafio: estilo puxado pelos traços, reação pelo Tático. */

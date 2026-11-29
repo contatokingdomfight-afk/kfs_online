@@ -21,7 +21,9 @@
 
 /* Ecrã inteiro (real ou simulado) e ecrãs de toque: o palco encaixa pela altura */
 .fs, .touchMode {
-  position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 60;
+  position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh;
+  /* Acima da barra de navegação da app (MobileAppBottomNav usa z-index 20 000). */
+  z-index: 30000;
   border: 0; border-radius: 0; display: flex; align-items: center; justify-content: center; container-type: size;
 }
 /* O palco encaixa na área do jogo (unidades do contentor: funcionam também com o jogo rodado). */
