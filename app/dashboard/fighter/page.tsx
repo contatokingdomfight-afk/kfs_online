@@ -13,6 +13,8 @@ import {
   loadUnlockContext,
 } from "@/lib/fighter/fighter.server";
 import { loadFighterAttributes } from "@/lib/fighter/fighter-attributes.server";
+import { isLegend } from "@/lib/fighter/arena/config";
+import { HowItWorks } from "./HowItWorks";
 import { FighterStudio } from "./FighterStudio";
 
 export const metadata = { title: "O meu Fighter" };
@@ -44,6 +46,15 @@ export default async function FighterPage() {
 
   const row = student.data as { createdAt?: string; User?: { name?: string | null } | null; School?: { name?: string | null } | null } | null;
   const level = levelFromXp(xp);
+  const legend = isLegend(studentId);
+  // As Lendas da escola têm sempre os atributos no máximo (é público: ver «Como funciona»).
+  const shownAttributes = legend
+    ? {
+        scores: [["tecnico", "Técnico"], ["tatico", "Tático"], ["fisico", "Físico"], ["mental", "Mental"], ["teorico", "Teórico"]].map(([id, label]) => ({ id, label, value: 10 })),
+        lastEvaluationAt: null,
+        physicalOnly: false,
+      }
+    : attributes;
 
   return (
     <div className="max-w-[min(1040px,100%)] mx-auto pb-8">
@@ -63,8 +74,10 @@ export default async function FighterPage() {
         grade={grade}
         ctx={ctx}
         level={level}
-        attributes={attributes}
+        attributes={shownAttributes}
+        legend={legend}
       />
+      <HowItWorks />
     </div>
   );
 }

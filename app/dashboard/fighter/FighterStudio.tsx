@@ -98,6 +98,7 @@ type Props = {
   ctx: UnlockContext;
   level: LevelInfo;
   attributes: FighterAttributes | null;
+  legend?: boolean;
 };
 
 const RARITY_COLOR: Record<Rarity, string> = {
@@ -110,7 +111,7 @@ const RARITY_COLOR: Record<Rarity, string> = {
 const card = "rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4";
 const h3 = "text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-3";
 
-export function FighterStudio({ name, schoolName, avatar, traits, grade, ctx, level, attributes }: Props) {
+export function FighterStudio({ name, schoolName, avatar, traits, grade, ctx, level, attributes, legend = false }: Props) {
   const [skinTone, setSkinTone] = useState(avatar.skinTone);
   const [hairStyle, setHairStyle] = useState(avatar.hairStyle);
   const [hairColor, setHairColor] = useState(avatar.hairColor);
@@ -122,8 +123,8 @@ export function FighterStudio({ name, schoolName, avatar, traits, grade, ctx, le
 
   const state = { skinTone, hairStyle, hairColor, equipped };
   const look = useMemo(
-    () => buildFighterLook({ skinTone, hairStyle, hairColor, equipped }, traits, grade.colors),
-    [skinTone, hairStyle, hairColor, equipped, traits, grade.colors]
+    () => buildFighterLook({ skinTone, hairStyle, hairColor, equipped }, traits, grade.colors, { legend }),
+    [skinTone, hairStyle, hairColor, equipped, traits, grade.colors, legend]
   );
   const dirty = JSON.stringify(state) !== JSON.stringify(saved);
 
@@ -158,6 +159,11 @@ export function FighterStudio({ name, schoolName, avatar, traits, grade, ctx, le
           </div>
           <div className="flex-1 min-w-0 text-center sm:text-left w-full">
             <h1 className="text-2xl font-extrabold text-[var(--text-primary)]">{name}</h1>
+            {legend && (
+              <div className="mt-1 inline-block rounded-md border border-[#facc15] px-2 py-0.5 font-mono text-xs font-bold text-[#facc15]">
+                ⭐ LENDA DA ESCOLA · ATRIBUTOS NO MÁXIMO
+              </div>
+            )}
             <p className="text-sm text-[var(--text-secondary)]">
               {schoolName ?? "PM Team"}
               {grade.modality ? ` · ${grade.modality}` : ""}
@@ -218,7 +224,8 @@ export function FighterStudio({ name, schoolName, avatar, traits, grade, ctx, le
               const preview = buildFighterLook(
                 { skinTone, hairStyle, hairColor, equipped: { ...equipped, [slot]: item.id } },
                 traits,
-                grade.colors
+                grade.colors,
+                { legend }
               );
               return (
                 <button

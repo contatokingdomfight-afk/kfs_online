@@ -10,7 +10,7 @@ import { loadFighterAttributes } from "../fighter-attributes.server";
 import { loadFighterAvatar, loadFighterTraits } from "../fighter.server";
 import { buildFighterLook } from "../look";
 import { defaultLookFor, resolveEquipped } from "../catalog";
-import { ARENA_DAILY_SCORED_MATCHES, CPU_TIERS, aiFromColleague, arenaAgeGroup, specialFromTraits, type ArenaAttributes, type ArenaFighterSetup } from "./config";
+import { ARENA_DAILY_SCORED_MATCHES, CPU_TIERS, LEGEND_AI, LEGEND_ATTRS, aiFromColleague, arenaAgeGroup, isLegend, specialFromTraits, type ArenaAiProfile, type ArenaAttributes, type ArenaFighterSetup } from "./config";
 import type { FighterLook } from "../pixel-fighter";
 
 const NEUTRAL: ArenaAttributes = { tecnico: 5, tatico: 5, fisico: 5, mental: 5, teorico: 5 };
@@ -65,14 +65,16 @@ export async function loadArenaFighter(studentId: string): Promise<(ArenaFighter
   ]);
   const codes = traits.map((t) => t.code);
   const grade = grades.get(studentId);
+  const legend = isLegend(studentId);
   const attributes: ArenaAttributes = attrs
     ? (Object.fromEntries(attrs.scores.map((s) => [s.id, s.value])) as unknown as ArenaAttributes)
     : NEUTRAL;
   return {
     name: arenaName(core.name, core.nickname),
     level: level.level,
-    look: buildFighterLook(avatar, codes, grade?.gradeName ? grade.colors : null),
-    attrs: { ...NEUTRAL, ...attributes },
+    look: buildFighterLook(avatar, codes, grade?.gradeName ? grade.colors : null, { legend }),
+    attrs: legend ? LEGEND_ATTRS : { ...NEUTRAL, ...attributes },
+    legend,
     special: specialFromTraits(codes),
     traits: codes,
     schoolId: core.schoolId,
@@ -82,6 +84,11 @@ export async function loadArenaFighter(studentId: string): Promise<(ArenaFighter
 }
 
 export { aiFromColleague };
+
+/** CPU que joga com o Fighter de um colega (as Lendas lutam como o Mestre). */
+export function opponentAi(f: { legend?: boolean; traits: string[]; attrs: ArenaAttributes }): ArenaAiProfile {
+  return f.legend ? LEGEND_AI : aiFromColleague(f.traits, f.attrs);
+}
 
 /** Nível mais alto da CPU já vencido (0 = nenhum). */
 export async function loadCpuProgress(studentId: string): Promise<number> {
@@ -101,7 +108,7 @@ export function isCpuTierUnlocked(tier: number, bestWon: number): boolean {
   return tier >= 1 && tier <= CPU_TIERS.length && tier <= bestWon + 1;
 }
 
-export type ChallengeOpponent = { studentId: string; name: string; look: FighterLook; wins: number; losses: number };
+export type ChallengeOpponent = { studentId: string; name: string; look: FighterLook; wins: number; losses: number; legend: boolean };
 
 /**
  * Colegas que o aluno pode desafiar: mesma escola, ativos, mesmo escalão (miúdos até 12 anos só entre si),
@@ -116,7 +123,7 @@ export async function listChallengeOpponents(studentId: string, limit = 60): Pro
   const ids = ((rows ?? []) as { id: string }[]).map((r) => r.id);
   const core = await loadStudentsCore(ids);
   const eligible = [...core.values()].filter(
-    (s) => s.role !== "ADMIN" && isDemoEmail(s.email) === isDemoEmail(me.email) && arenaAgeGroup(calculateAge(s.dateOfBirth)) === myGroup
+    (s) => (s.role !== "ADMIN" || isLegend(s.id)) && isDemoEmail(s.email) === isDemoEmail(me.email) && arenaAgeGroup(calculateAge(s.dateOfBirth)) === myGroup
   );
   if (eligible.length === 0) return [];
 
@@ -146,16 +153,17 @@ export async function listChallengeOpponents(studentId: string, limit = 60): Pro
       return {
         studentId: s.id,
         name: arenaName(s.name, s.nickname),
-        look: buildFighterLook({ ...base, equipped: resolveEquipped(a?.equipped ?? {}, null) }, traitsBy.get(s.id) ?? [], g?.gradeName ? g.colors : null),
+        look: buildFighterLook({ ...base, equipped: resolveEquipped(a?.equipped ?? {}, null) }, traitsBy.get(s.id) ?? [], g?.gradeName ? g.colors : null, { legend: isLegend(s.id) }),
+        legend: isLegend(s.id),
         wins: r.w,
         losses: r.l,
         hasFighter: !!a,
       };
     })
-    // Primeiro quem já tem Fighter (personalizou o avatar), depois por nome.
-    .sort((x, y) => Number(y.hasFighter) - Number(x.hasFighter) || x.name.localeCompare(y.name, "pt"))
+    // Primeiro as Lendas, depois quem já tem Fighter (personalizou o avatar), depois por nome.
+    .sort((x, y) => Number(y.legend) - Number(x.legend) || Number(y.hasFighter) - Number(x.hasFighter) || x.name.localeCompare(y.name, "pt"))
     .slice(0, limit)
-    .map((o): ChallengeOpponent => ({ studentId: o.studentId, name: o.name, look: o.look, wins: o.wins, losses: o.losses }));
+    .map((o): ChallengeOpponent => ({ studentId: o.studentId, name: o.name, look: o.look, wins: o.wins, losses: o.losses, legend: o.legend }));
 }
 
 /** Verifica no servidor se o adversário do Desafio é válido para este aluno. */
@@ -164,7 +172,7 @@ export async function canChallenge(studentId: string, opponentId: string): Promi
   const core = await loadStudentsCore([studentId, opponentId]);
   const me = core.get(studentId), op = core.get(opponentId);
   if (!me || !op || !me.schoolId || me.schoolId !== op.schoolId) return false;
-  if (op.status !== "ATIVO" || op.role === "ADMIN" || isDemoEmail(op.email) !== isDemoEmail(me.email)) return false;
+  if (op.status !== "ATIVO" || (op.role === "ADMIN" && !isLegend(op.id)) || isDemoEmail(op.email) !== isDemoEmail(me.email)) return false;
   return arenaAgeGroup(calculateAge(me.dateOfBirth)) === arenaAgeGroup(calculateAge(op.dateOfBirth));
 }
 

@@ -52,7 +52,7 @@ describe("getStudentNavAreas", () => {
       ])
     );
     const limited = areas(noExtras, true).find((a) => a.id === "evolucao")!.children.map((c) => c.href);
-    expect(limited).toEqual(["/como-sou-avaliado"]);
+    expect(limited).toEqual(["/dashboard/fighter", "/como-sou-avaliado"]);
   });
 
   it("benefícios só aparecem na tribo com o acesso respetivo", () => {

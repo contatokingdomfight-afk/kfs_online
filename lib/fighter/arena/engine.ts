@@ -3,7 +3,7 @@
  * O desenho e os controlos vivem em components/fighter/arena/ArenaGame.tsx.
  */
 import { drawFighter, FIGHTER_VIEW_H, FIGHTER_VIEW_Y, type FighterLook } from "../pixel-fighter";
-import type { ArenaAiProfile, ArenaAttributes, ArenaFighterSetup, ArenaMoveName, ArenaSpecial } from "./config";
+import { LEGEND_BONUS, type ArenaAiProfile, type ArenaAttributes, type ArenaFighterSetup, type ArenaMoveName, type ArenaSpecial } from "./config";
 
 // ---------------------------------------------------------------- Poses (grelhas de cor)
 
@@ -154,7 +154,7 @@ export class ArenaEngine {
     return {
       side, x: side === "p" ? 170 : 310, vx: 0, face: side === "p" ? 1 : -1, hp: 100, hpLag: 100, st: 100, sp: 0,
       state: "idle", t: 0, move: null, moveName: null, hitDone: false, stunFor: 0, flash: 0, walkT: 0, exhausted: false, combo: 0, comboT: 0,
-      mods: toMods(setup.attrs), moves: { ...BASE_MOVES, special: specialMove(setup.special) },
+      mods: setup.legend ? { tecnico: LEGEND_BONUS, tatico: LEGEND_BONUS, fisico: LEGEND_BONUS, mental: LEGEND_BONUS, teorico: LEGEND_BONUS } : toMods(setup.attrs), moves: { ...BASE_MOVES, special: specialMove(setup.special) },
       stats: stats ?? { thrown: 0, landed: 0, blocked: 0, specials: 0, dmg: 0, bestCombo: 0 },
     };
   }

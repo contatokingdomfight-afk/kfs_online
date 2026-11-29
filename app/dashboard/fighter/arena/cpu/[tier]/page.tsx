@@ -26,7 +26,7 @@ export default async function ArenaCpuPage({ params }: Props) {
   return (
     <div className="max-w-[min(1040px,100%)] mx-auto pb-6">
       <ArenaGame
-        player={{ name: me.name, level: me.level, look: me.look, attrs: me.attrs, special: me.special }}
+        player={{ name: me.name, level: me.level, look: me.look, attrs: me.attrs, special: me.special, legend: me.legend }}
         opponent={{ name: tier.name, level: null, look: cpuLook(tier), attrs: tier.attrs, special: tier.special, ai: tier.ai }}
         opponentNote={`Sparring ${tier.tier} de ${CPU_TIERS.length} · ${tier.style}`}
         schoolName={me.schoolName}

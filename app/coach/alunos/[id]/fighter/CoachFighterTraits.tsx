@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { PixelFighter, FighterEmblem } from "@/components/fighter/PixelFighter";
 import { MAX_SIGNATURE_TECHNIQUES, TRAITS, emblemTag, type TraitKind } from "@/lib/fighter/catalog";
 import { buildFighterLook, type FighterAvatarState } from "@/lib/fighter/look";
+import { isLegend } from "@/lib/fighter/arena/config";
 import { toggleFighterTrait } from "./actions";
 
 type Props = {
@@ -31,7 +32,7 @@ export function CoachFighterTraits({ studentId, avatar, initialCodes, bandColors
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const look = buildFighterLook(avatar, codes, bandColors);
+  const look = buildFighterLook(avatar, codes, bandColors, { legend: isLegend(studentId) });
 
   function toggle(code: string) {
     const on = !codes.includes(code);

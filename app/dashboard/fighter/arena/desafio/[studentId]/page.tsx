@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentStudentId } from "@/lib/auth/get-current-student";
 import { requirePlan } from "@/lib/require-plan";
 import { ArenaGame } from "@/components/fighter/arena/ArenaGame";
-import { aiFromColleague, canChallenge, loadArenaFighter } from "@/lib/fighter/arena/arena.server";
+import { canChallenge, loadArenaFighter, opponentAi } from "@/lib/fighter/arena/arena.server";
 import { recordArenaMatch } from "../../actions";
 
 export const metadata = { title: "Arena · Desafio" };
@@ -23,9 +23,9 @@ export default async function ArenaDesafioPage({ params }: Props) {
   return (
     <div className="max-w-[min(1040px,100%)] mx-auto pb-6">
       <ArenaGame
-        player={{ name: me.name, level: me.level, look: me.look, attrs: me.attrs, special: me.special }}
-        opponent={{ name: op.name, level: op.level, look: op.look, attrs: op.attrs, special: op.special, ai: aiFromColleague(op.traits, op.attrs) }}
-        opponentNote={`Desafio: o Fighter de ${op.name} luta sozinho, com os atributos e o golpe especial (${op.special.label}) dele. ${op.name} vai saber o resultado.`}
+        player={{ name: me.name, level: me.level, look: me.look, attrs: me.attrs, special: me.special, legend: me.legend }}
+        opponent={{ name: op.name, level: op.level, look: op.look, attrs: op.attrs, special: op.special, legend: op.legend, ai: opponentAi(op) }}
+        opponentNote={op.legend ? `⭐ ${op.name} é uma LENDA da escola: atributos no máximo e bónus de Lenda. Vencê-lo é o desafio máximo da Arena.` : `Desafio: o Fighter de ${op.name} luta sozinho, com os atributos e o golpe especial (${op.special.label}) dele. ${op.name} vai saber o resultado.`}
         schoolName={me.schoolName}
         onFinish={recordArenaMatch.bind(null, { mode: "DESAFIO", opponentId })}
         exitHref="/dashboard/fighter/arena"

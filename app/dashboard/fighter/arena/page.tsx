@@ -124,7 +124,7 @@ export default async function ArenaPage() {
         <section className="flex flex-col gap-3 min-w-0">
           <div className="flex items-baseline justify-between gap-2">
             <h2 className={h2}>Desafiar um colega</h2>
-            <span className="text-xs text-[var(--text-secondary)]">Lutas contra o Fighter dele, com os atributos e o estilo reais</span>
+            <span className="text-xs text-[var(--text-secondary)]">Lutas contra o Fighter dele, com os atributos e o estilo reais. ⭐ Lendas: o desafio máximo</span>
           </div>
           {opponents.length === 0 ? (
             <p className={`${card} text-sm text-[var(--text-secondary)]`}>Ainda não há colegas da tua escola e do teu escalão para desafiar.</p>
@@ -136,6 +136,7 @@ export default async function ArenaPage() {
                     <PixelFighter look={o.look} scale={2.5} title={o.name} />
                   </div>
                   <div className="mt-2 text-sm font-semibold text-[var(--text-primary)] truncate">{o.name}</div>
+                  {o.legend && <div className="font-mono text-[10px] font-bold text-[#facc15]">⭐ LENDA</div>}
                   <div className="text-xs text-[var(--text-secondary)]">{o.wins + o.losses > 0 ? `Tu: ${o.wins}V ${o.losses}D` : "Ainda não lutaram"}</div>
                 </Link>
               ))}

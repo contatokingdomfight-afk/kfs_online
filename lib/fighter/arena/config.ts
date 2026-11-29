@@ -22,7 +22,26 @@ export type ArenaFighterSetup = {
   look: FighterLook;
   attrs: ArenaAttributes;
   special: ArenaSpecial;
+  /** Lenda da escola: atributos no máximo e bónus acima do limite normal (ver LEGEND_BONUS). */
+  legend?: boolean;
 };
+
+// ---------------------------------------------------------------- Lendas
+
+/**
+ * Lendas da escola (pedido do Oséias, 2026-11-29): Icaro e Oséias são sempre os Fighters mais fortes.
+ * É público: aparece no avatar («LENDA»), na lista de Desafios e na explicação do jogo.
+ */
+export const LEGEND_STUDENT_IDS: ReadonlySet<string> = new Set([
+  "76134ae9-e7b8-46fc-8385-a67abdc4f6ec", // Icaro Bueno
+  "5eb4fad6-cfab-407b-8d5f-5f7912d52e31", // Oséias Beu
+]);
+export const isLegend = (studentId: string | null | undefined) => !!studentId && LEGEND_STUDENT_IDS.has(studentId);
+/** Bónus das Lendas em todos os atributos (o máximo de um aluno é +15 %). */
+export const LEGEND_BONUS = 0.25;
+export const LEGEND_ATTRS: ArenaAttributes = { tecnico: 10, tatico: 10, fisico: 10, mental: 10, teorico: 10 };
+/** Uma Lenda controlada pela CPU luta como o Mestre, ou melhor. */
+export const LEGEND_AI: ArenaAiProfile = { react: 9, block: 0.68, aggr: 0.78, kickBias: 0.5, combo: 0.65 };
 
 export type CpuTier = {
   tier: number;

@@ -81,10 +81,11 @@ export function getStudentNavAreas(params: StudentNavParams): StudentNavArea[] {
   }
 
   const evolucaoChildren: DashboardNavLinkInput[] = [
+    // O Fighter e a Arena são para todos os alunos com plano (não dependem de avaliação).
+    { label: pt ? "O meu Fighter" : "My Fighter", href: "/dashboard/fighter" },
     ...(planAccess.hasPerformanceTracking
       ? [
           { label: t("navAthleteProfile"), href: "/dashboard/performance" },
-          { label: pt ? "O meu Fighter" : "My Fighter", href: "/dashboard/fighter" },
           { label: pt ? "A minha graduação" : "My graduation", href: "/dashboard/graduacao" },
           { label: pt ? "Avaliações" : "Evaluations", href: "/dashboard/performance/historico" },
           { label: t("navConquests"), href: "/dashboard/conquistas" },

@@ -23,7 +23,8 @@ export type FighterAvatarState = {
 export function buildFighterLook(
   avatar: Omit<FighterAvatarState, "signatureCode">,
   traitCodes: string[],
-  bandColors: string[] | null
+  bandColors: string[] | null,
+  opts: { legend?: boolean } = {}
 ): FighterLook {
   const skin = SKIN_TONES.find((s) => s.id === avatar.skinTone)?.hex ?? SKIN_TONES[2].hex;
   const hairStyle = (HAIR_STYLES.find((h) => h.id === avatar.hairStyle)?.id ?? "curto") as HairStyleId;
@@ -45,7 +46,7 @@ export function buildFighterLook(
     shorts: shorts?.color ?? "#1d4ed8",
     shortsTrim: shorts?.trim ?? "#facc15",
     headgear: head?.headgear ? { kind: head.headgear, color: head.color ?? "#dc2626", trim: head.trim } : null,
-    aura: fx?.color ?? null,
+    aura: fx?.color ?? (opts.legend ? "#facc15" : null),
     bandColors: bandColors && bandColors.length > 0 ? bandColors : null,
     morph: {
       legs: traits.has("pernas_fortes"),

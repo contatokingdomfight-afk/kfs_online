@@ -42,6 +42,7 @@ import { TrainingLoadAlert } from "./TrainingLoadAlert";
 import { HomeRpePrompt } from "./HomeRpePrompt";
 import { HomeOrderStatus } from "./HomeOrderStatus";
 import { HomeExamStatus } from "./HomeExamStatus";
+import { HomeArenaCard } from "./HomeArenaCard";
 import { HomeWellnessPrompt } from "./HomeWellnessPrompt";
 import { PendingAdesaoClickGuard } from "./PendingAdesaoClickGuard";
 
@@ -358,6 +359,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       {studentId && hasPlan && (
         <Suspense fallback={null}>
           <HomeExamStatus studentId={studentId} />
+        </Suspense>
+      )}
+      {studentId && hasPlan && (
+        <Suspense fallback={null}>
+          <HomeArenaCard studentId={studentId} />
         </Suspense>
       )}
       {studentId && hasPlan && effectiveHasCheckIn && (
