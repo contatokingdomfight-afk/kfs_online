@@ -420,7 +420,8 @@ export async function loadCoachLessonRoster(
     supabase
       .from("PreLessonWellness")
       .select("studentId, wellnessZone, sleepHours, sleepQuality, hydrationOk, stress, fatigue")
-      .eq("lessonId", lessonId)
+      // Desta aula, ou o registo diário do aluno (respondido na Home, ainda sem aula ligada).
+      .or(`lessonId.eq.${lessonId},lessonId.is.null`)
       .eq("occurrenceDate", occurrenceYmd)
       .in("studentId", eligibleIds),
   ]);

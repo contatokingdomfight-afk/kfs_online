@@ -9,7 +9,10 @@ import { upsertPreLessonWellness } from "@/lib/pre-lesson-wellness";
 
 export type QuickWellnessState = { error?: string; zone?: WellnessZone } | null;
 
-/** «Como estás hoje?» na Home: bem-estar para uma aula de hoje em que o aluno marcou «Vou» (ou já fez check-in). */
+/**
+ * «Como estás hoje?» na Home: bem-estar do dia. Ligado à aula de hoje em que o aluno marcou «Vou»
+ * (ou já fez check-in), ou registo diário sem aula quando não há `lessonId`.
+ */
 export async function saveQuickWellnessAction(_prev: QuickWellnessState, formData: FormData): Promise<QuickWellnessState> {
   const lessonId = String(formData.get("lessonId") ?? "").trim();
   const occurrenceDate = String(formData.get("occurrenceDate") ?? "").trim().slice(0, 10);
@@ -18,12 +21,20 @@ export async function saveQuickWellnessAction(_prev: QuickWellnessState, formDat
     body: (formData.get("wBody") as string | null) || null,
     mind: (formData.get("wMind") as string | null) || null,
   });
-  if (!lessonId || occurrenceDate !== calendarDateLisbon(new Date())) return { error: "Aula inválida." };
+  if (occurrenceDate !== calendarDateLisbon(new Date())) return { error: "Data inválida. Atualiza a página." };
   if (!input) return { error: "Responde às 3 perguntas." };
 
   const studentId = await getCurrentStudentId();
   if (!studentId) return { error: "Sessão inválida." };
   const supabase = await createClient();
+
+  // Sem aula hoje: registo diário (sem aula ligada).
+  if (!lessonId) {
+    const { zone, error } = await upsertPreLessonWellness(supabase, { studentId, lessonId: null, occurrenceDate, input });
+    if (error) return { error: "Não foi possível guardar. Tenta outra vez." };
+    revalidatePath("/dashboard");
+    return { zone };
+  }
 
   const { data: att } = await supabase
     .from("Attendance")

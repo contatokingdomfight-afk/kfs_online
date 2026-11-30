@@ -39,7 +39,7 @@ export async function CoachStudentWellbeingSection({ studentId }: Props) {
   const wList = (wellnessRows ?? []) as Array<{
     id: string;
     occurrenceDate: string;
-    lessonId: string;
+    lessonId: string | null;
     wellnessZone: WellnessZone;
     sleepHours: number;
     sleepQuality: number | null;
@@ -56,7 +56,7 @@ export async function CoachStudentWellbeingSection({ studentId }: Props) {
     rpeRecordedAt: string | null;
   }>;
 
-  const lessonIds = [...new Set([...wList.map((w) => w.lessonId), ...rList.map((r) => r.lessonId)])];
+  const lessonIds = [...new Set([...wList.map((w) => w.lessonId), ...rList.map((r) => r.lessonId)])].filter((id): id is string => Boolean(id));
   const { data: lessons } =
     lessonIds.length > 0
       ? await supabase.from("Lesson").select("id, modality").in("id", lessonIds)
@@ -99,7 +99,7 @@ export async function CoachStudentWellbeingSection({ studentId }: Props) {
           </h3>
           <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
             {wList.map((w) => {
-              const mod = modByLesson.get(w.lessonId) ?? "";
+              const mod = (w.lessonId ? modByLesson.get(w.lessonId) : null) ?? "";
               const z = zoneLabel(w.wellnessZone);
               const dateStr = String(w.occurrenceDate).slice(0, 10);
               const title = wellnessSummaryText(w);
