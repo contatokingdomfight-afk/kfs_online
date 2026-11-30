@@ -145,3 +145,6 @@
 .thumb:focus-visible { outline: 2px solid #fde047; outline-offset: 2px; }
 .big { font-size: 1.6cqw; padding: 1.3cqw 4cqw; }
 .note { font-size: 1.15cqw !important; margin: 1cqw 0 0 !important; }
+
+/* Botão de queda (mão direita, por cima do especial) */
+.sweepBtn { right: calc(var(--r) + var(--u) * 56); bottom: calc(var(--u) * 42); width: calc(var(--u) * 21); height: calc(var(--u) * 19); border-radius: calc(var(--u) * 6); background: #7c3aedc4; }

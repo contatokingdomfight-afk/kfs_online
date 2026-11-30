@@ -45,7 +45,7 @@ type Props = {
 
 const S = 4; // pixels de jogo por pixel do sprite
 const KEYMAP: Record<string, ArenaMoveName | "left" | "right" | "block" | "jump"> = {
-  ArrowUp: "jump", w: "jump", W: "jump", " ": "jump",
+  ArrowUp: "jump", w: "jump", W: "jump", " ": "jump", o: "sweep", O: "sweep",
   ArrowLeft: "left", a: "left", A: "left", ArrowRight: "right", d: "right", D: "right",
   u: "jab", U: "jab", i: "cross", I: "cross", j: "kickF", J: "kickF", k: "kickR", K: "kickR", l: "special", L: "special",
   s: "block", S: "block", ArrowDown: "block",
@@ -142,7 +142,10 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
     mq.addEventListener?.("change", on);
     return () => mq.removeEventListener?.("change", on);
   }, []);
-  const rotated = touch && portrait;
+  // Quando o sistema aceita rodar para a horizontal (ecrã inteiro no Android, app instalada), o jogo
+  // não roda por cima: as duas rotações juntas davam «giros» esquisitos.
+  const [sysLandscape, setSysLandscape] = useState(false);
+  const rotated = touch && portrait && !sysLandscape;
   // Ao sair da página, devolve a orientação ao sistema.
   useEffect(() => () => {
     try { (window.screen as unknown as { orientation?: { unlock?: () => void } }).orientation?.unlock?.(); } catch { /* opcional */ }
@@ -216,8 +219,10 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
       const bob = f.state === "idle" ? Math.floor(engine.t / 20) % 2 : f.state === "win" ? -Math.round(Math.abs(Math.sin(engine.t * 0.12)) * 10) : 0;
       ctx.save();
       ctx.fillStyle = "#0006"; ctx.beginPath(); ctx.ellipse(f.x, ARENA_FLOOR + 2, Math.max(14, 30 - f.h * 0.35), 4, 0, 0, Math.PI * 2); ctx.fill();
-      if (f.state === "ko") {
-        ctx.translate(f.x, ARENA_FLOOR - 6 - f.h); ctx.rotate(-f.face * Math.min(1, f.t / 18) * Math.PI / 2);
+      if (f.state === "ko" || f.state === "down") {
+        // KO: cai e fica; queda: cai, fica no chão e levanta-se no fim.
+        const lying = f.state === "ko" ? Math.min(1, f.t / 18) : f.t < 10 ? f.t / 10 : Math.max(0, Math.min(1, (f.stunFor - f.t) / 14));
+        ctx.translate(f.x, ARENA_FLOOR - 6 - f.h); ctx.rotate(-f.face * lying * Math.PI / 2);
         ctx.scale(f.face, 1); ctx.drawImage(img, -12 * S, -(POSE_H - 1) * S, POSE_W * S, POSE_H * S);
       } else {
         ctx.translate(f.x, ARENA_FLOOR - (POSE_H - 1) * S + bob - Math.round(f.h)); ctx.scale(f.face, 1);
@@ -300,18 +305,22 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
     try {
       if (el?.requestFullscreen) await el.requestFullscreen({ navigationUI: "hide" });
       else if (el?.webkitRequestFullscreen) await el.webkitRequestFullscreen();
-      try { await (window.screen as unknown as { orientation?: { lock?: (o: string) => Promise<void> } }).orientation?.lock?.("landscape"); } catch { /* opcional */ }
+      // Desliga já a rotação do jogo (evita rodar duas vezes); se o sistema recusar, volta a ligá-la.
+      setSysLandscape(true);
+      try { await (window.screen as unknown as { orientation?: { lock?: (o: string) => Promise<void> } }).orientation?.lock?.("landscape"); } catch { setSysLandscape(false); }
     } catch { /* sem ecrã inteiro (ex. iPhone): o modo simulado chega */ }
     setFs(true);
   }
   async function exitFs() {
     if (fsEl()) { try { await document.exitFullscreen(); } catch { /* já saiu */ } }
+    try { (window.screen as unknown as { orientation?: { unlock?: () => void } }).orientation?.unlock?.(); } catch { /* opcional */ }
+    setSysLandscape(false);
     setFs(false);
   }
   const toggleFsRef = useRef<() => void>(() => {});
   toggleFsRef.current = () => { if (fs) void exitFs(); else void enterFs(); };
   useEffect(() => {
-    const onChange = () => { if (!fsEl()) setFs(false); };
+    const onChange = () => { if (!fsEl()) { setFs(false); setSysLandscape(false); } };
     document.addEventListener("fullscreenchange", onChange);
     return () => document.removeEventListener("fullscreenchange", onChange);
   }, []);
@@ -357,7 +366,7 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
     audioRef.current.start();
     if (full) await enterFs();
     // Android (app instalada ou ecrã inteiro): pede a horizontal ao sistema; se não der, o jogo roda sozinho.
-    try { await (window.screen as unknown as { orientation?: { lock?: (o: string) => Promise<void> } }).orientation?.lock?.("landscape"); } catch { /* sem permissão: fica a rotação do jogo */ }
+    if (!sysLandscape) { try { await (window.screen as unknown as { orientation?: { lock?: (o: string) => Promise<void> } }).orientation?.lock?.("landscape"); setSysLandscape(true); } catch { /* sem permissão: fica a rotação do jogo */ } }
     setPaused(false); setResult(null); setSaved(null);
     if (specialChoices && specialChoices.length > 0) {
       setSpecial(specialPick === "random" ? specialChoices[Math.floor(Math.random() * specialChoices.length)] : specialChoices.find((x) => x.label === specialPick) ?? player.special);
@@ -459,7 +468,7 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
               {showHelp && (
                 <div className={s.keys}>
                   <span><kbd>←</kbd><kbd>→</kbd>mover</span><span><kbd>↑</kbd>saltar</span><span><kbd>U</kbd>jab</span><span><kbd>I</kbd>direto</span>
-                  <span><kbd>J</kbd>chute frente</span><span><kbd>K</kbd>chute trás</span><span><kbd>L</kbd>especial ⚡</span><span><kbd>S</kbd>defender</span>
+                  <span><kbd>J</kbd>chute frente</span><span><kbd>K</kbd>chute trás</span><span><kbd>L</kbd>especial ⚡</span><span><kbd>S</kbd>defender</span><span><kbd>O</kbd>queda (de perto)</span>
                   <span>No ar: soco = cotovelada, chute de frente = joelhada, chute de trás = chute voador.</span>
                 </div>
               )}
@@ -514,6 +523,7 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
           </div>
           <div className={`${s.tb} ${s.def}`} {...btn("block")}><i>🛡</i>DEF</div>
           <div className={`${s.tb} ${s.jumpBtn}`} {...btn("jump")}><i>▲</i>SALTO</div>
+          <div className={`${s.tb} ${s.sweepBtn}`} {...btn("sweep")}><i>🤼</i>QUEDA</div>
           <div className={`${s.tb} ${s.punch} ${s.tJab}`} {...btn("jab")}><i>👊</i>JAB</div>
           <div className={`${s.tb} ${s.punch} ${s.tCross}`} {...btn("cross")}><i>👊</i>DIRETO</div>
           <div className={`${s.tb} ${s.kick} ${s.tKF}`} {...btn("kickF")}><i>🦵</i>FRENTE</div>

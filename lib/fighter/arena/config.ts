@@ -5,7 +5,7 @@
 import { TRAITS, getTrait } from "../catalog";
 import type { FighterLook } from "../pixel-fighter";
 
-export type ArenaMoveName = "jab" | "cross" | "kickF" | "kickR" | "special";
+export type ArenaMoveName = "jab" | "cross" | "kickF" | "kickR" | "special" | "sweep";
 
 /** Golpe especial do lutador (sai da técnica de assinatura marcada pelo coach). */
 /** Movimento do golpe especial (cada técnica tem a sua animação no motor). */
