@@ -185,6 +185,10 @@ const AIR_MOVES: Record<AirMove, MoveDef> = {
 };
 const AIR_FOR: Record<ArenaMoveName, AirMove> = { jab: "jumpElbow", cross: "jumpElbow", kickF: "jumpKnee", kickR: "jumpKick", special: "jumpKick", sweep: "jumpKnee" };
 const JUMP_V = 5.4;
+/** Lendas: dano recebido ×0,4, dano dado ×1,35, energia gasta ×0,4 (e recuperada ao dobro). */
+const LEGEND_DAMAGE_TAKEN = 0.4;
+const LEGEND_DAMAGE_DEALT = 1.35;
+const LEGEND_STAMINA_COST = 0.4;
 const GRAVITY = 0.36;
 
 function specialMove(sp: ArenaSpecial): MoveDef {
@@ -204,6 +208,7 @@ type FState = "idle" | "walk" | "attack" | "block" | "hit" | "ko" | "win" | "air
 export type Fighter = {
   side: "p" | "c"; x: number; vx: number; face: 1 | -1; hp: number; hpLag: number; st: number; sp: number;
   state: FState; t: number; move: MoveDef | null; moveName: ArenaMoveName | null; hitDone: boolean; stunFor: number;
+  /** Lenda da escola: quase imbatível (ver LEGEND_*). */ legend: boolean;
   /** Altura do salto (px) e velocidade vertical. */ h: number; vh: number; airUsed: boolean;
   flash: number; walkT: number; exhausted: boolean; combo: number; comboT: number; mods: Mods; moves: Record<ArenaMoveName, MoveDef>; stats: FighterStats;
 };
@@ -261,6 +266,7 @@ export class ArenaEngine {
 
   private makeFighter(side: "p" | "c", setup: ArenaFighterSetup, stats?: FighterStats): Fighter {
     return {
+      legend: !!setup.legend,
       side, x: side === "p" ? 170 : 310, vx: 0, face: side === "p" ? 1 : -1, hp: 100, hpLag: 100, st: 100, sp: 0,
       state: "idle", t: 0, move: null, moveName: null, hitDone: false, stunFor: 0, h: 0, vh: 0, airUsed: false, flash: 0, walkT: 0, exhausted: false, combo: 0, comboT: 0,
       mods: setup.legend ? { tecnico: LEGEND_BONUS, tatico: LEGEND_BONUS, fisico: LEGEND_BONUS, mental: LEGEND_BONUS, teorico: LEGEND_BONUS } : toMods(setup.attrs), moves: { ...BASE_MOVES, special: specialMove(setup.special) },
@@ -304,7 +310,7 @@ export class ArenaEngine {
   private startAir(f: Fighter, name: AirMove) {
     const m = AIR_MOVES[name];
     if (f.exhausted || f.st < m.st * 0.5) return;
-    f.st = Math.max(0, f.st - m.st); if (f.st <= 0) f.exhausted = true;
+    f.st = Math.max(0, f.st - m.st * (f.legend ? LEGEND_STAMINA_COST : 1)); if (f.st <= 0) f.exhausted = true;
     f.state = "attack"; f.move = m; f.moveName = null; f.t = 0; f.hitDone = false; f.airUsed = true; f.stats.thrown++;
     this.hooks.sfx?.("whoosh");
   }
@@ -314,7 +320,7 @@ export class ArenaEngine {
     if (m.cost && f.sp < m.cost) { if (f.side === "p") this.float(f.x, 120, "sem ⚡", "#94a3b8", 9); return false; }
     if (f.exhausted || f.st < m.st * 0.5) { if (f.side === "p") this.float(f.x, 120, "sem energia", "#38bdf8", 9); return false; }
     if (m.cost) { f.sp -= m.cost; f.stats.specials++; }
-    f.st = Math.max(0, f.st - m.st); if (f.st <= 0) f.exhausted = true;
+    f.st = Math.max(0, f.st - m.st * (f.legend ? LEGEND_STAMINA_COST : 1)); if (f.st <= 0) f.exhausted = true;
     f.state = "attack"; f.move = m; f.moveName = name; f.t = 0; f.hitDone = false; f.stats.thrown++;
     this.hooks.sfx?.(m.cost ? "special" : "whoosh");
     return true;
@@ -328,6 +334,9 @@ export class ArenaEngine {
     const blocked = !m.sweep && d.state === "block" && Math.sign(a.x - d.x) === d.face;
     let dmg = m.dmg * (1 + a.mods.tecnico);
     if (d.hp < 30) dmg *= 1 - d.mods.mental;
+    // Lendas: batem mais e aguentam muito mais (entre duas Lendas, anula-se).
+    if (a.legend) dmg *= LEGEND_DAMAGE_DEALT;
+    if (d.legend) dmg *= LEGEND_DAMAGE_TAKEN;
     const hx = d.x - a.face * 10, hy = m.hy;
     if (blocked) {
       dmg *= m.air ? 0.45 : 0.15; d.st = Math.max(0, d.st - (m.air ? 12 : 6)); a.sp = Math.min(100, a.sp + 4 * (1 + a.mods.teorico));
@@ -340,7 +349,7 @@ export class ArenaEngine {
       if (a.combo >= 2) dmg *= 1 + Math.min(0.3, (a.combo - 1) * 0.1);
       a.stats.dmg += dmg;
       a.sp = Math.min(100, a.sp + 9 * (1 + a.mods.teorico));
-      d.state = m.sweep ? "down" : "hit"; d.t = 0; d.stunFor = m.stun;
+      d.state = m.sweep && !d.legend ? "down" : "hit"; d.t = 0; d.stunFor = m.stun;
       if (m.sweep) { this.float(hx, hy - 30, "QUEDA!", "#fde047", 14); this.shake = 8; } d.vx = a.face * (m.launch ?? m.push / 6); d.flash = 6; d.combo = 0;
       this.burst(hx, hy, m.word ? "#fde047" : "#fca5a5");
       this.float(hx, hy - 18, `-${Math.round(dmg)}`, "#ffffff", 9);
@@ -355,7 +364,7 @@ export class ArenaEngine {
 
   private updateFighter(f: Fighter, o: Fighter, input: Input) {
     if (f.state !== "attack") f.face = (Math.sign(o.x - f.x) || f.face) as 1 | -1;
-    if (f.state !== "attack") f.st = Math.min(100, f.st + (f.state === "block" ? 0.12 : 0.32) * (1 + f.mods.fisico));
+    if (f.state !== "attack") f.st = Math.min(100, f.st + (f.state === "block" ? 0.12 : 0.32) * (1 + f.mods.fisico) * (f.legend ? 2 : 1));
     if (f.exhausted && f.st >= 30) f.exhausted = false;
     if (f.flash > 0) f.flash--;
     if (f.comboT > 0 && --f.comboT === 0) f.combo = 0;

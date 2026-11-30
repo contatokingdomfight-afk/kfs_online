@@ -128,15 +128,15 @@ async function loadSchoolLevels(schoolId: string, ids: string[]): Promise<Map<st
   const c = db();
   const { data } = await c.rpc("get_leaderboard_v2", { p_school_id: schoolId, p_modality: null, p_age_bucket: null, p_limit: 1000, p_period_start: null });
   for (const r of (Array.isArray(data) ? data : []) as { student_id: string; xp: number }[]) out.set(String(r.student_id), levelFromXp(Number(r.xp) || 0).level);
-  // Quem fica fora do ranking (ex.: Lendas com conta de administrador): calcula à parte.
-  const missing = ids.filter((id) => !out.has(id) && isLegend(id));
+  // Quem fica fora do ranking (administradores e diretores que treinam): calcula à parte.
+  const missing = ids.filter((id) => !out.has(id)).slice(0, 25);
   await Promise.all(missing.map(async (id) => out.set(id, (await loadStudentLevel(c, id)).level)));
   return out;
 }
 
 /**
  * Colegas que o aluno pode desafiar: mesma escola, ativos, mesmo escalão (miúdos até 12 anos só entre si),
- * sem contas de administrador. Contas demo só se cruzam com contas demo (a Escola Demo mostra-se a si própria).
+ * incluindo diretores/administradores com conta de aluno. Contas demo só se cruzam com contas demo.
  */
 export async function listChallengeOpponents(studentId: string, limit = 300): Promise<ChallengeOpponent[]> {
   const me = (await loadStudentsCore([studentId])).get(studentId);
@@ -147,7 +147,8 @@ export async function listChallengeOpponents(studentId: string, limit = 300): Pr
   const ids = ((rows ?? []) as { id: string }[]).map((r) => r.id);
   const core = await loadStudentsCore(ids);
   const eligible = [...core.values()].filter(
-    (s) => (s.role !== "ADMIN" || isLegend(s.id)) && isDemoEmail(s.email) === isDemoEmail(me.email) && arenaAgeGroup(calculateAge(s.dateOfBirth)) === myGroup
+    // Quem tem conta de aluno ativa entra (diretores e administradores que treinam também); contas demo só com demo.
+    (s) => isDemoEmail(s.email) === isDemoEmail(me.email) && arenaAgeGroup(calculateAge(s.dateOfBirth)) === myGroup
   );
   if (eligible.length === 0) return [];
 
@@ -200,7 +201,7 @@ export async function canChallenge(studentId: string, opponentId: string): Promi
   const core = await loadStudentsCore([studentId, opponentId]);
   const me = core.get(studentId), op = core.get(opponentId);
   if (!me || !op || !me.schoolId || me.schoolId !== op.schoolId) return false;
-  if (op.status !== "ATIVO" || (op.role === "ADMIN" && !isLegend(op.id)) || isDemoEmail(op.email) !== isDemoEmail(me.email)) return false;
+  if (op.status !== "ATIVO" || isDemoEmail(op.email) !== isDemoEmail(me.email)) return false;
   return arenaAgeGroup(calculateAge(me.dateOfBirth)) === arenaAgeGroup(calculateAge(op.dateOfBirth));
 }
 
