@@ -34,7 +34,7 @@ export default async function CoachAlunosNovoAvulsoPage() {
       </h1>
       <DropInQuickRegisterForm
         backHref="/coach/alunos"
-        studentDetailHref={(id) => `/coach/alunos/${id}`}
+        studentDetailHrefTemplate="/coach/alunos/{id}"
       />
     </div>
   );
