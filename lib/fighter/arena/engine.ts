@@ -12,7 +12,8 @@ export const POSE_H = FIGHTER_VIEW_H;
 export type PoseName =
   | "idle" | "walk" | "block" | "hit" | "victory"
   | "jab" | "jabW" | "cross" | "crossW" | "hook" | "hookW" | "upper" | "upperW" | "elbow" | "elbowW"
-  | "kickF" | "kickFW" | "kickChamber" | "kickLow" | "kickMid" | "kickHigh" | "teep" | "teepW" | "knee" | "kneeW";
+  | "kickF" | "kickFW" | "kickChamber" | "kickLow" | "kickMid" | "kickHigh" | "teep" | "teepW" | "knee" | "kneeW"
+  | "jump" | "jumpKnee" | "jumpElbow" | "jumpKick";
 export type PoseGrid = (string | null)[][];
 
 function shade(hex: string, f: number): string {
@@ -117,7 +118,21 @@ export function buildPoses(look: FighterLook): Record<PoseName, PoseGrid> {
   const knee = base(); rearLeg(knee); clinchArms(knee); line(knee, 9, legTop - 1, 19, u(13), skin, lt + 1); box(knee, 20, 21, u(12), u(14), dark);
   line(knee, 18, u(14), 17, u(19), skin, lt); box(knee, 16, 18, u(19), u(19), wrap); box(knee, 15, 17, u(20), u(20), dark);
 
+  // Saltos: pernas encolhidas; no ar, joelhada, cotovelada e chute voadores
+  const tuck = (g: PoseGrid) => { clr(g, 7, 16, legTop, 23); leg(g, [9, legTop - 1], [13, legTop + 1], [10, legTop + 4]); leg(g, [14, legTop - 1], [18, legTop], [16, legTop + 4]); };
+  const jump = base(); tuck(jump);
+  const jumpKnee = base(); clinchArms(jumpKnee); clr(jumpKnee, 7, 16, legTop, 23);
+  leg(jumpKnee, [14, legTop - 1], [16, legTop + 2], [13, legTop + 4]);
+  line(jumpKnee, 9, legTop - 1, 20, u(13), skin, lt + 1); box(jumpKnee, 21, 22, u(12), u(14), dark);
+  line(jumpKnee, 19, u(14), 18, u(18), skin, lt); box(jumpKnee, 17, 19, u(18), u(18), wrap);
+  const jumpElbow = base(); rearArm(jumpElbow); lean(jumpElbow, 1); tuck(jumpElbow);
+  line(jumpElbow, 9, u(10), 19, u(5), skin, at); line(jumpElbow, 19, u(5), 13, u(5), skin, 2); gloveAt(jumpElbow, 11, u(4)); box(jumpElbow, 20, 21, u(4), u(6), dark);
+  const jumpKick = base(); lean(jumpKick, -2); clr(jumpKick, 7, 16, legTop, 23);
+  leg(jumpKick, [9, legTop - 1], [12, legTop + 1], [8, legTop + 3]);
+  line(jumpKick, 13, legTop - 1, 26, legTop - 3, skin, lt); box(jumpKick, 25, 26, legTop - 3, legTop - 3 + lt - 1, wrap); box(jumpKick, 27, 28, legTop - 6, legTop, dark);
+
   return {
+    jump, jumpKnee, jumpElbow, jumpKick,
     idle, walk, block, hit, victory, jab, jabW, cross, crossW, hook, hookW, upper, upperW, elbow, elbowW,
     kickF, kickFW, kickChamber, kickLow, kickMid, kickHigh, teep, teepW, knee, kneeW,
   };
@@ -128,6 +143,8 @@ export function buildPoses(look: FighterLook): Record<PoseName, PoseGrid> {
 type MoveDef = {
   label: string; s: number; a: number; r: number; dmg: number; st: number; stun: number; push: number; launch?: number;
   reach: number; pose: PoseName; wind: PoseName; hy: number; chain: ArenaMoveName[]; word?: string; cost?: number; heavy?: boolean;
+  /** Golpe no ar: acaba quando o lutador aterra e fura mais a defesa. */
+  air?: boolean;
 };
 
 const BASE_MOVES: Record<Exclude<ArenaMoveName, "special">, MoveDef> = {
@@ -151,6 +168,17 @@ const SPECIAL_BASE: Record<SpecialPose, Omit<MoveDef, "label" | "word" | "cost" 
   upper: { s: 7, a: 4, r: 13, dmg: 15, st: 12, stun: 26, push: 8, reach: 54, pose: "upper", wind: "upperW", hy: 116 },
 };
 
+/** No ar: soco → cotovelada voadora, chute de frente → joelhada voadora, chute de trás/especial → chute voador. */
+type AirMove = "jumpElbow" | "jumpKnee" | "jumpKick";
+const AIR_MOVES: Record<AirMove, MoveDef> = {
+  jumpElbow: { label: "COTOVELADA VOADORA", s: 4, a: 8, r: 8, dmg: 15, st: 14, stun: 26, push: 8, reach: 56, pose: "jumpElbow", wind: "jump", hy: 118, chain: [], air: true, heavy: true, word: "VOADORA!" },
+  jumpKnee: { label: "JOELHADA VOADORA", s: 4, a: 8, r: 8, dmg: 15, st: 14, stun: 26, push: 10, reach: 60, pose: "jumpKnee", wind: "jump", hy: 140, chain: [], air: true, heavy: true, word: "JOELHADA!" },
+  jumpKick: { label: "CHUTE VOADOR", s: 5, a: 9, r: 10, dmg: 16, st: 15, stun: 26, push: 14, reach: 76, pose: "jumpKick", wind: "jump", hy: 150, chain: [], air: true, heavy: true, word: "VOADOR!" },
+};
+const AIR_FOR: Record<ArenaMoveName, AirMove> = { jab: "jumpElbow", cross: "jumpElbow", kickF: "jumpKnee", kickR: "jumpKick", special: "jumpKick" };
+const JUMP_V = 5.4;
+const GRAVITY = 0.36;
+
 function specialMove(sp: ArenaSpecial): MoveDef {
   const b = SPECIAL_BASE[sp.pose] ?? SPECIAL_BASE.teep;
   return { ...b, label: sp.label, word: sp.word, cost: 50, chain: [] };
@@ -163,11 +191,12 @@ type Mods = Record<keyof ArenaAttributes, number>;
 const toMods = (a: ArenaAttributes): Mods => ({ tecnico: mod(a.tecnico), tatico: mod(a.tatico), fisico: mod(a.fisico), mental: mod(a.mental), teorico: mod(a.teorico) });
 
 export type FighterStats = { thrown: number; landed: number; blocked: number; specials: number; dmg: number; bestCombo: number };
-type FState = "idle" | "walk" | "attack" | "block" | "hit" | "ko" | "win";
+type FState = "idle" | "walk" | "attack" | "block" | "hit" | "ko" | "win" | "air";
 
 export type Fighter = {
   side: "p" | "c"; x: number; vx: number; face: 1 | -1; hp: number; hpLag: number; st: number; sp: number;
   state: FState; t: number; move: MoveDef | null; moveName: ArenaMoveName | null; hitDone: boolean; stunFor: number;
+  /** Altura do salto (px) e velocidade vertical. */ h: number; vh: number; airUsed: boolean;
   flash: number; walkT: number; exhausted: boolean; combo: number; comboT: number; mods: Mods; moves: Record<ArenaMoveName, MoveDef>; stats: FighterStats;
 };
 
@@ -176,7 +205,7 @@ export type Fx =
   | { kind: "text"; x: number; y: number; text: string; color: string; size: number; t: number }
   | { kind: "confetti"; x: number; y: number; vx: number; vy: number; color: string; t: number };
 
-type Input = { left?: boolean; right?: boolean; block?: boolean; want?: ArenaMoveName | null; used?: () => void };
+type Input = { left?: boolean; right?: boolean; block?: boolean; want?: ArenaMoveName | null; used?: () => void; jump?: boolean; jumped?: () => void };
 
 export type ArenaPhase = "intro" | "fight" | "ko" | "victory" | "end";
 /** Sons que o motor pede ao ecrã (o som em si vive em sound.ts). */
@@ -207,6 +236,7 @@ export class ArenaEngine {
   c!: Fighter;
   keys: { left?: boolean; right?: boolean; block?: boolean } = {};
   private buf: { name: ArenaMoveName; t: number } | null = null;
+  private jumpBuf: number | null = null;
   private ai: { cd: number; plan: "left" | "right" | null; blockT: number; sawAttack: boolean; next: ArenaMoveName | null } = { cd: 0, plan: null, blockT: 0, sawAttack: false, next: null };
   private roundWinner: "p" | "c" = "p";
   private koType = "KO!";
@@ -224,7 +254,7 @@ export class ArenaEngine {
   private makeFighter(side: "p" | "c", setup: ArenaFighterSetup, stats?: FighterStats): Fighter {
     return {
       side, x: side === "p" ? 170 : 310, vx: 0, face: side === "p" ? 1 : -1, hp: 100, hpLag: 100, st: 100, sp: 0,
-      state: "idle", t: 0, move: null, moveName: null, hitDone: false, stunFor: 0, flash: 0, walkT: 0, exhausted: false, combo: 0, comboT: 0,
+      state: "idle", t: 0, move: null, moveName: null, hitDone: false, stunFor: 0, h: 0, vh: 0, airUsed: false, flash: 0, walkT: 0, exhausted: false, combo: 0, comboT: 0,
       mods: setup.legend ? { tecnico: LEGEND_BONUS, tatico: LEGEND_BONUS, fisico: LEGEND_BONUS, mental: LEGEND_BONUS, teorico: LEGEND_BONUS } : toMods(setup.attrs), moves: { ...BASE_MOVES, special: specialMove(setup.special) },
       stats: stats ?? { thrown: 0, landed: 0, blocked: 0, specials: 0, dmg: 0, bestCombo: 0 },
     };
@@ -237,11 +267,12 @@ export class ArenaEngine {
   }
 
   // ---------- entrada
-  press(k: ArenaMoveName | "left" | "right" | "block") {
+  press(k: ArenaMoveName | "left" | "right" | "block" | "jump") {
+    if (k === "jump") { this.jumpBuf = this.frame; return; }
     if (k === "left" || k === "right" || k === "block") this.keys[k] = true;
     else this.buf = { name: k, t: this.frame };
   }
-  release(k: ArenaMoveName | "left" | "right" | "block") {
+  release(k: ArenaMoveName | "left" | "right" | "block" | "jump") {
     if (k === "left" || k === "right" || k === "block") this.keys[k] = false;
   }
   clearKeys() { this.keys = {}; this.buf = null; }
@@ -261,6 +292,14 @@ export class ArenaEngine {
   // ---------- regras
   private canAct(f: Fighter) { return f.state === "idle" || f.state === "walk" || f.state === "block"; }
   private canChain(f: Fighter, name: ArenaMoveName) { return f.state === "attack" && !!f.move && f.t > f.move.s + f.move.a && f.move.chain.includes(name); }
+
+  private startAir(f: Fighter, name: AirMove) {
+    const m = AIR_MOVES[name];
+    if (f.exhausted || f.st < m.st * 0.5) return;
+    f.st = Math.max(0, f.st - m.st); if (f.st <= 0) f.exhausted = true;
+    f.state = "attack"; f.move = m; f.moveName = null; f.t = 0; f.hitDone = false; f.airUsed = true; f.stats.thrown++;
+    this.hooks.sfx?.("whoosh");
+  }
 
   private startMove(f: Fighter, name: ArenaMoveName): boolean {
     const m = f.moves[name];
@@ -282,7 +321,7 @@ export class ArenaEngine {
     if (d.hp < 30) dmg *= 1 - d.mods.mental;
     const hx = d.x - a.face * 10, hy = m.hy;
     if (blocked) {
-      dmg *= 0.15; d.st = Math.max(0, d.st - 6); a.sp = Math.min(100, a.sp + 4 * (1 + a.mods.teorico));
+      dmg *= m.air ? 0.45 : 0.15; d.st = Math.max(0, d.st - (m.air ? 12 : 6)); a.sp = Math.min(100, a.sp + 4 * (1 + a.mods.teorico));
       d.vx = a.face * 2.5; d.stats.blocked++; a.combo = 0;
       this.burst(hx, hy, "#93c5fd"); this.float(hx, hy - 16, "DEF", "#93c5fd", 9);
       this.hooks.sfx?.("block");
@@ -311,8 +350,20 @@ export class ArenaEngine {
     if (f.flash > 0) f.flash--;
     if (f.comboT > 0 && --f.comboT === 0) f.combo = 0;
     f.hpLag += (f.hp - f.hpLag) * 0.04;
+    // Física do salto: sobe, cai e aterra (um golpe no ar acaba ao tocar no chão).
+    if (f.h > 0 || f.vh > 0) {
+      f.h += f.vh; f.vh -= GRAVITY;
+      if (f.h <= 0) {
+        f.h = 0; f.vh = 0; f.airUsed = false;
+        if (f.state === "air" || (f.state === "attack" && f.move?.air)) { f.state = "idle"; f.move = null; f.vx = 0; }
+      }
+    }
     const want = input.want ?? null;
     switch (f.state) {
+      case "air": {
+        if (want && !f.airUsed) { this.startAir(f, AIR_FOR[want]); input.used?.(); }
+        break;
+      }
       case "ko": f.t++; f.vx *= 0.9; break;
       case "hit": f.t++; f.vx *= 0.82; if (f.t >= f.stunFor) { f.state = "idle"; f.vx = 0; } break;
       case "attack": {
@@ -321,11 +372,16 @@ export class ArenaEngine {
         const rec = Math.round(m.r * (1 - f.mods.tatico));
         if (f.t > m.s && f.t <= m.s + m.a && !f.hitDone) this.resolveHit(f, o);
         if (want && this.canChain(f, want)) { if (this.startMove(f, want)) input.used?.(); break; }
-        if (f.t > m.s + m.a + rec) { f.state = "idle"; f.move = null; }
-        f.vx = f.t <= m.s ? f.face * 0.4 : 0;
+        if (f.t > m.s + m.a + rec) { f.state = f.h > 0 ? "air" : "idle"; f.move = null; break; }
+        if (!m.air) f.vx = f.t <= m.s ? f.face * 0.4 : 0;
         break;
       }
       default: {
+        if (input.jump && f.h === 0 && !f.exhausted && f.st >= 8) {
+          const jdir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+          f.state = "air"; f.vh = JUMP_V; f.h = 0.01; f.st -= 6; f.vx = jdir * 1.9; input.jumped?.();
+          break;
+        }
         if (want && this.canAct(f)) { const started = this.startMove(f, want); input.used?.(); if (started) break; }
         if (input.block) { f.state = "block"; f.vx = 0; break; }
         const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
@@ -350,6 +406,10 @@ export class ArenaEngine {
     const inp: Input = {};
     const dist = Math.abs(p.x - c.x);
     const toward = p.x > c.x ? "right" : "left", away = toward === "right" ? "left" : "right";
+    if (c.state === "air") {
+      if (!c.airUsed && dist < 82 && c.vh < 2) inp.want = Math.random() < 0.45 ? "kickR" : Math.random() < 0.5 ? "kickF" : "jab";
+      return inp;
+    }
     if (ai.next && this.canChain(c, ai.next)) { inp.want = ai.next; ai.next = null; return inp; }
     if (ai.blockT > 0) { ai.blockT--; inp.block = true; return inp; }
     if (p.state === "attack" && p.move && p.t < p.move.s && dist < p.move.reach + 6 && !ai.sawAttack) {
@@ -360,6 +420,7 @@ export class ArenaEngine {
     if (ai.cd > 0) { ai.cd--; if (ai.plan) inp[ai.plan] = true; return inp; }
     ai.cd = D.react + Math.floor(Math.random() * 10); ai.plan = null;
     if (c.exhausted || c.st < 15) { ai.plan = away; return inp; }
+    if (D.jump && dist > 58 && dist < 115 && p.state !== "attack" && Math.random() < D.jump) { inp.jump = true; inp[toward] = true; ai.cd = 6; return inp; }
     if (dist > 68) ai.plan = toward;
     else if (Math.random() < D.aggr) {
       const r = Math.random();
@@ -375,7 +436,8 @@ export class ArenaEngine {
 
   private playerInput(): Input {
     const want = this.buf && this.frame - this.buf.t <= 10 ? this.buf.name : null;
-    return { ...this.keys, want, used: () => { this.buf = null; } };
+    const jump = this.jumpBuf != null && this.frame - this.jumpBuf <= 8;
+    return { ...this.keys, want, used: () => { this.buf = null; }, jump, jumped: () => { this.jumpBuf = null; } };
   }
 
   /** Um passo de 1/60 s. */
@@ -446,6 +508,7 @@ export class ArenaEngine {
   /** Pose a desenhar para cada lutador neste passo. */
   poseOf(f: Fighter): PoseName {
     if (f.state === "win") return "victory";
+    if (f.state === "air") return "jump";
     if (f.state === "walk") return Math.floor(f.walkT / 9) % 2 ? "walk" : "idle";
     if (f.state === "block") return "block";
     if (f.state === "hit") return "hit";

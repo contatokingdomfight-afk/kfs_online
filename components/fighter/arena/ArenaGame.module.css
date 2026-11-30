@@ -117,3 +117,31 @@
 .stageBtn { display: inline-flex; align-items: center; gap: .6cqw; font: 600 1.35cqw Inter, system-ui, sans-serif; padding: .8cqw 1.4cqw; border-radius: 99px; border: 1px solid #334155; background: #1b2130; color: #cbd5e1; cursor: pointer; }
 .stageBtn:focus-visible { outline: 2px solid #fde047; outline-offset: 2px; }
 .stageOn { border-color: #f97316; color: #fde047; background: #2a1a0e; }
+
+/* Botão de salto (mão esquerda, ao lado da defesa) */
+.jumpBtn { left: calc(var(--l) + var(--u) * 41); bottom: calc(var(--u) * 32); width: calc(var(--u) * 21); height: calc(var(--u) * 19); border-radius: calc(var(--u) * 6); background: #0f766ec4; }
+
+/* Ecrã antes da luta */
+.prefight { width: min(88cqw, 100%); padding: 1.8cqw 2.2cqw; }
+.vs { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1cqw; margin-bottom: 1cqw; }
+.vsSide { display: flex; flex-direction: column; align-items: center; gap: .4cqw; min-width: 0; }
+.vsSide svg { width: 11cqw; height: auto; }
+.vsSide b { font-size: 1.5cqw; color: #e8ebf2; }
+.vsSide span:last-child { font-size: 1.15cqw; color: #8a93a8; }
+.mirror { display: inline-block; transform: scaleX(-1); }
+.vsMid { font-size: 3.4cqw; color: #f97316; text-shadow: .3cqw .3cqw 0 #7c2d12; }
+.compare { display: flex; flex-direction: column; gap: .5cqw; margin: 0 auto 1.2cqw; max-width: 60cqw; }
+.cmpRow { display: grid; grid-template-columns: 3.4cqw 1fr 8cqw 1fr 3.4cqw; align-items: center; gap: .8cqw; font-size: 1.15cqw; color: #8a93a8; }
+.cmpVal { font-family: var(--font-pixel), ui-monospace, monospace; color: #eab308; font-size: .95cqw; text-align: center; }
+.cmpLabel { text-align: center; color: #cbd5e1; }
+.cmpBarL, .cmpBarR { height: 1cqw; background: #1b2130; border-radius: .3cqw; display: flex; overflow: hidden; }
+.cmpBarL { justify-content: flex-end; }
+.cmpBarL i { background: #f97316; }
+.cmpBarR i { background: #a855f7; }
+.thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1cqw; margin: 0 0 1.4cqw; }
+.thumb { display: flex; flex-direction: column; gap: .4cqw; padding: .4cqw; border-radius: .8cqw; border: .25cqw solid #262d3d; background: #0b0d12; color: #cbd5e1; font: 600 1.1cqw Inter, system-ui, sans-serif; cursor: pointer; }
+.thumb canvas { width: 100%; height: auto; aspect-ratio: 16 / 9; image-rendering: pixelated; border-radius: .4cqw; }
+.thumbOn { border-color: #f97316; color: #fde047; }
+.thumb:focus-visible { outline: 2px solid #fde047; outline-offset: 2px; }
+.big { font-size: 1.6cqw; padding: 1.3cqw 4cqw; }
+.note { font-size: 1.15cqw !important; margin: 1cqw 0 0 !important; }

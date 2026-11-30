@@ -18,6 +18,7 @@ import type { ArenaAiProfile, ArenaFighterSetup, ArenaMoveName, ArenaSpecial } f
 import { STAGES, createStage, type StageId } from "@/lib/fighter/arena/stages";
 import { ArenaAudio } from "@/lib/fighter/arena/sound";
 import { BRAND_EMBLEM_HEADER } from "@/lib/brand";
+import { PixelFighter } from "@/components/fighter/PixelFighter";
 import s from "./ArenaGame.module.css";
 
 const pixel = Press_Start_2P({ weight: "400", subsets: ["latin"], variable: "--font-pixel", display: "swap" });
@@ -43,7 +44,8 @@ type Props = {
 };
 
 const S = 4; // pixels de jogo por pixel do sprite
-const KEYMAP: Record<string, ArenaMoveName | "left" | "right" | "block"> = {
+const KEYMAP: Record<string, ArenaMoveName | "left" | "right" | "block" | "jump"> = {
+  ArrowUp: "jump", w: "jump", W: "jump", " ": "jump",
   ArrowLeft: "left", a: "left", A: "left", ArrowRight: "right", d: "right", D: "right",
   u: "jab", U: "jab", i: "cross", I: "cross", j: "kickF", J: "kickF", k: "kickR", K: "kickR", l: "special", L: "special",
   s: "block", S: "block", ArrowDown: "block",
@@ -67,6 +69,27 @@ let emblemImg: HTMLImageElement | null = null;
 function getEmblem(): HTMLImageElement {
   if (!emblemImg) { emblemImg = new Image(); emblemImg.src = BRAND_EMBLEM_HEADER; }
   return emblemImg;
+}
+
+/** Miniatura de um cenário (desenhada uma vez; volta a desenhar quando o emblema carrega). */
+function StageThumb({ id, name, schoolName, selected, onSelect }: { id: StageId; name: string; schoolName: string; selected: boolean; onSelect: () => void }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const ctx = ref.current?.getContext("2d");
+    if (!ctx) return;
+    ctx.imageSmoothingEnabled = false;
+    const img = getEmblem();
+    const paint = () => createStage(id, schoolName, img).draw(ctx, 40);
+    paint();
+    img.addEventListener("load", paint);
+    return () => img.removeEventListener("load", paint);
+  }, [id, schoolName]);
+  return (
+    <button type="button" role="radio" aria-checked={selected} onClick={onSelect} className={`${s.thumb} ${selected ? s.thumbOn : ""}`}>
+      <canvas ref={ref} width={480} height={270} />
+      <span>{name}</span>
+    </button>
+  );
 }
 
 function coachTip(st: ArenaResult["stats"]): string {
@@ -109,6 +132,7 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
     try { localStorage.setItem("arena-muted", m ? "1" : "0"); } catch { /* sem armazenamento */ }
   };
   const [stageId, setStageId] = useState<StageId>(defaultStage);
+  const [showHelp, setShowHelp] = useState(false);
   // App instalada presa na vertical (manifest) ou iPhone: se o ecrã está na vertical, o próprio jogo roda 90°.
   const [portrait, setPortrait] = useState(false);
   useEffect(() => {
@@ -191,12 +215,12 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
       const img = poses[f.side][engine.poseOf(f)];
       const bob = f.state === "idle" ? Math.floor(engine.t / 20) % 2 : f.state === "win" ? -Math.round(Math.abs(Math.sin(engine.t * 0.12)) * 10) : 0;
       ctx.save();
-      ctx.fillStyle = "#0006"; ctx.beginPath(); ctx.ellipse(f.x, ARENA_FLOOR + 2, 30, 4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#0006"; ctx.beginPath(); ctx.ellipse(f.x, ARENA_FLOOR + 2, Math.max(14, 30 - f.h * 0.35), 4, 0, 0, Math.PI * 2); ctx.fill();
       if (f.state === "ko") {
-        ctx.translate(f.x, ARENA_FLOOR - 6); ctx.rotate(-f.face * Math.min(1, f.t / 18) * Math.PI / 2);
+        ctx.translate(f.x, ARENA_FLOOR - 6 - f.h); ctx.rotate(-f.face * Math.min(1, f.t / 18) * Math.PI / 2);
         ctx.scale(f.face, 1); ctx.drawImage(img, -12 * S, -(POSE_H - 1) * S, POSE_W * S, POSE_H * S);
       } else {
-        ctx.translate(f.x, ARENA_FLOOR - (POSE_H - 1) * S + bob); ctx.scale(f.face, 1);
+        ctx.translate(f.x, ARENA_FLOOR - (POSE_H - 1) * S + bob - Math.round(f.h)); ctx.scale(f.face, 1);
         ctx.drawImage(img, -12 * S, 0, POSE_W * S, POSE_H * S);
         if (f.flash > 0) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.5; ctx.drawImage(img, -12 * S, 0, POSE_W * S, POSE_H * S); }
       }
@@ -298,7 +322,7 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
   }, [fs, touch]);
 
   // ---------- botões de toque
-  const btn = (k: ArenaMoveName | "block") => ({
+  const btn = (k: ArenaMoveName | "block" | "jump") => ({
     "data-k": k,
     onPointerDown: (e: RPointerEvent<HTMLDivElement>) => {
       e.preventDefault();
@@ -384,9 +408,37 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
 
         {screen === "start" && (
           <div className={s.screen}>
-            <div className={s.panel}>
-              <h2 className={s.pix}>{player.name.toUpperCase()} vs {opponent.name.toUpperCase()}</h2>
-              <p>{opponentNote}</p>
+            <div className={`${s.panel} ${s.prefight}`}>
+              <div className={s.vs}>
+                <div className={s.vsSide}>
+                  <PixelFighter look={player.look} scale={4} title={player.name} />
+                  <b className={s.pix}>{player.name.toUpperCase()}</b>
+                  <span>NV {player.level ?? 1} · ⚡ {specialChoices ? (specialPick === "random" ? "🎲" : specialPick) : player.special.label}</span>
+                </div>
+                <div className={`${s.vsMid} ${s.pix}`}>VS</div>
+                <div className={s.vsSide}>
+                  <span className={s.mirror}><PixelFighter look={opponent.look} scale={4} title={opponent.name} /></span>
+                  <b className={s.pix}>{opponent.legend ? "⭐ " : ""}{opponent.name.toUpperCase()}</b>
+                  <span>{opponent.level ? `NV ${opponent.level}` : "CPU"} · ⚡ {opponent.special.label}</span>
+                </div>
+              </div>
+
+              <div className={s.compare} aria-label="Atributos comparados">
+                {([["tecnico", "Técnico"], ["tatico", "Tático"], ["fisico", "Físico"], ["mental", "Mental"], ["teorico", "Teórico"]] as const).map(([k, label]) => {
+                  const a = player.legend ? 10 : player.attrs[k];
+                  const o = opponent.legend ? 10 : opponent.attrs[k];
+                  return (
+                    <div key={k} className={s.cmpRow}>
+                      <span className={s.cmpVal}>{player.legend ? "MAX" : a.toFixed(0)}</span>
+                      <span className={s.cmpBarL}><i style={{ width: `${a * 10}%` }} /></span>
+                      <span className={s.cmpLabel}>{label}</span>
+                      <span className={s.cmpBarR}><i style={{ width: `${o * 10}%` }} /></span>
+                      <span className={s.cmpVal}>{opponent.legend ? "MAX" : o.toFixed(0)}</span>
+                    </div>
+                  );
+                })}
+              </div>
+
               {specialChoices && specialChoices.length > 0 && (
                 <div className={s.stages} role="radiogroup" aria-label="Golpe especial">
                   {[{ label: "random", name: "🎲 Aleatório" }, ...specialChoices.map((x) => ({ label: x.label, name: `⚡ ${x.label.charAt(0)}${x.label.slice(1).toLowerCase()}` }))].map((o) => (
@@ -397,24 +449,28 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
                   ))}
                 </div>
               )}
-              <div className={s.stages} role="radiogroup" aria-label="Lugar do combate">
+
+              <div className={s.thumbs} role="radiogroup" aria-label="Lugar do combate">
                 {STAGES.map((st) => (
-                  <button key={st.id} type="button" role="radio" aria-checked={stageId === st.id} title={st.desc}
-                    className={`${s.stageBtn} ${stageId === st.id ? s.stageOn : ""}`} onClick={() => setStageId(st.id)}>
-                    <span aria-hidden="true">{st.icon}</span>{st.name}
-                  </button>
+                  <StageThumb key={st.id} id={st.id} name={st.name} schoolName={schoolName} selected={stageId === st.id} onSelect={() => setStageId(st.id)} />
                 ))}
               </div>
-              <div className={s.keys}>
-                <span><kbd>←</kbd><kbd>→</kbd>mover</span><span><kbd>U</kbd>jab</span><span><kbd>I</kbd>direto</span>
-                <span><kbd>J</kbd>chute frente</span><span><kbd>K</kbd>chute trás</span><span><kbd>L</kbd>especial ⚡</span><span><kbd>S</kbd>defender</span>
-              </div>
-              <p>Golpes certeiros enchem o ⚡: com 2 barras soltas o teu golpe especial. Combo: <b>jab → direto → chute de trás</b>.</p>
+
+              {showHelp && (
+                <div className={s.keys}>
+                  <span><kbd>←</kbd><kbd>→</kbd>mover</span><span><kbd>↑</kbd>saltar</span><span><kbd>U</kbd>jab</span><span><kbd>I</kbd>direto</span>
+                  <span><kbd>J</kbd>chute frente</span><span><kbd>K</kbd>chute trás</span><span><kbd>L</kbd>especial ⚡</span><span><kbd>S</kbd>defender</span>
+                  <span>No ar: soco = cotovelada, chute de frente = joelhada, chute de trás = chute voador.</span>
+                </div>
+              )}
+
               <div className={s.row}>
-                <button type="button" className={`${s.btn} ${s.pri}`} onClick={() => void begin(false)}>Lutar</button>
-                <button type="button" className={s.btn} onClick={() => void begin(true)}>Lutar em ecrã inteiro</button>
+                <button type="button" className={`${s.btn} ${s.pri} ${s.big} ${s.pix}`} onClick={() => void begin(false)}>LUTAR</button>
+                <button type="button" className={s.btn} onClick={() => void begin(true)} aria-label="Lutar em ecrã inteiro" title="Lutar em ecrã inteiro">⛶</button>
+                <button type="button" className={s.btn} onClick={() => setShowHelp((v) => !v)} aria-expanded={showHelp} aria-label="Controlos">?</button>
                 <Link href={exitHref} className={s.btn}>Voltar</Link>
               </div>
+              <p className={s.note}>{opponentNote}</p>
             </div>
           </div>
         )}
@@ -457,6 +513,7 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
             <span>◀</span><span>▶</span>
           </div>
           <div className={`${s.tb} ${s.def}`} {...btn("block")}><i>🛡</i>DEF</div>
+          <div className={`${s.tb} ${s.jumpBtn}`} {...btn("jump")}><i>▲</i>SALTO</div>
           <div className={`${s.tb} ${s.punch} ${s.tJab}`} {...btn("jab")}><i>👊</i>JAB</div>
           <div className={`${s.tb} ${s.punch} ${s.tCross}`} {...btn("cross")}><i>👊</i>DIRETO</div>
           <div className={`${s.tb} ${s.kick} ${s.tKF}`} {...btn("kickF")}><i>🦵</i>FRENTE</div>

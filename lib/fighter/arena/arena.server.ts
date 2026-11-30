@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { loadStudentLevel } from "@/lib/student-xp-total";
+import { levelFromXp } from "@/lib/levels";
 import { loadDisplayGrades } from "@/lib/graduation/display-grade";
 import { calculateAge } from "@/lib/fighter-card-age";
 import { isDemoEmail } from "@/lib/demo";
@@ -10,7 +11,7 @@ import { loadFighterAttributes } from "../fighter-attributes.server";
 import { loadFighterAvatar, loadFighterTraits } from "../fighter.server";
 import { buildFighterLook } from "../look";
 import { defaultLookFor, resolveEquipped } from "../catalog";
-import { ARENA_DAILY_SCORED_MATCHES, CPU_TIERS, LEGEND_AI, LEGEND_ATTRS, aiFromColleague, arenaAgeGroup, isLegend, specialFromTraits, type ArenaAiProfile, type ArenaAttributes, type ArenaFighterSetup } from "./config";
+import { ARENA_DAILY_SCORED_MATCHES, LEGEND_AI, cpuTierStatus, type CpuWins, LEGEND_ATTRS, aiFromColleague, arenaAgeGroup, isLegend, specialFromTraits, type ArenaAiProfile, type ArenaAttributes, type ArenaFighterSetup } from "./config";
 import type { FighterLook } from "../pixel-fighter";
 
 const NEUTRAL: ArenaAttributes = { tecnico: 5, tatico: 5, fisico: 5, mental: 5, teorico: 5 };
@@ -91,30 +92,53 @@ export function opponentAi(f: { legend?: boolean; traits: string[]; attrs: Arena
 }
 
 /** Nível mais alto da CPU já vencido (0 = nenhum). */
-export async function loadCpuProgress(studentId: string): Promise<number> {
+/** Vitórias do aluno contra cada sparring da CPU. */
+export async function loadCpuWins(studentId: string): Promise<CpuWins> {
   const { data, error } = await db()
     .from("ArenaMatch")
     .select("cpuTier")
     .eq("studentId", studentId)
     .eq("mode", "CPU")
     .eq("won", true)
-    .order("cpuTier", { ascending: false })
-    .limit(1);
-  if (error) return 0;
-  return Number((data?.[0] as { cpuTier?: number } | undefined)?.cpuTier ?? 0);
+    .limit(5000);
+  const wins: CpuWins = {};
+  if (error) return wins;
+  for (const r of (data ?? []) as { cpuTier: number | null }[]) if (r.cpuTier) wins[r.cpuTier] = (wins[r.cpuTier] ?? 0) + 1;
+  return wins;
 }
 
-export function isCpuTierUnlocked(tier: number, bestWon: number): boolean {
-  return tier >= 1 && tier <= CPU_TIERS.length && tier <= bestWon + 1;
+/** Estado de cada sparring para este aluno (aberto? quantas vitórias faltam? nível?). */
+export async function loadCpuLadder(studentId: string) {
+  const [wins, level] = await Promise.all([loadCpuWins(studentId), loadStudentLevel(db(), studentId)]);
+  const legend = isLegend(studentId);
+  return { wins, level: level.level, legend, status: (tier: number) => cpuTierStatus(tier, wins, level.level, legend) };
 }
 
-export type ChallengeOpponent = { studentId: string; name: string; look: FighterLook; wins: number; losses: number; legend: boolean };
+export type ChallengeOpponent = {
+  studentId: string; name: string; look: FighterLook; wins: number; losses: number; legend: boolean;
+  /** Nível real (XP dos treinos); null quando não foi possível calcular. */
+  level: number | null;
+  gradeName: string | null;
+  gradeColors: string[] | null;
+};
+
+/** Nível de cada aluno da escola numa só chamada (o ranking já soma o XP oficial). */
+async function loadSchoolLevels(schoolId: string, ids: string[]): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  const c = db();
+  const { data } = await c.rpc("get_leaderboard_v2", { p_school_id: schoolId, p_modality: null, p_age_bucket: null, p_limit: 1000, p_period_start: null });
+  for (const r of (Array.isArray(data) ? data : []) as { student_id: string; xp: number }[]) out.set(String(r.student_id), levelFromXp(Number(r.xp) || 0).level);
+  // Quem fica fora do ranking (ex.: Lendas com conta de administrador): calcula à parte.
+  const missing = ids.filter((id) => !out.has(id) && isLegend(id));
+  await Promise.all(missing.map(async (id) => out.set(id, (await loadStudentLevel(c, id)).level)));
+  return out;
+}
 
 /**
  * Colegas que o aluno pode desafiar: mesma escola, ativos, mesmo escalão (miúdos até 12 anos só entre si),
  * sem contas de administrador. Contas demo só se cruzam com contas demo (a Escola Demo mostra-se a si própria).
  */
-export async function listChallengeOpponents(studentId: string, limit = 60): Promise<ChallengeOpponent[]> {
+export async function listChallengeOpponents(studentId: string, limit = 300): Promise<ChallengeOpponent[]> {
   const me = (await loadStudentsCore([studentId])).get(studentId);
   if (!me?.schoolId) return [];
   const myGroup = arenaAgeGroup(calculateAge(me.dateOfBirth));
@@ -128,11 +152,12 @@ export async function listChallengeOpponents(studentId: string, limit = 60): Pro
   if (eligible.length === 0) return [];
 
   const eIds = eligible.map((s) => s.id);
-  const [{ data: avatars }, { data: traitRows }, grades, { data: mine }] = await Promise.all([
+  const [{ data: avatars }, { data: traitRows }, grades, { data: mine }, levels] = await Promise.all([
     c.from("FighterAvatar").select("studentId, skinTone, hairStyle, hairColor, equipped").in("studentId", eIds),
     c.from("FighterTrait").select("studentId, code").in("studentId", eIds),
     loadDisplayGrades(eIds),
     c.from("ArenaMatch").select("opponentStudentId, won").eq("studentId", studentId).eq("mode", "DESAFIO").in("opponentStudentId", eIds),
+    loadSchoolLevels(me.schoolId, eIds).catch(() => new Map<string, number>()),
   ]);
   const avatarBy = new Map(((avatars ?? []) as { studentId: string; skinTone: string; hairStyle: string; hairColor: string; equipped: Record<string, unknown> }[]).map((a) => [a.studentId, a]));
   const traitsBy = new Map<string, string[]>();
@@ -158,12 +183,15 @@ export async function listChallengeOpponents(studentId: string, limit = 60): Pro
         wins: r.w,
         losses: r.l,
         hasFighter: !!a,
+        level: levels.get(s.id) ?? null,
+        gradeName: g?.gradeName ?? null,
+        gradeColors: g?.gradeName ? g.colors : null,
       };
     })
     // Primeiro as Lendas, depois quem já tem Fighter (personalizou o avatar), depois por nome.
     .sort((x, y) => Number(y.legend) - Number(x.legend) || Number(y.hasFighter) - Number(x.hasFighter) || x.name.localeCompare(y.name, "pt"))
     .slice(0, limit)
-    .map((o): ChallengeOpponent => ({ studentId: o.studentId, name: o.name, look: o.look, wins: o.wins, losses: o.losses, legend: o.legend }));
+    .map((o): ChallengeOpponent => ({ studentId: o.studentId, name: o.name, look: o.look, wins: o.wins, losses: o.losses, legend: o.legend, level: o.level, gradeName: o.gradeName, gradeColors: o.gradeColors }));
 }
 
 /** Verifica no servidor se o adversário do Desafio é válido para este aluno. */

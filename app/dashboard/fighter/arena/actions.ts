@@ -4,8 +4,8 @@ import { revalidatePath } from "next/cache";
 import { getCurrentStudentId } from "@/lib/auth/get-current-student";
 import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { createInAppNotification } from "@/lib/notifications/in-app";
-import { ARENA_DAILY_SCORED_MATCHES, ARENA_MIN_DURATION_SEC, arenaPoints, getCpuTier } from "@/lib/fighter/arena/config";
-import { canChallenge, countScoredToday, isCpuTierUnlocked, loadCpuProgress } from "@/lib/fighter/arena/arena.server";
+import { ARENA_DAILY_SCORED_MATCHES, ARENA_MIN_DURATION_SEC, arenaPoints, cpuTierStatus, getCpuTier } from "@/lib/fighter/arena/config";
+import { canChallenge, countScoredToday, loadCpuLadder } from "@/lib/fighter/arena/arena.server";
 import type { ArenaResult } from "@/lib/fighter/arena/engine";
 import type { ArenaFinishResponse } from "@/components/fighter/arena/ArenaGame";
 
@@ -37,11 +37,11 @@ export async function recordArenaMatch(ctx: ArenaMatchContext, result: ArenaResu
 
   let cpuTier: number | null = null;
   let opponentId: string | null = null;
-  let bestBefore = 0;
+  let ladder: Awaited<ReturnType<typeof loadCpuLadder>> | null = null;
   if (ctx.mode === "CPU") {
     cpuTier = int(ctx.cpuTier, 99);
-    bestBefore = await loadCpuProgress(studentId);
-    if (!getCpuTier(cpuTier) || !isCpuTierUnlocked(cpuTier, bestBefore)) return { points: 0, error: "Este nível ainda está bloqueado." };
+    ladder = await loadCpuLadder(studentId);
+    if (!getCpuTier(cpuTier) || !ladder.status(cpuTier).open) return { points: 0, error: "Este nível ainda está bloqueado." };
   } else {
     opponentId = String(ctx.opponentId ?? "");
     if (!(await canChallenge(studentId, opponentId))) return { points: 0, error: "Não podes desafiar este aluno." };
@@ -86,8 +86,17 @@ export async function recordArenaMatch(ctx: ArenaMatchContext, result: ArenaResu
   }
 
   revalidatePath("/dashboard/fighter/arena");
-  const note = points === 0 && scoredToday >= ARENA_DAILY_SCORED_MATCHES
+  let note: string | null = points === 0 && scoredToday >= ARENA_DAILY_SCORED_MATCHES
     ? `Já fizeste ${ARENA_DAILY_SCORED_MATCHES} combates com pontos hoje. Os seguintes contam só para treinar.`
-    : ctx.mode === "CPU" && won && cpuTier && cpuTier > bestBefore && getCpuTier(cpuTier + 1) ?`Desbloqueaste o ${getCpuTier(cpuTier + 1)!.name}!` : null;
+    : null;
+  // Progresso na escada: desbloqueou o seguinte, ou quanto falta.
+  const next = cpuTier ? getCpuTier(cpuTier + 1) : undefined;
+  if (!note && ctx.mode === "CPU" && won && cpuTier && next && ladder) {
+    const before = ladder.status(next.tier);
+    const after = cpuTierStatus(next.tier, { ...ladder.wins, [cpuTier]: (ladder.wins[cpuTier] ?? 0) + 1 }, ladder.level, ladder.legend);
+    if (after.open && !before.open) note = `Desbloqueaste o ${next.name}!`;
+    else if (!after.open && after.winsHave < after.winsNeeded) note = `Mais ${after.winsNeeded - after.winsHave} vitória(s) contra o ${getCpuTier(cpuTier)!.name} para desbloquear o ${next.name}.`;
+    else if (!after.open && !after.levelOk) note = `Para lutar com o ${next.name} precisas do nível ${after.levelNeeded} (treina para subir).`;
+  }
   return { points, note };
 }

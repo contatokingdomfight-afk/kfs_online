@@ -3,7 +3,7 @@ import { getCurrentStudentId } from "@/lib/auth/get-current-student";
 import { requirePlan } from "@/lib/require-plan";
 import { ArenaGame } from "@/components/fighter/arena/ArenaGame";
 import { ALL_SPECIALS, CPU_TIERS, cpuLook, getCpuTier } from "@/lib/fighter/arena/config";
-import { isCpuTierUnlocked, loadArenaFighter, loadCpuProgress } from "@/lib/fighter/arena/arena.server";
+import { loadArenaFighter, loadCpuLadder } from "@/lib/fighter/arena/arena.server";
 import { recordArenaMatch } from "../../actions";
 
 export const metadata = { title: "Arena · CPU" };
@@ -17,7 +17,7 @@ export default async function ArenaCpuPage({ params }: Props) {
 
   const tierNum = Number((await params).tier);
   const tier = getCpuTier(tierNum);
-  if (!tier || !isCpuTierUnlocked(tierNum, await loadCpuProgress(studentId))) redirect("/dashboard/fighter/arena");
+  if (!tier || !(await loadCpuLadder(studentId)).status(tierNum).open) redirect("/dashboard/fighter/arena");
 
   const me = await loadArenaFighter(studentId);
   if (!me) redirect("/dashboard/fighter");

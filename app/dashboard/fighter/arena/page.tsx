@@ -5,10 +5,11 @@ import { requirePlan } from "@/lib/require-plan";
 import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { PixelFighter } from "@/components/fighter/PixelFighter";
 import { InlineInfoTip } from "@/components/ui/InlineInfoTip";
-import { CPU_TIERS, cpuLook, ARENA_DAILY_SCORED_MATCHES, isLegend } from "@/lib/fighter/arena/config";
+import { CPU_TIERS, CPU_UNLOCK, cpuLook, ARENA_DAILY_SCORED_MATCHES, isLegend } from "@/lib/fighter/arena/config";
 import { loadFighterAvatar, loadFighterGrade, loadFighterTraits } from "@/lib/fighter/fighter.server";
 import { buildFighterLook } from "@/lib/fighter/look";
-import { listChallengeOpponents, loadArenaSummary, loadCpuProgress } from "@/lib/fighter/arena/arena.server";
+import { listChallengeOpponents, loadArenaSummary, loadCpuLadder } from "@/lib/fighter/arena/arena.server";
+import { ChallengeBrowser } from "./ChallengeBrowser";
 
 export const metadata = { title: "Arena" };
 
@@ -29,8 +30,8 @@ export default async function ArenaPage() {
   const [avatar, traits, grade] = await Promise.all([loadFighterAvatar(studentId), loadFighterTraits(studentId), loadFighterGrade(studentId)]);
   const myLook = buildFighterLook(avatar, traits.map((t) => t.code), grade.colors, { legend: isLegend(studentId) });
 
-  const [best, opponents, summary] = await Promise.all([
-    loadCpuProgress(studentId),
+  const [ladder, opponents, summary] = await Promise.all([
+    loadCpuLadder(studentId),
     listChallengeOpponents(studentId).catch(() => []),
     loadArenaSummary(studentId, schoolId).catch(() => { tablesReady = false; return null; }),
   ]);
@@ -106,28 +107,38 @@ export default async function ArenaPage() {
       <section className="flex flex-col gap-3">
         <div className="flex items-center gap-2">
           <h2 className={h2}>Treino contra a CPU</h2>
-          <InlineInfoTip ariaLabel="Sobre o treino contra a CPU" detail={`${CPU_TIERS.length} sparrings, do mais fácil ao mais difícil: ${CPU_TIERS.map((t) => `${t.name} (${t.style.replace(/.$/, "").toLowerCase()})`).join("; ")}. Vence um para desbloquear o seguinte.`} />
+          <InlineInfoTip ariaLabel="Sobre o treino contra a CPU" detail={`${CPU_TIERS.length} sparrings, do mais fácil ao mais difícil: ${CPU_TIERS.map((t) => `${t.name} (${t.style.replace(/\.$/, "").toLowerCase()})`).join("; ")}. Para desbloquear o seguinte tens de vencer várias vezes o anterior; os mais difíceis pedem também o nível dos teus treinos (o Dragão pede o nível ${CPU_UNLOCK[10]?.level}).`} />
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           {CPU_TIERS.map((t) => {
-            const beaten = t.tier <= best;
-            const open = t.tier <= best + 1;
+            const st = ladder.status(t.tier);
+            const myWins = ladder.wins[t.tier] ?? 0;
+            const prev = CPU_TIERS[t.tier - 2];
             const body = (
               <>
                 <div className="flex justify-center rounded-[var(--radius-md)] pt-1" style={stage}>
-                  <PixelFighter look={cpuLook(t)} scale={3} title={t.name} className={open ? "" : "opacity-40 grayscale"} />
+                  <PixelFighter look={cpuLook(t)} scale={3} title={t.name} className={st.open ? "" : "opacity-40 grayscale"} />
                 </div>
                 <div className="mt-2 flex items-center justify-between gap-2">
                   <b className="text-sm text-[var(--text-primary)]">{t.tier}. {t.name}</b>
-                  <span className="text-xs">{beaten ? "✅" : open ? "" : "🔒"}</span>
+                  <span className="text-xs text-[var(--text-secondary)] tabular-nums">{st.open ? (myWins > 0 ? `✅ ${myWins}` : "") : "🔒"}</span>
                 </div>
-                <div className="mt-2 text-center text-xs font-bold rounded-[var(--radius-md)] py-1.5 border border-[var(--border)]"
-                  style={open ? { background: "var(--primary)", color: "#fff", borderColor: "var(--primary)" } : undefined}>
-                  {open ? (beaten ? "Lutar outra vez" : "Lutar") : `Vence o ${CPU_TIERS[t.tier - 2]?.name ?? ""}`}
-                </div>
+                {st.open ? (
+                  <div className="mt-2 rounded-[var(--radius-md)] py-1.5 text-center text-xs font-bold" style={{ background: "var(--primary)", color: "#fff" }}>
+                    {myWins > 0 ? "Lutar outra vez" : "Lutar"}
+                  </div>
+                ) : (
+                  <div className="mt-2 flex flex-col gap-1 text-[11px] text-[var(--text-secondary)]">
+                    <span>Vence o {prev?.name}: {Math.min(st.winsHave, st.winsNeeded)}/{st.winsNeeded}</span>
+                    <span className="h-1.5 overflow-hidden rounded-full bg-[var(--bg-secondary)]">
+                      <span className="block h-full bg-[#f97316]" style={{ width: `${Math.min(100, (st.winsHave / st.winsNeeded) * 100)}%` }} />
+                    </span>
+                    {st.levelNeeded && <span className={st.levelOk ? "" : "text-[#f59e0b]"}>Nível {st.levelNeeded} {st.levelOk ? "✓" : `(tens ${ladder.level})`}</span>}
+                  </div>
+                )}
               </>
             );
-            return open ? (
+            return st.open ? (
               <Link key={t.tier} href={`/dashboard/fighter/arena/cpu/${t.tier}`} className={`${card} no-underline hover:border-[var(--primary)]`}>{body}</Link>
             ) : (
               <div key={t.tier} className={card} aria-disabled="true">{body}</div>
@@ -145,22 +156,7 @@ export default async function ArenaPage() {
               detail="Lutas contra o Fighter de um colega da tua escola e do teu escalão, controlado pela CPU com os atributos e o golpe especial dele. Ele recebe o resultado e pode pedir a desforra. As Lendas (⭐) são o desafio máximo."
             />
           </div>
-          {opponents.length === 0 ? (
-            <p className={`${card} text-sm text-[var(--text-secondary)]`}>Ainda não há colegas da tua escola e do teu escalão para desafiar.</p>
-          ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-              {opponents.map((o) => (
-                <Link key={o.studentId} href={`/dashboard/fighter/arena/desafio/${o.studentId}`} className={`${card} no-underline hover:border-[var(--primary)] p-3`}>
-                  <div className="flex justify-center rounded-[var(--radius-md)] pt-1" style={stage}>
-                    <PixelFighter look={o.look} scale={2.5} title={o.name} />
-                  </div>
-                  <div className="mt-2 text-sm font-semibold text-[var(--text-primary)] truncate">{o.name}</div>
-                  {o.legend && <div className="font-mono text-[10px] font-bold text-[#facc15]">⭐ LENDA</div>}
-                  <div className="text-xs text-[var(--text-secondary)]">{o.wins + o.losses > 0 ? `Tu: ${o.wins}V ${o.losses}D` : "Ainda não lutaram"}</div>
-                </Link>
-              ))}
-            </div>
-          )}
+          <ChallengeBrowser opponents={opponents} myLevel={ladder.level} />
         </section>
 
         <section className={`${card} h-fit`}>

@@ -13,7 +13,7 @@ export type SpecialPose = "teep" | "kickLow" | "kickMid" | "kickHigh" | "knee" |
 export type ArenaSpecial = { label: string; word: string; pose: SpecialPose };
 
 /** Comportamento da CPU: reação (frames), defesa (0–1), agressividade (0–1) e preferência socos/chutes. */
-export type ArenaAiProfile = { react: number; block: number; aggr: number; kickBias: number; combo: number };
+export type ArenaAiProfile = { react: number; block: number; aggr: number; kickBias: number; combo: number; /** Vontade de saltar para golpes no ar (0–1). */ jump?: number };
 
 /** Atributos 0–10 (eixos gerais da avaliação de performance). */
 export type ArenaAttributes = { tecnico: number; tatico: number; fisico: number; mental: number; teorico: number };
@@ -44,7 +44,7 @@ export const isLegend = (studentId: string | null | undefined) => !!studentId &&
 export const LEGEND_BONUS = 0.25;
 export const LEGEND_ATTRS: ArenaAttributes = { tecnico: 10, tatico: 10, fisico: 10, mental: 10, teorico: 10 };
 /** Uma Lenda controlada pela CPU luta como o Mestre, ou melhor. */
-export const LEGEND_AI: ArenaAiProfile = { react: 9, block: 0.68, aggr: 0.78, kickBias: 0.5, combo: 0.65 };
+export const LEGEND_AI: ArenaAiProfile = { react: 9, block: 0.68, aggr: 0.78, kickBias: 0.5, combo: 0.65, jump: 0.15 };
 
 export type CpuTier = {
   tier: number;
@@ -76,56 +76,56 @@ export const CPU_TIERS: CpuTier[] = [
   },
   {
     tier: 3, name: "Pantera", style: "Defende muito e contra-ataca.",
-    attrs: { tecnico: 6, tatico: 7, fisico: 5, mental: 6, teorico: 5 }, ai: { react: 18, block: 0.55, aggr: 0.45, kickBias: 0.45, combo: 0.4 },
+    attrs: { tecnico: 6, tatico: 7, fisico: 5, mental: 6, teorico: 5 }, ai: { react: 18, block: 0.55, aggr: 0.45, kickBias: 0.45, combo: 0.4, jump: 0.08 },
     special: { label: "TEEP", word: "TEEP!", pose: "teep" },
     colors: { skin: "#4f2f1c", hair: "#0a0a0a", gloves: "#0f172a", shorts: "#0f172a", trim: "#22d3ee" },
     morph: { legs: false, arms: false, shoulders: false, height: 1 },
   },
   {
     tier: 4, name: "Touro", style: "Chutes pesados e muita energia.",
-    attrs: { tecnico: 6, tatico: 5, fisico: 9, mental: 7, teorico: 5 }, ai: { react: 15, block: 0.45, aggr: 0.65, kickBias: 0.7, combo: 0.45 },
+    attrs: { tecnico: 6, tatico: 5, fisico: 9, mental: 7, teorico: 5 }, ai: { react: 15, block: 0.45, aggr: 0.65, kickBias: 0.7, combo: 0.45, jump: 0.1 },
     special: { label: "MIDDLE KICK", word: "BOOM!", pose: "kickMid" },
     colors: { skin: "#a0663e", hair: "#1f1a17", gloves: "#b91c1c", shorts: "#7f1d1d", trim: "#fde047" },
     morph: { legs: true, arms: true, shoulders: true, height: 0 },
   },
   {
     tier: 5, name: "Mestre", style: "Lê tudo o que fazes. Para quem já domina a Arena.",
-    attrs: flat(8), ai: { react: 10, block: 0.65, aggr: 0.75, kickBias: 0.5, combo: 0.6 },
+    attrs: flat(8), ai: { react: 10, block: 0.65, aggr: 0.75, kickBias: 0.5, combo: 0.6, jump: 0.15 },
     special: { label: "TEEP", word: "TEEP!", pose: "teep" },
     colors: { skin: "#e6b48f", hair: "#9ca3af", gloves: "#eab308", shorts: "#f4f4f5", trim: "#ca8a04" },
     morph: { legs: false, arms: false, shoulders: false, height: 0 },
   },
   {
     tier: 6, name: "Cobra", style: "Rapidíssima: jabs em série e sai antes de levares.",
-    attrs: { tecnico: 8, tatico: 8, fisico: 7, mental: 7, teorico: 7 }, ai: { react: 9, block: 0.6, aggr: 0.8, kickBias: 0.2, combo: 0.7 },
+    attrs: { tecnico: 8, tatico: 8, fisico: 7, mental: 7, teorico: 7 }, ai: { react: 9, block: 0.6, aggr: 0.8, kickBias: 0.2, combo: 0.7, jump: 0.1 },
     special: { label: "JAB RELÂMPAGO", word: "ZAP!", pose: "jab" },
     colors: { skin: "#c68a5c", hair: "#14532d", gloves: "#16a34a", shorts: "#052e16", trim: "#84cc16" },
     morph: { legs: false, arms: false, shoulders: false, height: -1 },
   },
   {
     tier: 7, name: "Lobo", style: "Combos de mãos e o gancho a fechar.",
-    attrs: { tecnico: 8, tatico: 7, fisico: 8, mental: 8, teorico: 7 }, ai: { react: 9, block: 0.62, aggr: 0.78, kickBias: 0.3, combo: 0.8 },
+    attrs: { tecnico: 8, tatico: 7, fisico: 8, mental: 8, teorico: 7 }, ai: { react: 9, block: 0.62, aggr: 0.78, kickBias: 0.3, combo: 0.8, jump: 0.12 },
     special: { label: "GANCHO", word: "GANCHO!", pose: "hook" },
     colors: { skin: "#a0663e", hair: "#6b7280", gloves: "#475569", shorts: "#1f2937", trim: "#cbd5e1" },
     morph: { legs: false, arms: true, shoulders: false, height: 0 },
   },
   {
     tier: 8, name: "Gorila", style: "Força bruta: o uppercut dele desliga a luz.",
-    attrs: { tecnico: 7, tatico: 6, fisico: 10, mental: 9, teorico: 6 }, ai: { react: 8, block: 0.55, aggr: 0.85, kickBias: 0.35, combo: 0.55 },
+    attrs: { tecnico: 7, tatico: 6, fisico: 10, mental: 9, teorico: 6 }, ai: { react: 8, block: 0.55, aggr: 0.85, kickBias: 0.35, combo: 0.55, jump: 0.1 },
     special: { label: "UPPERCUT", word: "UPPER!", pose: "upper" },
     colors: { skin: "#4f2f1c", hair: "#0a0a0a", gloves: "#7f1d1d", shorts: "#450a0a", trim: "#f97316" },
     morph: { legs: true, arms: true, shoulders: true, height: 1 },
   },
   {
     tier: 9, name: "Raposa", style: "Contra-ataca tudo e corta com o cotovelo.",
-    attrs: { tecnico: 9, tatico: 10, fisico: 7, mental: 8, teorico: 9 }, ai: { react: 7, block: 0.75, aggr: 0.7, kickBias: 0.45, combo: 0.7 },
+    attrs: { tecnico: 9, tatico: 10, fisico: 7, mental: 8, teorico: 9 }, ai: { react: 7, block: 0.75, aggr: 0.7, kickBias: 0.45, combo: 0.7, jump: 0.15 },
     special: { label: "COTOVELADA", word: "CORTE!", pose: "elbow" },
     colors: { skin: "#e6b48f", hair: "#b4532a", gloves: "#ea580c", shorts: "#7c2d12", trim: "#fde68a" },
     morph: { legs: false, arms: false, shoulders: false, height: 0 },
   },
   {
     tier: 10, name: "Dragão", style: "O último sparring: high kick à cabeça e joelhadas no clinch.",
-    attrs: flat(10), ai: { react: 6, block: 0.78, aggr: 0.82, kickBias: 0.6, combo: 0.8 },
+    attrs: flat(10), ai: { react: 6, block: 0.78, aggr: 0.82, kickBias: 0.6, combo: 0.8, jump: 0.2 },
     special: { label: "HIGH KICK", word: "DRAGÃO!", pose: "kickHigh" },
     colors: { skin: "#c68a5c", hair: "#b91c1c", gloves: "#dc2626", shorts: "#facc15", trim: "#b91c1c" },
     morph: { legs: true, arms: false, shoulders: true, height: 1 },
@@ -134,6 +134,31 @@ export const CPU_TIERS: CpuTier[] = [
 
 export function getCpuTier(tier: number): CpuTier | undefined {
   return CPU_TIERS.find((t) => t.tier === tier);
+}
+
+// ---------------------------------------------------------------- Desbloqueio da escada
+
+/**
+ * Para abrir o sparring N é preciso vencer o N-1 várias vezes e, nos mais difíceis, ter nível real
+ * (o dos treinos). As Lendas só precisam das vitórias.
+ */
+export const CPU_UNLOCK: Record<number, { wins: number; level?: number }> = {
+  2: { wins: 2 }, 3: { wins: 2 }, 4: { wins: 3 }, 5: { wins: 3, level: 5 },
+  6: { wins: 3, level: 7 }, 7: { wins: 4, level: 9 }, 8: { wins: 4, level: 11 }, 9: { wins: 4, level: 13 }, 10: { wins: 5, level: 15 },
+};
+
+/** Vitórias do aluno contra cada sparring (nível → número de vitórias). */
+export type CpuWins = Record<number, number>;
+
+export type CpuTierStatus = { open: boolean; winsHave: number; winsNeeded: number; levelNeeded: number | null; levelOk: boolean };
+
+export function cpuTierStatus(tier: number, wins: CpuWins, level: number, legend = false): CpuTierStatus {
+  if (tier <= 1) return { open: true, winsHave: 0, winsNeeded: 0, levelNeeded: null, levelOk: true };
+  const rule = CPU_UNLOCK[tier] ?? { wins: 3 };
+  const prevOpen = cpuTierStatus(tier - 1, wins, level, legend).open;
+  const winsHave = wins[tier - 1] ?? 0;
+  const levelOk = legend || !rule.level || level >= rule.level;
+  return { open: prevOpen && winsHave >= rule.wins && levelOk, winsHave, winsNeeded: rule.wins, levelNeeded: rule.level ?? null, levelOk };
 }
 
 /** Aspeto pixel de um sparring da CPU. */
@@ -186,6 +211,7 @@ export function aiFromColleague(traitCodes: string[], attrs: ArenaAttributes): A
     aggr: Math.min(0.75, 0.45 + attrs.fisico * 0.02),
     kickBias,
     combo: Math.min(0.6, 0.2 + attrs.tecnico * 0.04),
+    jump: 0.08,
   };
 }
 
