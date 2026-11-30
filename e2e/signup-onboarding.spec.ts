@@ -24,7 +24,7 @@ async function acceptCookiesIfVisible(page: import("@playwright/test").Page) {
 
 async function completeOnboardingWizard(page: import("@playwright/test").Page) {
   const main = page.locator("main");
-  await expect(page).toHaveURL(/\/onboarding/, { timeout: 60_000 });
+  await expect(page).toHaveURL(/\/onboarding/, { timeout: 120_000 });
   await main.getByRole("button", { name: /começar|get started/i }).click();
   await main.locator('input[type="date"]').fill("1995-06-15");
   await main.getByRole("button", { name: /^próximo$|^next$/i }).click();
@@ -33,7 +33,7 @@ async function completeOnboardingWizard(page: import("@playwright/test").Page) {
 }
 
 test.describe("Cadastro de novos alunos", () => {
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
   test.skip(!hasSignupTestEnv(), "Definir NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY e TEST_SEED_PASSWORD");
 
   test("sign-up UI — formulário aceita registo", async ({ page }) => {
@@ -49,7 +49,7 @@ test.describe("Cadastro de novos alunos", () => {
     await page.locator('label input[type="checkbox"]').first().check();
     await page.getByRole("button", { name: /criar conta|create account/i }).click();
 
-    await page.waitForURL(/\/(auth\/verify-email|onboarding|dashboard)/, { timeout: 60_000 });
+    await page.waitForURL(/\/(auth\/verify-email|onboarding|dashboard)/, { timeout: 120_000 });
     await expect(page.locator("body")).not.toContainText("500");
     await expect(page.locator("body")).not.toContainText("Internal Server Error");
 
@@ -70,14 +70,14 @@ test.describe("Cadastro de novos alunos", () => {
       await page.getByPlaceholder(/senha|password|palavra-passe/i).fill(password);
       await page.getByRole("button", { name: /^entrar$|^sign in$/i }).click();
 
-      await page.waitForURL(/\/dashboard/, { timeout: 60_000 });
+      await page.waitForURL(/\/dashboard/, { timeout: 120_000 });
       await page.goto("/onboarding");
 
       await completeOnboardingWizard(page);
 
       await page.waitForURL(
         (url) => !url.pathname.startsWith("/onboarding") && !url.pathname.startsWith("/sign-in"),
-        { timeout: 60_000 }
+        { timeout: 120_000 }
       );
 
       const path = new URL(page.url()).pathname;

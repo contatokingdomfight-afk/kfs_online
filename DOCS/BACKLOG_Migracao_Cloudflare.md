@@ -1,6 +1,6 @@
 # Backlog — Migração da Vercel para a Cloudflare Workers
 
-Registado em 2026-11-11. **Estado:** avaliação feita e app publicada em teste; migração por terminar.
+Registado em 2026-11-11. **Estado (2026-11-26):** em pausa e opcional. Desde 2026-11-18 estamos no Vercel Pro e o CPU deixou de ser problema; só se retoma se o custo da Vercel o justificar.
 
 ## Porquê
 
@@ -18,7 +18,7 @@ Registado em 2026-11-11. **Estado:** avaliação feita e app publicada em teste;
 ## Plano
 
 ### 0. Ponte (já)
-- [ ] Passar para o **Vercel Pro por um mês** (20 $), para tirar o risco de a plataforma parar durante a migração. Cancelar no passo 6.
+- [x] Passar para o Vercel Pro (feito em 2026-11-18; mantém-se).
 
 ### 1. Preparar
 - [ ] Atualizar `exp/cloudflare-bundle-test` com o `dev` e voltar a medir o tamanho (`wrangler deploy --dry-run`, tem de ficar abaixo de 10 MiB gzip).
@@ -50,7 +50,7 @@ Registado em 2026-11-11. **Estado:** avaliação feita e app publicada em teste;
 
 ### 6. Fechar
 - [ ] Vigiar o CPU e os erros na Cloudflare durante 1 a 2 semanas.
-- [ ] Cancelar o Vercel Pro e atualizar as memórias e os documentos de deploy.
+- [ ] Se a migração for feita: cancelar o Vercel Pro e atualizar as memórias e os documentos de deploy.
 
 ## Riscos
 

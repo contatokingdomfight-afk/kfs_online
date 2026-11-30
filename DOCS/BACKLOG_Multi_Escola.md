@@ -23,8 +23,8 @@ Fases 1 e 2 estão aplicadas em PRD (BD, escopo por escola em financeiro, alunos
 3. ❌ **Validação do Admin Geral nos 3 últimos graus** de cada modalidade: contam já no ranking da escola, mas no global só depois de validados.
 4. ✅ **Ranking**: `/dashboard/rank` já filtra por escola (`?school=`) a partir da escola do aluno.
 5. ❌ **Aba «Relatório geral»** do Admin Geral e partilha de relatórios por área com o diretor. A tabela `ReportAccessGrant` existe (migração da fase 1), mas não há ecrã.
-6. ❓ **Biblioteca gratuita** para todos os alunos, só com trilhas de aprendizagem. Já existe um modo grátis (`isFreeTierLibrary` em `app/dashboard/biblioteca/page.tsx`); falta confirmar se mostra só as trilhas.
-7. ❓ **Cursos pagos da Academy** saem da plataforma para a loja separada. Ainda se vendem por Stripe (`app/api/stripe/academy-checkout`); falta confirmar se o `/academy` atual conta como a loja separada.
+6. ✅ **Biblioteca gratuita** para todos os alunos: confirmado em 2026-11-26 que o modo grátis (`isFreeTierLibrary`) mostra só as trilhas de aprendizagem.
+7. ✅ **Cursos pagos da Academy**: o `/academy` (Stripe) é a loja separada (confirmado em 2026-11-26). A `/loja` e a `/academy` continuam escondidas e inativas por agora; não divulgar os links.
 8. **Loja por escola desligada** por agora (decisão, nada a fazer até ser retomada).
 
 ## Pagamentos por escola
@@ -36,4 +36,5 @@ Fases 1 e 2 estão aplicadas em PRD (BD, escopo por escola em financeiro, alunos
 
 ## Rebrand
 
-- ❌ (só aparece em migrações e testes) Mudar o nome Kingdom Fight → PM Team nos textos, emblema e domínio (por definir quando e com que ordem). Ver a memória do emblema antes de mexer em ícones (`?v=`, `SW_VERSION`).
+- ✅ Textos visíveis, emblema e ícones já em «PM Team» (2026-11-25).
+- ❌ Falta: domínio (`kingdomfight.com`) e documentos já assinados (ficam como estão). Ver a memória do emblema antes de mexer em ícones (`?v=`, `SW_VERSION`).

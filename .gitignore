@@ -63,3 +63,6 @@ scripts/faturacao/debug-ultima-resposta.html
 
 # Backups locais do recomprimir-imagens.mjs
 scripts/storage/backup-*/
+
+# Contas de teste do bot (Playwright)
+.env.e2e.local
