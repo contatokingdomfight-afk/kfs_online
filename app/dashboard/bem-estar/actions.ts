@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentStudentId } from "@/lib/auth/get-current-student";
 import { BENCHMARK_PRESETS } from "@/lib/benchmark-presets";
 import { parseRpe } from "@/lib/rpe-labels";
+import { isMindLoad } from "@/lib/mind-load";
 
 function ymdDaysAgo(days: number): string {
   const d = new Date();
@@ -74,6 +75,9 @@ export async function submitRpeAction(_prev: RpeFormState, formData: FormData): 
   const { error } = await supabase.from("Attendance").update(updatePayload).eq("id", attendanceId);
 
   if (error) return { error: error.message };
+  // Cartão da Home: sem revalidar, senão a Home volta a renderizar e o cartão some antes das perguntas
+  // seguintes (cabeça e dor). As outras páginas são dinâmicas e leem dados frescos ao abrir.
+  if (formData.get("keepOpen") === "1") return {};
   revalidatePath("/dashboard/bem-estar");
   revalidatePath("/dashboard/bem-estar/rpe");
   revalidatePath("/dashboard/bem-estar/peso");
@@ -81,6 +85,24 @@ export async function submitRpeAction(_prev: RpeFormState, formData: FormData): 
   revalidatePath("/dashboard/treino");
   revalidatePath("/dashboard/treino/carga");
   return {};
+}
+
+/**
+ * «E a cabeça, quanto puxou?» (1–4), logo a seguir à nota de cansaço no cartão da Home.
+ * Sem revalidatePath: o cartão continua aberto para a pergunta da dor.
+ */
+export async function submitMindLoadAction(attendanceId: string, mindLoad: number): Promise<{ error?: string }> {
+  if (!attendanceId || !isMindLoad(mindLoad)) return { error: "Resposta inválida." };
+  const studentId = await getCurrentStudentId();
+  if (!studentId) return { error: "Sessão inválida." };
+
+  const supabase = await createClient();
+  const { data: row } = await supabase.from("Attendance").select("studentId, status").eq("id", attendanceId).maybeSingle();
+  if (!row || (row as { studentId: string }).studentId !== studentId || (row as { status: string }).status !== "CONFIRMED") {
+    return { error: "Presença não encontrada." };
+  }
+  const { error } = await supabase.from("Attendance").update({ mindLoad }).eq("id", attendanceId);
+  return error ? { error: "Não foi possível guardar. Tenta outra vez." } : {};
 }
 
 export type SimpleFormState = { error?: string } | null;

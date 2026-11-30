@@ -37,6 +37,8 @@ export type CoachLessonStudentRow = {
   rpeSource: "STUDENT" | "COACH" | null;
   /** Nota do próprio professor (guardada à parte, mesmo que o aluno tenha respondido). */
   coachRpe: number | null;
+  /** Carga cognitiva dada pelo aluno: 1 Leve, 2 Médio, 3 Muito, 4 No limite. */
+  mindLoad: number | null;
   /** null quando o plano não tem limite mensal de check-ins. */
   monthlyLimit: { used: number; limit: number; remaining: number } | null;
   /** true = "check-in avulso" (aluno de outra modalidade/plano, marcado manualmente). */
@@ -212,7 +214,7 @@ export async function loadCoachLessonRoster(
       .in("status", [...CHECK_IN_STATUSES]),
     supabase
       .from("Attendance")
-      .select("id, studentId, status, checkedInAt, rpe, rpeRecordedAt, rpeSource, coachRpe, isCrossModality")
+      .select("id, studentId, status, checkedInAt, rpe, rpeRecordedAt, rpeSource, coachRpe, mindLoad, isCrossModality")
       .eq("lessonId", lessonId)
       .eq("occurrenceDate", occurrenceYmd),
   ]);
@@ -267,6 +269,7 @@ export async function loadCoachLessonRoster(
         rpeRecordedAt: string | null;
         rpeSource?: string | null;
         coachRpe?: number | null;
+        mindLoad?: number | null;
         isCrossModality?: boolean;
       },
     ])
@@ -524,6 +527,7 @@ export async function loadCoachLessonRoster(
       rpeRecordedAt: att?.rpeRecordedAt ?? null,
       rpeSource: att?.rpe == null ? null : att?.rpeSource === "COACH" ? "COACH" : "STUDENT",
       coachRpe: att?.coachRpe != null ? Number(att.coachRpe) : null,
+      mindLoad: att?.mindLoad != null ? Number(att.mindLoad) : null,
       monthlyLimit: monthlyLimitByStudent.get(s.id) ?? null,
       isCrossModality: Boolean(att?.isCrossModality),
       feesDue: feesDueLabel(s.id),

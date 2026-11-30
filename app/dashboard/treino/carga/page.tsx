@@ -11,6 +11,7 @@ import { computeTrainingLoad, ZONE_COLORS, ZONE_LIMITS, zoneLabel, type Training
 import { loadTrainingSessions } from "@/lib/training-load.server";
 import { TrainingLoadExplainer } from "@/components/training-load/TrainingLoadExplainer";
 import { RpeScaleExplainer } from "@/components/training-load/RpeScaleExplainer";
+import { MIND_COLOR, MIND_LOAD_META, isMindLoad, mindLoadFromAverage, type MindLoad } from "@/lib/mind-load";
 
 export const dynamic = "force-dynamic";
 
@@ -82,6 +83,22 @@ export default async function CargaPage() {
     new Date(`${ymd}T12:00:00Z`).toLocaleDateString(pt ? "pt-PT" : "en-GB", { weekday: "narrow", timeZone: "UTC" });
   // Faixa «ideal» no gráfico semanal: 0,8–1,3 × a média.
   const band = s.chronic ? { from: (s.chronic * ZONE_LIMITS.low) / maxWeek, to: Math.min(1, (s.chronic * ZONE_LIMITS.ideal) / maxWeek) } : null;
+
+  // Cabeça (carga cognitiva) nos mesmos 7 dias: o valor mais alto de cada dia.
+  const { data: mindRows } = await supabase
+    .from("Attendance")
+    .select("occurrenceDate, mindLoad")
+    .eq("studentId", studentId)
+    .eq("status", "CONFIRMED")
+    .not("mindLoad", "is", null)
+    .gte("occurrenceDate", s.days[0]?.date ?? today);
+  const mindByDay = new Map<string, MindLoad>();
+  for (const r of (mindRows ?? []) as { occurrenceDate: string; mindLoad: number }[]) {
+    const d = String(r.occurrenceDate).slice(0, 10);
+    if (isMindLoad(r.mindLoad) && r.mindLoad > (mindByDay.get(d) ?? 0)) mindByDay.set(d, r.mindLoad);
+  }
+  const mindValues = [...mindByDay.values()];
+  const mindAvg = mindValues.length ? mindLoadFromAverage(mindValues.reduce((t, v) => t + v, 0) / mindValues.length) : null;
 
   return (
     <div style={{ maxWidth: 760, margin: "0 auto", width: "100%", display: "flex", flexDirection: "column", gap: 16, paddingBottom: 24 }}>
@@ -189,6 +206,30 @@ export default async function CargaPage() {
               <span key={d.date}>{d.rpe != null ? String(d.rpe).replace(".", ",") : d.trained ? "?" : "—"}</span>
             ))}
           </div>
+          {mindAvg != null ? (
+            <>
+              <div style={{ height: 1, background: "var(--border)" }} />
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+                <span style={{ fontSize: 14, fontWeight: 800 }}>{pt ? "Cabeça" : "Mind"}</span>
+                <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>
+                  {pt ? "média" : "average"}{" "}
+                  <strong style={{ color: MIND_COLOR }}>
+                    {MIND_LOAD_META[mindAvg].emoji} {pt ? MIND_LOAD_META[mindAvg].pt : MIND_LOAD_META[mindAvg].en}
+                  </strong>
+                </span>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 8, textAlign: "center", fontSize: 18 }}>
+                {s.days.map((d) => {
+                  const m = mindByDay.get(d.date);
+                  return (
+                    <span key={d.date} title={m ? (pt ? MIND_LOAD_META[m].pt : MIND_LOAD_META[m].en) : undefined} style={{ color: "var(--text-secondary)", fontSize: m ? 18 : 11 }}>
+                      {m ? MIND_LOAD_META[m].emoji : "—"}
+                    </span>
+                  );
+                })}
+              </div>
+            </>
+          ) : null}
         </section>
 
         {/* Tendência */}

@@ -7,6 +7,7 @@ import type { ModalityEvaluationConfigPayload } from "@/lib/evaluation-config";
 import { AttendanceRow } from "./AttendanceRow";
 import { CoachClassRpeBulk } from "./CoachClassRpeBulk";
 import { CoachClassLoadSummary } from "./CoachClassLoadSummary";
+import { CoachClassMindSummary } from "./CoachClassMindSummary";
 import { CoachLessonFocusPicker } from "./CoachLessonFocusPicker";
 import type { LessonFocus } from "@/lib/rpe-labels";
 
@@ -75,6 +76,7 @@ export function CoachAulaRosterPanel({
   return (
     <div>
       <CoachClassLoadSummary students={students} />
+      <CoachClassMindSummary students={students} focus={focus} />
       <div
         style={{
           display: "flex",
