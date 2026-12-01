@@ -2,7 +2,7 @@
  * Emite no WeoInvoice as facturas das mensalidades pagas num mês.
  *
  * Regra: uma factura por pagamento TUITION com estado PAID e valor > 0 no mês de referência.
- * Linha: artigo = nome do plano, serviço, qtd 1, preço = preço do plano, IVA 23%,
+ * Linha: artigo = nome do plano + período («Plano · novembro 2026 (01/11/2026 – 30/11/2026)»), serviço, qtd 1, preço = preço do plano, IVA 23%,
  *        desconto ajustado para o total (IVA incluído) dar o valor pago.
  * Não marca como paga — só emite (fecha).
  *
@@ -15,9 +15,11 @@
  *   --data=AAAA-MM-DD  data de emissão (por omissão: hoje)
  *   --vencimento=AAAA-MM-DD  data de vencimento (por omissão: igual à de emissão; não pode ser anterior)
  *   --tipo=fr|ft       fatura-recibo (por omissão) ou fatura
+ *   --aceito-data      não pergunta nada quando o mês de referência já acabou (a data de emissão fica a de hoje)
  *   --forcar           emite mesmo que o cliente já tenha factura no WeoInvoice no mês da emissão
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { createInterface } from "node:readline/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -45,6 +47,13 @@ const SO = Number(arg("so") ?? 0) || 0;
 const hoje = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Lisbon" });
 const MES = arg("mes") ?? hoje.slice(0, 7);
 const DATA = arg("data") ?? hoje;
+// Período a que a mensalidade diz respeito — vai na descrição da linha (ex.: «Mensalidade novembro 2026 (01/11/2026 – 30/11/2026)»).
+const [ANO_REF, MES_REF] = MES.split("-").map(Number);
+const ULTIMO_DIA = new Date(Date.UTC(ANO_REF, MES_REF, 0)).getUTCDate();
+const NOME_MES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"][MES_REF - 1];
+const ddmm = (dia) => `${String(dia).padStart(2, "0")}/${String(MES_REF).padStart(2, "0")}/${ANO_REF}`;
+const PERIODO = `${NOME_MES} ${ANO_REF} (${ddmm(1)} – ${ddmm(ULTIMO_DIA)})`;
+const FIM_DO_MES = `${MES}-${String(ULTIMO_DIA).padStart(2, "0")}`;
 const VENCIMENTO = arg("vencimento") ?? DATA;
 /** Tipos de documento do WeoInvoice. A contabilidade pediu fatura-recibo (os alunos já pagaram). */
 const TIPOS = { fr: { id: "11", nome: "Factura-Recibo" }, ft: { id: "1", nome: "Factura" } };
@@ -87,7 +96,7 @@ function calcularLinha(pagoCent, plano) {
   const precoPlanoCent = plano ? centimos(plano.priceMonthly) : 0;
   const precoCent = precoPlanoCent >= base ? precoPlanoCent : base;
   return {
-    artigo: plano?.name ?? "Mensalidade",
+    artigo: `${plano?.name ?? "Mensalidade"} · ${PERIODO}`,
     precoCent,
     descontoCent: precoCent - base,
     baseCent: base,
@@ -353,6 +362,24 @@ async function weoEmitirFactura(f, log) {
 async function main() {
   console.log(`${EMITIR ? "MODO: EMITIR (vai criar facturas reais)" : "MODO: ENSAIO (não grava nada — usa --emitir para emitir)"}`);
   console.log(`Documento: ${TIPO.nome} · mês de referência: ${MES} · data de emissão: ${DATA} · vencimento: ${VENCIMENTO}\n`);
+  if (DATA > FIM_DO_MES) {
+    // A data de emissão é sempre o dia em que se emite (a AT não deixa datas anteriores à última factura da série).
+    console.log(
+      `⚠ ATENÇÃO: o mês ${MES} acabou a ${FIM_DO_MES}, mas as facturas vão sair com data de ${DATA}.
+` +
+        `  Para ficarem com data do próprio mês, emite até ao último dia (${FIM_DO_MES}).
+`,
+    );
+    if (EMITIR && !args.includes("--aceito-data")) {
+      const rl = createInterface({ input: process.stdin, output: process.stdout });
+      const resp = (await rl.question(`Emitir mesmo assim com data ${DATA}? Escreve «sim» para continuar: `)).trim().toLowerCase();
+      rl.close();
+      if (resp !== "sim") {
+        console.log("Ok, nada foi emitido.");
+        return;
+      }
+    }
+  }
   if (VENCIMENTO < DATA) {
     // O WeoInvoice cria a factura mas recusa fechá-la (sem mensagem) quando o vencimento é anterior à emissão.
     console.error(`O vencimento (${VENCIMENTO}) não pode ser anterior à data de emissão (${DATA}) — o WeoInvoice não deixa emitir assim.`);
@@ -448,7 +475,7 @@ async function main() {
     const nota = l.difCent ? `  (pagou ${euros(f.pagoCent)}; ${euros(l.totalCent)} é o mais próximo possível com IVA)` : "";
     const semPlano = f.plano ? "" : "  [sem plano na plataforma]";
     const completa = Object.keys(f.completar).length ? "  [vai completar morada/código postal do cliente]" : "";
-    console.log(`  + ${f.clienteNome.padEnd(28)} ${l.artigo.padEnd(18)} preço ${euros(l.precoCent).padStart(9)} desc. ${euros(l.descontoCent).padStart(8)} → total ${euros(l.totalCent).padStart(9)}${nota}${semPlano}${completa}`);
+    console.log(`  + ${f.clienteNome.padEnd(28)} ${l.artigo.padEnd(48)} preço ${euros(l.precoCent).padStart(9)} desc. ${euros(l.descontoCent).padStart(8)} → total ${euros(l.totalCent).padStart(9)}${nota}${semPlano}${completa}`);
   }
   console.log(`  Total a facturar: ${euros(soma)}`);
 
