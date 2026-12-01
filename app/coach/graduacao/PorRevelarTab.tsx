@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { CalendarClock, ChevronRight, Search } from "lucide-react";
+import { CalendarClock, ChevronRight, Search, SlidersHorizontal } from "lucide-react";
+import { isKidsModality } from "@/lib/coach-revenue";
 import { getSchoolScope, scopedSchoolIds } from "@/lib/school-scope";
 import { filterSchools } from "@/lib/school-scope-rules";
 import { inChunks } from "@/lib/graduation/queries";
@@ -11,10 +12,10 @@ import { formatExamDate } from "@/components/graduation/ExamStatusChip";
 type Candidate = { id: string; eventId: string; studentId: string; gradeId: string; placementAwardedGradeId: string | null; mode: string | null };
 type Event = { id: string; title: string; modalityCode: string; scheduledAt: string; resultsRevealAt: string | null };
 type Grade = { id: string; name: string; colors: string[] | null; sortOrder: number | null };
-type Row = { id: string; name: string; event: Event; grade: Grade | undefined; gradeId: string; placement: boolean; day: string };
+type Row = { id: string; name: string; event: Event; grade: Grade | undefined; gradeId: string; placement: boolean; day: string; kids: boolean };
 type Group = { key: string; title: React.ReactNode; subtitle: React.ReactNode; href?: string; swatch?: { colors: string[]; modality: string }; rows: Row[] };
 
-export type PorRevelarParams = { q?: string; g?: string; d?: string; o?: string };
+export type PorRevelarParams = { q?: string; g?: string; d?: string; o?: string; k?: string };
 
 const ORDERS = [
   { key: "exame", label: "Por exame" },
@@ -61,7 +62,7 @@ export async function PorRevelarTab({
   const studentIds = [...new Set(candidates.map((c) => c.studentId))];
   const gradeIds = [...new Set(candidates.map((c) => c.placementAwardedGradeId ?? c.gradeId))];
   const [students, grades] = await Promise.all([
-    inChunks(studentIds, async (chunk) => ((await supabase.from("Student").select("id, userId").in("id", chunk)).data ?? []) as { id: string; userId: string | null }[]),
+    inChunks(studentIds, async (chunk) => ((await supabase.from("Student").select("id, userId, primaryModality").in("id", chunk)).data ?? []) as { id: string; userId: string | null; primaryModality: string | null }[]),
     inChunks(gradeIds, async (chunk) => ((await supabase.from("GraduationGrade").select("id, name, colors, sortOrder").in("id", chunk)).data ?? []) as Grade[]),
   ]);
   const userIds = [...new Set(students.map((s) => s.userId).filter((v): v is string => !!v))];
@@ -69,6 +70,7 @@ export async function PorRevelarTab({
 
   const userName = new Map(users.map((u) => [u.id, (u.name ?? "").trim()]));
   const studentName = new Map(students.map((s) => [s.id, (s.userId && userName.get(s.userId)) || "Aluno"]));
+  const kidsStudent = new Set(students.filter((s) => s.primaryModality && isKidsModality(s.primaryModality)).map((s) => s.id));
   const gradeById = new Map(grades.map((g) => [g.id, g]));
   const modalityName = new Map(modalities.map((m) => [m.code, m.name]));
   const modName = (code: string) => modalityName.get(code) ?? code;
@@ -86,6 +88,7 @@ export async function PorRevelarTab({
         gradeId,
         placement: c.mode === "PLACEMENT",
         day: lisbonDay(event.scheduledAt),
+        kids: kidsStudent.has(c.studentId) || isKidsModality(event.modalityCode),
       };
     });
 
@@ -99,8 +102,10 @@ export async function PorRevelarTab({
   const q = normalize((params.q ?? "").trim());
   const g = params.g && gradeOptions.some((o) => o.id === params.g) ? params.g : "";
   const d = params.d && dayOptions.includes(params.d) ? params.d : "";
+  const k = params.k === "kids" || params.k === "adultos" ? params.k : "";
+  const hasKidsChoice = all.some((r) => r.kids) && all.some((r) => !r.kids);
   const order = ORDERS.some((o) => o.key === params.o) ? (params.o as (typeof ORDERS)[number]["key"]) : "exame";
-  const filtered = all.filter((r) => (!q || normalize(r.name).includes(q)) && (!g || r.gradeId === g) && (!d || r.day === d));
+  const filtered = all.filter((r) => (!q || normalize(r.name).includes(q)) && (!g || r.gradeId === g) && (!d || r.day === d) && (!k || (k === "kids") === r.kids));
   const byName = (a: Row, b: Row) => a.name.localeCompare(b.name, "pt");
 
   let groups: Group[];
@@ -137,7 +142,8 @@ export async function PorRevelarTab({
     groups = filtered.length ? [{ key: "todos", title: null, subtitle: null, rows: [...filtered].sort(byName) }] : [];
   }
 
-  const hasFilters = !!(q || g || d);
+  const hasFilters = !!(q || g || d || k);
+  const activeCount = [q, g, d, k, order !== "exame" ? order : ""].filter(Boolean).length;
   const listStyle: React.CSSProperties = { listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "var(--space-2)" };
   const selectStyle: React.CSSProperties = { flex: "1 1 150px", minWidth: 0 };
 
@@ -149,7 +155,16 @@ export async function PorRevelarTab({
         </p>
       ) : (
         <>
-          <form action="/coach/graduacao" method="get" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <details open={activeCount > 0 || undefined} className="card" style={{ padding: "var(--space-3)" }}>
+            <summary style={{ cursor: "pointer", display: "flex", alignItems: "center", gap: 8, fontSize: "var(--text-sm)", fontWeight: 600, listStyle: "none" }}>
+              <SlidersHorizontal size={16} aria-hidden />
+              Filtros e ordenação
+              {activeCount > 0 && (
+                <span style={{ fontSize: "var(--text-xs)", padding: "2px 8px", borderRadius: 999, background: "var(--primary)", color: "#fff" }}>{activeCount}</span>
+              )}
+              <span style={{ marginLeft: "auto", fontSize: "var(--text-xs)", fontWeight: 500, color: "var(--text-secondary)" }}>mostrar / esconder</span>
+            </summary>
+          <form action="/coach/graduacao" method="get" style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: "var(--space-3)" }}>
             <input type="hidden" name="tab" value="aprovados" />
             <div style={{ display: "flex", gap: 8 }}>
               <input
@@ -182,6 +197,13 @@ export async function PorRevelarTab({
                   </option>
                 ))}
               </select>
+              {(hasKidsChoice || k) && (
+                <select name="k" defaultValue={k} className="input" aria-label="Filtrar KIDS ou adultos" style={selectStyle}>
+                  <option value="">KIDS e adultos</option>
+                  <option value="kids">Só KIDS</option>
+                  <option value="adultos">Sem KIDS</option>
+                </select>
+              )}
               <select name="o" defaultValue={order} className="input" aria-label="Organizar" style={selectStyle}>
                 {ORDERS.map((o) => (
                   <option key={o.key} value={o.key}>
@@ -201,6 +223,7 @@ export async function PorRevelarTab({
               )}
             </div>
           </form>
+          </details>
 
           <p style={{ margin: 0, fontSize: "var(--text-sm)", color: "var(--text-secondary)", lineHeight: 1.5 }}>
             {hasFilters

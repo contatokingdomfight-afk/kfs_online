@@ -13,9 +13,9 @@ import { PorRevelarTab } from "./PorRevelarTab";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Exames de graduação | Coach" };
 
-export default async function CoachGraduacaoPage({ searchParams }: { searchParams: Promise<{ tab?: string; m?: string; f?: string; q?: string; g?: string; d?: string; o?: string }> }) {
+export default async function CoachGraduacaoPage({ searchParams }: { searchParams: Promise<{ tab?: string; m?: string; f?: string; q?: string; g?: string; d?: string; o?: string; k?: string }> }) {
   await requireGraduationExamPage();
-  const { tab: tabParam, m: modalityParam, f: filterParam, q: queryParam, g: gradeParam, d: dayParam, o: orderParam } = await searchParams;
+  const { tab: tabParam, m: modalityParam, f: filterParam, q: queryParam, g: gradeParam, d: dayParam, o: orderParam, k: kidsParam } = await searchParams;
   const tab = tabParam === "aptos" || tabParam === "aprovados" || tabParam === "certificados" ? tabParam : "exames";
   const result = getAdminClientOrNull();
   if (!result.client) return <AdminConfigMissing errorType={result.error} />;
@@ -140,7 +140,7 @@ export default async function CoachGraduacaoPage({ searchParams }: { searchParam
         />
       ) : tab === "aprovados" ? (
         <PorRevelarTab supabase={supabase} modalities={(modalities ?? []).map((m) => ({ code: m.code as string, name: m.name as string }))}
-          params={{ q: queryParam, g: gradeParam, d: dayParam, o: orderParam }}
+          params={{ q: queryParam, g: gradeParam, d: dayParam, o: orderParam, k: kidsParam }}
         />
       ) : tab === "certificados" ? (
         <CertificadosTab
