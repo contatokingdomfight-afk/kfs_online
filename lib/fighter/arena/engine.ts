@@ -283,7 +283,7 @@ type Input = { left?: boolean; right?: boolean; block?: boolean; want?: ArenaMov
 
 export type ArenaPhase = "intro" | "fight" | "ko" | "victory" | "end";
 /** Sons que o motor pede ao ecrã (o som em si vive em sound.ts). */
-export type SfxName = "whoosh" | "special" | "hit" | "heavy" | "block" | "bell" | "ko" | "win" | "lose" | "crack";
+export type SfxName = "whoosh" | "special" | "hit" | "heavy" | "block" | "bell" | "ko" | "win" | "lose" | "crack" | "smash";
 
 /** Finalizações do Jiu-Jitsu: cada tentativa sai uma (com a sua pose). */
 const SUBMISSIONS: { word: string; pose: PoseName }[] = [
@@ -315,6 +315,10 @@ export class ArenaEngine {
   fx: Fx[] = [];
   shake = 0;
   paused = false;
+  /** Congela o combate uns frames no impacto do especial (hit-stop). */
+  hitStop = 0;
+  /** Flash branco no ecrã (frames restantes). */
+  flashT = 0;
   p!: Fighter;
   c!: Fighter;
   keys: { left?: boolean; right?: boolean; block?: boolean } = {};
@@ -431,6 +435,13 @@ export class ArenaEngine {
         d.vh = 5.6; d.h = 0.01; d.vx = -a.face * 3.4;
         this.float(hx, hy - 34, "PROJEÇÃO!", "#fde047", 14); this.shake = 12;
       }
+      // Especial carregado: o adversário voa até ao outro lado, com congelamento e flash.
+      if (m.cost && !m.submission && !m.throw) {
+        d.state = "down"; d.t = 0; d.stunFor = d.legend ? 40 : 75;
+        d.vh = 4.2; d.h = Math.max(d.h, 0.01); d.vx = a.face * 7.5;
+        this.hitStop = 10; this.flashT = 8; this.shake = 18;
+        this.hooks.sfx?.("smash");
+      }
       if (m.submission) {
         this.shake = 16; this.float(d.x, 150, "CRACK!", "#ffffff", 16);
         for (let i = 0; i < 10; i++) this.fx.push({ kind: "spark", x: d.x, y: 214, vx: (Math.random() - 0.5) * 6, vy: -Math.random() * 4 - 1, color: i % 2 ? "#ffffff" : "#e5e7eb", t: 0 });
@@ -444,7 +455,7 @@ export class ArenaEngine {
       this.hooks.sfx?.(m.heavy || m.word ? "heavy" : "hit");
     }
     d.hp = Math.max(0, d.hp - dmg);
-    if (d.hp <= 0) { d.state = "ko"; d.t = 0; d.vx = a.face * 3; this.hooks.sfx?.("ko"); }
+    if (d.hp <= 0) { d.state = "ko"; d.t = 0; if (!(m.cost && !m.submission)) d.vx = a.face * 3; this.hooks.sfx?.("ko"); }
   }
 
   private updateFighter(f: Fighter, o: Fighter, input: Input) {
@@ -498,6 +509,13 @@ export class ArenaEngine {
         if (dir) { f.state = "walk"; f.vx = dir * (dir === f.face ? 1.6 : 1.25); f.walkT++; }
         else { f.state = "idle"; f.vx = 0; }
       }
+    }
+    const nx = f.x + f.vx;
+    if ((nx < 34 || nx > ARENA_W - 34) && Math.abs(f.vx) > 3 && (f.state === "down" || f.state === "ko")) {
+      f.vx = -f.vx * 0.35;
+      this.shake = Math.max(this.shake, 10);
+      this.burst(nx < 34 ? 36 : ARENA_W - 36, ARENA_FLOOR - 50 - f.h, "#ffffff");
+      this.hooks.sfx?.("heavy");
     }
     f.x = Math.max(34, Math.min(ARENA_W - 34, f.x + f.vx));
   }
@@ -556,6 +574,8 @@ export class ArenaEngine {
   step() {
     this.frame++;
     if (this.paused || this.phase === "end") return;
+    if (this.flashT > 0) this.flashT--;
+    if (this.hitStop > 0) { this.hitStop--; return; }
     this.t++;
     if (this.shake > 0) this.shake--;
     this.fx = this.fx.filter((e) => {

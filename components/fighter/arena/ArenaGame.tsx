@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type MouseEvent as RMouseEvent, type PointerEvent as RPointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { Press_Start_2P } from "next/font/google";
@@ -173,6 +174,19 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
   // não roda por cima: as duas rotações juntas davam «giros» esquisitos.
   const [sysLandscape, setSysLandscape] = useState(false);
   const [portalReady, setPortalReady] = useState(false);
+  // Voltar à Arena: a página fica pré-carregada para a mudança ser quase imediata.
+  const router = useRouter();
+  const [leaving, setLeaving] = useState(false);
+  useEffect(() => { router.prefetch(exitHref); }, [router, exitHref]);
+  const goBack = () => {
+    if (leaving) return;
+    setLeaving(true);
+    if (engineRef.current) engineRef.current.paused = true;
+    audioRef.current?.stopMusic();
+    void exitFs();
+    router.push(exitHref);
+  };
+  const resume = () => { engineRef.current?.togglePause(); setPaused(!!engineRef.current?.paused); };
   useEffect(() => setPortalReady(true), []);
   const rotated = touch && portrait && !sysLandscape;
   // Ao sair da página, devolve a orientação ao sistema.
@@ -247,6 +261,14 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
       const img = poses[f.side][engine.poseOf(f)];
       const bob = f.state === "idle" ? Math.floor(engine.t / 20) % 2 : f.state === "win" ? -Math.round(Math.abs(Math.sin(engine.t * 0.12)) * 10) : 0;
       ctx.save();
+      // Riscos de velocidade atrás de quem vai a voar
+      if ((f.state === "down" || f.state === "ko") && f.h > 0 && Math.abs(f.vx) > 3) {
+        const dir = Math.sign(f.vx);
+        for (let i = 0; i < 5; i++) {
+          ctx.fillStyle = `rgba(255,255,255,${0.55 - i * 0.09})`;
+          ctx.fillRect(Math.round(f.x - dir * (34 + i * 10) - (dir > 0 ? 26 : 0)), Math.round(ARENA_FLOOR - 34 - f.h - i * 13), 26, 2);
+        }
+      }
       ctx.fillStyle = "#0006"; ctx.beginPath(); ctx.ellipse(f.x, ARENA_FLOOR + 2, Math.max(14, 30 - f.h * 0.35), 4, 0, 0, Math.PI * 2); ctx.fill();
       if (f.state === "ko" || f.state === "down") {
         // KO: cai e fica; queda: cai, fica no chão e levanta-se no fim.
@@ -274,6 +296,7 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
       if (engine.shake && !reduce) ctx.translate((Math.random() - 0.5) * engine.shake, (Math.random() - 0.5) * engine.shake * 0.6);
       stage.draw(ctx, engine.frame);
       [engine.p, engine.c].sort((a, b) => Number(a.state === "attack") - Number(b.state === "attack")).forEach(drawFighter);
+      if (engine.flashT > 0) { ctx.fillStyle = `rgba(255,255,255,${engine.flashT / 11})`; ctx.fillRect(0, 0, ARENA_W, 270); }
       if (engine.phase === "victory") {
         if (engine.wins.p === 2) {
           const g = ctx.createRadialGradient(240, 60, 10, 240, 60, 300);
@@ -409,7 +432,7 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
   const acc = st && st.thrown ? Math.round((st.landed / st.thrown) * 100) : 0;
 
   const content = (
-    <div ref={wrapRef} className={wrapCls}>
+    <div ref={wrapRef} className={wrapCls} onPointerDown={() => audioRef.current?.start()}>
       <div className={s.stage}>
         <canvas ref={canvasRef} className={s.canvas} width={480} height={270} />
         <div ref={hudRef} className={s.hud}>
@@ -436,10 +459,21 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
         </div>
         <div ref={comboRef} className={`${s.combo} ${s.pix}`} />
         <div ref={msgRef} className={`${s.msg} ${s.pix}`} />
-        {paused && screen === "play" && <div className={`${s.msg} ${s.pix}`}>PAUSA<small>Toca em ▶ ou carrega em P</small></div>}
+        {paused && screen === "play" && (
+          <div className={s.screen}>
+            <div className={`${s.panel} ${s.pausePanel}`}>
+              <h2 className={s.pix}>PAUSA</h2>
+              <div className={s.row}>
+                <button type="button" className={`${s.btn} ${s.pri} ${s.big}`} onClick={resume}>▶ Continuar</button>
+                <button type="button" className={s.btn} onClick={goBack}>← Voltar à Arena</button>
+              </div>
+            </div>
+          </div>
+        )}
         {screen === "play" && (
           <div className={s.sys}>
             <button type="button" aria-label={paused ? "Continuar" : "Pausa"} onClick={() => { engineRef.current?.togglePause(); setPaused(!!engineRef.current?.paused); }}>{paused ? "▶" : "II"}</button>
+            <button type="button" aria-label="Voltar à Arena" title="Voltar à Arena" onClick={goBack}>⌂</button>
             <button type="button" aria-label={muted ? "Ligar o som" : "Desligar o som"} aria-pressed={!muted} onClick={toggleMute}>{muted ? "×♪" : "♪"}</button>
             <button type="button" aria-label={fs ? "Sair do ecrã inteiro" : "Ecrã inteiro"} onClick={() => toggleFsRef.current()}>{fs ? "><" : "[ ]"}</button>
           </div>
@@ -516,7 +550,7 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
                 <button type="button" className={`${s.btn} ${s.pri} ${s.big} ${s.pix}`} onClick={() => void begin(false)}>LUTAR</button>
                 <button type="button" className={s.btn} onClick={() => void begin(true)} aria-label="Lutar em ecrã inteiro" title="Lutar em ecrã inteiro">⛶</button>
                 <button type="button" className={s.btn} onClick={() => setShowHelp((v) => !v)} aria-expanded={showHelp} aria-label="Controlos">?</button>
-                <Link href={exitHref} className={s.btn}>Voltar</Link>
+                <button type="button" className={s.btn} onClick={goBack}>Voltar</button>
               </div>
               <p className={s.note}>{opponentNote}</p>
             </div>
@@ -541,7 +575,7 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
               <div className={s.row}>
                 <button type="button" className={`${s.btn} ${s.pri}`} onClick={() => void begin(false)}>Revanche</button>
                 {result.won && nextHref && <Link href={nextHref} className={s.btn}>{nextLabel ?? "Seguinte"}</Link>}
-                <Link href={exitHref} className={s.btn} onClick={() => void exitFs()}>Voltar à Arena</Link>
+                <button type="button" className={s.btn} onClick={goBack}>Voltar à Arena</button>
               </div>
             </div>
           </div>
@@ -568,6 +602,11 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
           <div className={`${s.tb} ${s.kick} ${s.tKF}`} {...btn("kickF")}><i>{moveset === "muaythai" ? "🦵" : moveset === "boxe" ? "👊" : "🤼"}</i>{ui.kickF}</div>
           <div className={`${s.tb} ${s.kick} ${s.tKR}`} {...btn("kickR")}><i>{moveset === "muaythai" ? "🦵" : moveset === "boxe" ? "👊" : "🤼"}</i>{ui.kickR}</div>
           <div className={`${s.tb} ${s.tSp}`} {...btn("special")}><i>⚡</i>{special.label.slice(0, 8)}</div>
+        </div>
+      )}
+      {leaving && (
+        <div className={s.leaving} role="status" aria-live="polite">
+          <div className={`${s.leavingBox} ${s.pix}`}><span className={s.spinner} aria-hidden="true" />A VOLTAR À ARENA…</div>
         </div>
       )}
     </div>

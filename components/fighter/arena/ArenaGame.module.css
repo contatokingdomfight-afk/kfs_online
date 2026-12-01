@@ -148,3 +148,11 @@
 
 /* Botão de queda (mão direita, por cima do especial) */
 .sweepBtn { right: calc(var(--r) + var(--u) * 56); bottom: calc(var(--u) * 42); width: calc(var(--u) * 21); height: calc(var(--u) * 19); border-radius: calc(var(--u) * 6); background: #7c3aedc4; }
+
+/* Pausa e «A voltar à Arena» */
+.pausePanel { width: min(46cqw, 100%); }
+.leaving { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: #05060ad9; }
+.leavingBox { display: flex; align-items: center; gap: 12px; padding: 16px 22px; border-radius: 12px; border: 2px solid #f97316; background: #141821; color: #fde047; font-size: 13px; }
+.spinner { width: 16px; height: 16px; border: 3px solid #f9731640; border-top-color: #f97316; border-radius: 50%; animation: arenaSpin .6s linear infinite; }
+@keyframes arenaSpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2s; } }

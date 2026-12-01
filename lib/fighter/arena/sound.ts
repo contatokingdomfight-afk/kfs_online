@@ -7,6 +7,17 @@ import type { SfxName } from "./engine";
 
 const NOTE = (n: number) => 440 * Math.pow(2, (n - 69) / 12); // número MIDI → Hz
 
+/** WAV vazio (0,05 s) em data URI, para destrancar o áudio no iPhone. */
+function silentWav(): string {
+  const n = 400, buf = new ArrayBuffer(44 + n), v = new DataView(buf);
+  const w = (o: number, t: string) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+  w(0, "RIFF"); v.setUint32(4, 36 + n, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+  w(36, "data"); v.setUint32(40, n, true); for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+  let bin = ""; new Uint8Array(buf).forEach((b) => { bin += String.fromCharCode(b); });
+  return "data:audio/wav;base64," + btoa(bin);
+}
+
 export class ArenaAudio {
   private ctx: AudioContext | null = null;
   private master!: GainNode;
@@ -17,9 +28,25 @@ export class ArenaAudio {
   private nextNoteTime = 0;
   private step = 0;
   muted = false;
+  private unlockEl: HTMLAudioElement | null = null;
 
   /** Cria o contexto (chamar dentro de um clique/toque). */
   start() {
+    // iPhone: sessão «playback» (como um vídeo) para tocar mesmo com o interruptor de silêncio ligado.
+    try {
+      const nav = navigator as unknown as { audioSession?: { type: string } };
+      if (nav.audioSession) nav.audioSession.type = "playback";
+    } catch { /* opcional */ }
+    // iPhones mais antigos: tocar um áudio vazio dentro do toque destranca o som.
+    if (!this.unlockEl) {
+      try {
+        const a = new Audio(silentWav());
+        a.setAttribute("playsinline", "");
+        a.volume = 0;
+        void a.play().catch(() => {});
+        this.unlockEl = a;
+      } catch { /* opcional */ }
+    }
     if (!this.ctx) {
       const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!Ctx) return;
@@ -35,6 +62,11 @@ export class ArenaAudio {
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     }
     void this.ctx.resume().catch(() => {});
+    // Safari: um som vazio tocado dentro do gesto acaba de ligar o contexto.
+    try {
+      const b = this.ctx.createBuffer(1, 1, this.ctx.sampleRate);
+      const src = this.ctx.createBufferSource(); src.buffer = b; src.connect(this.ctx.destination); src.start(0);
+    } catch { /* opcional */ }
   }
 
   setMuted(m: boolean) {
@@ -84,6 +116,7 @@ export class ArenaAudio {
       case "heavy": this.hiss(0.14, 0.8, "lowpass", 1200); this.tone(110, 0.22, "sine", 0.9, 0, 40); this.tone(70, 0.25, "triangle", 0.4, 0.02, 35); break;
       case "block": this.tone(1300, 0.05, "square", 0.15); this.hiss(0.05, 0.3, "highpass", 2500); break;
       case "bell": this.bell(); break;
+      case "smash": this.tone(150, 0.5, "sawtooth", 0.35, 0, 35); this.tone(55, 0.7, "sine", 1, 0.01, 30); this.hiss(0.5, 0.9, "lowpass", 900, 0, 120); break;
       case "crack": this.tone(2400, 0.03, "square", 0.3); this.hiss(0.05, 0.9, "highpass", 3000); this.tone(1800, 0.04, "square", 0.2, 0.05); this.tone(90, 0.3, "sine", 0.7, 0.02, 40); break;
       case "ko": this.tone(90, 0.5, "sine", 0.9, 0, 30); this.bell(0.15); this.bell(0.5); this.bell(0.85); break;
       case "win": {
