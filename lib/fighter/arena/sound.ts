@@ -84,6 +84,7 @@ export class ArenaAudio {
       case "heavy": this.hiss(0.14, 0.8, "lowpass", 1200); this.tone(110, 0.22, "sine", 0.9, 0, 40); this.tone(70, 0.25, "triangle", 0.4, 0.02, 35); break;
       case "block": this.tone(1300, 0.05, "square", 0.15); this.hiss(0.05, 0.3, "highpass", 2500); break;
       case "bell": this.bell(); break;
+      case "crack": this.tone(2400, 0.03, "square", 0.3); this.hiss(0.05, 0.9, "highpass", 3000); this.tone(1800, 0.04, "square", 0.2, 0.05); this.tone(90, 0.3, "sine", 0.7, 0.02, 40); break;
       case "ko": this.tone(90, 0.5, "sine", 0.9, 0, 30); this.bell(0.15); this.bell(0.5); this.bell(0.85); break;
       case "win": {
         this.stopMusic();

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type MouseEvent as RMouseEvent, type PointerEvent as RPointerEvent } from "react";
+import { createPortal } from "react-dom";
 import { Press_Start_2P } from "next/font/google";
 import {
   ArenaEngine,
@@ -95,6 +96,16 @@ function StageThumb({ id, name, schoolName, selected, onSelect }: { id: StageId;
   );
 }
 
+/**
+ * Pede ao sistema para rodar para a horizontal. Devolve true só se rodou mesmo:
+ * no iPhone/Safari não existe `orientation.lock` e aí o próprio jogo tem de rodar.
+ */
+async function lockLandscape(): Promise<boolean> {
+  const o = (window.screen as unknown as { orientation?: { lock?: (o: string) => Promise<void> } }).orientation;
+  if (!o || typeof o.lock !== "function") return false;
+  try { await o.lock("landscape"); return true; } catch { return false; }
+}
+
 function coachTip(st: ArenaResult["stats"]): string {
   const acc = st.thrown ? st.landed / st.thrown : 0;
   if (acc < 0.45) return "falhaste muitos golpes por estares longe. No treino, trabalha a <b>gestão de distância</b>: é o teu atributo <b>Tático</b>.";
@@ -161,6 +172,8 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
   // Quando o sistema aceita rodar para a horizontal (ecrã inteiro no Android, app instalada), o jogo
   // não roda por cima: as duas rotações juntas davam «giros» esquisitos.
   const [sysLandscape, setSysLandscape] = useState(false);
+  const [portalReady, setPortalReady] = useState(false);
+  useEffect(() => setPortalReady(true), []);
   const rotated = touch && portrait && !sysLandscape;
   // Ao sair da página, devolve a orientação ao sistema.
   useEffect(() => () => {
@@ -322,8 +335,9 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
       if (el?.requestFullscreen) await el.requestFullscreen({ navigationUI: "hide" });
       else if (el?.webkitRequestFullscreen) await el.webkitRequestFullscreen();
       // Desliga já a rotação do jogo (evita rodar duas vezes); se o sistema recusar, volta a ligá-la.
-      setSysLandscape(true);
-      try { await (window.screen as unknown as { orientation?: { lock?: (o: string) => Promise<void> } }).orientation?.lock?.("landscape"); } catch { setSysLandscape(false); }
+      const canLock = typeof (window.screen as unknown as { orientation?: { lock?: unknown } }).orientation?.lock === "function";
+      if (canLock) setSysLandscape(true); // evita rodar duas vezes enquanto o sistema roda
+      setSysLandscape(await lockLandscape());
     } catch { /* sem ecrã inteiro (ex. iPhone): o modo simulado chega */ }
     setFs(true);
   }
@@ -382,7 +396,7 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
     audioRef.current.start();
     if (full) await enterFs();
     // Android (app instalada ou ecrã inteiro): pede a horizontal ao sistema; se não der, o jogo roda sozinho.
-    if (!sysLandscape) { try { await (window.screen as unknown as { orientation?: { lock?: (o: string) => Promise<void> } }).orientation?.lock?.("landscape"); setSysLandscape(true); } catch { /* sem permissão: fica a rotação do jogo */ } }
+    if (!sysLandscape && (await lockLandscape())) setSysLandscape(true);
     setPaused(false); setResult(null); setSaved(null);
     if (specialChoices && specialChoices.length > 0) {
       setSpecial(specialPick === "random" ? specialChoices[Math.floor(Math.random() * specialChoices.length)] : specialChoices.find((x) => x.label === specialPick) ?? fighter.special);
@@ -394,7 +408,7 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
   const st = result?.stats;
   const acc = st && st.thrown ? Math.round((st.landed / st.thrown) * 100) : 0;
 
-  return (
+  const content = (
     <div ref={wrapRef} className={wrapCls}>
       <div className={s.stage}>
         <canvas ref={canvasRef} className={s.canvas} width={480} height={270} />
@@ -558,4 +572,6 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
       )}
     </div>
   );
+  // Em ecrãs de toque o jogo cobre o ecrã inteiro: no Safari, dentro da página, o menu da app ficava por cima.
+  return touch && portalReady ? createPortal(content, document.body) : content;
 }
