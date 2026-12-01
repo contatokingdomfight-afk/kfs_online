@@ -9,7 +9,15 @@ export type ArenaMoveName = "jab" | "cross" | "kickF" | "kickR" | "special" | "s
 
 /** Golpe especial do lutador (sai da técnica de assinatura marcada pelo coach). */
 /** Movimento do golpe especial (cada técnica tem a sua animação no motor). */
-export type SpecialPose = "teep" | "kickLow" | "kickMid" | "kickHigh" | "knee" | "elbow" | "jab" | "cross" | "hook" | "upper";
+export type SpecialPose = "teep" | "kickLow" | "kickMid" | "kickHigh" | "knee" | "elbow" | "jab" | "cross" | "hook" | "upper" | "submit";
+
+/** Modalidades da Arena: cada uma tem golpes, equipamento e escada de sparrings próprios. */
+export type ArenaModality = "muaythai" | "boxe" | "bjj";
+export const ARENA_MODALITIES: { id: ArenaModality; name: string; icon: string; desc: string }[] = [
+  { id: "muaythai", name: "Muay Thai", icon: "🥊", desc: "Socos, chutes, joelhadas, cotoveladas e quedas" },
+  { id: "boxe", name: "Boxe", icon: "🥊", desc: "Só socos: jab, direto, gancho e uppercut" },
+  { id: "bjj", name: "Jiu-Jitsu", icon: "🥋", desc: "Pegada, queda, raspagem e finalização" },
+];
 export type ArenaSpecial = { label: string; word: string; pose: SpecialPose };
 
 /** Comportamento da CPU: reação (frames), defesa (0–1), agressividade (0–1) e preferência socos/chutes. */
@@ -26,6 +34,8 @@ export type ArenaFighterSetup = {
   special: ArenaSpecial;
   /** Lenda da escola: atributos no máximo e bónus acima do limite normal (ver LEGEND_BONUS). */
   legend?: boolean;
+  /** Modalidade do combate (omissão: Muay Thai). */
+  moveset?: ArenaModality;
 };
 
 // ---------------------------------------------------------------- Lendas
@@ -48,6 +58,8 @@ export const LEGEND_AI: ArenaAiProfile = { react: 9, block: 0.68, aggr: 0.78, ki
 
 export type CpuTier = {
   tier: number;
+  /** Omissão: Muay Thai. */
+  modality?: ArenaModality;
   name: string;
   style: string;
   attrs: ArenaAttributes;
@@ -130,7 +142,100 @@ export const CPU_TIERS: CpuTier[] = [
     colors: { skin: "#c68a5c", hair: "#b91c1c", gloves: "#dc2626", shorts: "#facc15", trim: "#b91c1c" },
     morph: { legs: true, arms: false, shoulders: true, height: 1 },
   },
+  // ----- Boxe: só socos
+  {
+    tier: 11, modality: "boxe", name: "Saco", style: "Lento e previsível: ideal para afinar o jab.",
+    attrs: flat(3), ai: { react: 32, block: 0.15, aggr: 0.4, kickBias: 0.3, combo: 0.2, jump: 0 },
+    special: { label: "JAB DUPLO", word: "JAB!", pose: "jab" },
+    colors: { skin: "#a0663e", hair: "#1f1a17", gloves: "#b91c1c", shorts: "#1e3a8a", trim: "#f4f4f5" },
+    morph: { legs: false, arms: false, shoulders: false, height: 0 },
+  },
+  {
+    tier: 12, modality: "boxe", name: "Martelo", style: "Mão pesada: o direto dele dói.",
+    attrs: { tecnico: 5, tatico: 4, fisico: 7, mental: 5, teorico: 4 }, ai: { react: 22, block: 0.25, aggr: 0.65, kickBias: 0.2, combo: 0.35, jump: 0 },
+    special: { label: "DIRETO", word: "BAM!", pose: "cross" },
+    colors: { skin: "#7a4a2a", hair: "#0a0a0a", gloves: "#111827", shorts: "#7f1d1d", trim: "#fde047" },
+    morph: { legs: false, arms: true, shoulders: true, height: 0 },
+  },
+  {
+    tier: 13, modality: "boxe", name: "Esquivo", style: "Defende quase tudo e responde com ganchos.",
+    attrs: { tecnico: 7, tatico: 8, fisico: 6, mental: 6, teorico: 6 }, ai: { react: 14, block: 0.62, aggr: 0.5, kickBias: 0.5, combo: 0.5, jump: 0 },
+    special: { label: "GANCHO", word: "GANCHO!", pose: "hook" },
+    colors: { skin: "#e6b48f", hair: "#b4532a", gloves: "#2563eb", shorts: "#0f172a", trim: "#38bdf8" },
+    morph: { legs: false, arms: false, shoulders: false, height: -1 },
+  },
+  {
+    tier: 14, modality: "boxe", name: "Furacão", style: "Combos sem parar e o uppercut a fechar.",
+    attrs: { tecnico: 8, tatico: 7, fisico: 8, mental: 7, teorico: 7 }, ai: { react: 10, block: 0.55, aggr: 0.8, kickBias: 0.45, combo: 0.8, jump: 0 },
+    special: { label: "UPPERCUT", word: "UPPER!", pose: "upper" },
+    colors: { skin: "#4f2f1c", hair: "#0a0a0a", gloves: "#f97316", shorts: "#1f2937", trim: "#f97316" },
+    morph: { legs: false, arms: true, shoulders: false, height: 0 },
+  },
+  {
+    tier: 15, modality: "boxe", name: "Campeão", style: "O cinturão é dele: rápido, duro e inteligente.",
+    attrs: flat(9), ai: { react: 7, block: 0.7, aggr: 0.78, kickBias: 0.5, combo: 0.75, jump: 0 },
+    special: { label: "GANCHO DE CAMPEÃO", word: "CAMPEÃO!", pose: "hook" },
+    colors: { skin: "#c68a5c", hair: "#1f1a17", gloves: "#eab308", shorts: "#f4f4f5", trim: "#eab308" },
+    morph: { legs: false, arms: true, shoulders: true, height: 1 },
+  },
+  // ----- Jiu-Jitsu: derrubar e finalizar
+  {
+    tier: 16, modality: "bjj", name: "Faixa Branca", style: "Ainda a aprender: tenta quedas sem pressa.",
+    attrs: flat(3), ai: { react: 30, block: 0.15, aggr: 0.4, kickBias: 0.4, combo: 0.1, jump: 0 },
+    special: { label: "FINALIZAÇÃO", word: "FINALIZOU!", pose: "submit" },
+    colors: { skin: "#e6b48f", hair: "#5a3a22", gloves: "#e6b48f", shorts: "#f4f4f5", trim: "#f4f4f5" },
+    morph: { legs: false, arms: false, shoulders: false, height: 0 },
+  },
+  {
+    tier: 17, modality: "bjj", name: "Guardeiro", style: "Faixa azul: raspa quem se aproxima mal.",
+    attrs: { tecnico: 5, tatico: 6, fisico: 5, mental: 5, teorico: 6 }, ai: { react: 20, block: 0.35, aggr: 0.5, kickBias: 0.6, combo: 0.3, jump: 0 },
+    special: { label: "FINALIZAÇÃO", word: "FINALIZOU!", pose: "submit" },
+    colors: { skin: "#a0663e", hair: "#0a0a0a", gloves: "#a0663e", shorts: "#1d4ed8", trim: "#2563eb" },
+    morph: { legs: false, arms: false, shoulders: false, height: -1 },
+  },
+  {
+    tier: 18, modality: "bjj", name: "Passador", style: "Faixa roxa: pressão constante e quedas rápidas.",
+    attrs: { tecnico: 7, tatico: 7, fisico: 7, mental: 6, teorico: 7 }, ai: { react: 14, block: 0.45, aggr: 0.7, kickBias: 0.65, combo: 0.4, jump: 0 },
+    special: { label: "FINALIZAÇÃO", word: "FINALIZOU!", pose: "submit" },
+    colors: { skin: "#c68a5c", hair: "#1f1a17", gloves: "#c68a5c", shorts: "#f4f4f5", trim: "#7c3aed" },
+    morph: { legs: true, arms: false, shoulders: false, height: 0 },
+  },
+  {
+    tier: 19, modality: "bjj", name: "Pesado", style: "Faixa castanha: forte como um touro.",
+    attrs: { tecnico: 8, tatico: 7, fisico: 10, mental: 8, teorico: 7 }, ai: { react: 10, block: 0.55, aggr: 0.75, kickBias: 0.7, combo: 0.5, jump: 0 },
+    special: { label: "FINALIZAÇÃO", word: "FINALIZOU!", pose: "submit" },
+    colors: { skin: "#4f2f1c", hair: "#0a0a0a", gloves: "#4f2f1c", shorts: "#1e3a8a", trim: "#78350f" },
+    morph: { legs: true, arms: true, shoulders: true, height: 1 },
+  },
+  {
+    tier: 20, modality: "bjj", name: "Faixa Preta", style: "O professor: cada erro teu acaba no chão.",
+    attrs: flat(10), ai: { react: 6, block: 0.72, aggr: 0.78, kickBias: 0.7, combo: 0.6, jump: 0 },
+    special: { label: "FINALIZAÇÃO", word: "FINALIZOU!", pose: "submit" },
+    colors: { skin: "#e6b48f", hair: "#9ca3af", gloves: "#e6b48f", shorts: "#f4f4f5", trim: "#0a0a0a" },
+    morph: { legs: false, arms: false, shoulders: false, height: 0 },
+  },
 ];
+
+/** Sparrings de uma modalidade, pela ordem da escada. */
+export function tiersOf(modality: ArenaModality): CpuTier[] {
+  return CPU_TIERS.filter((t) => (t.modality ?? "muaythai") === modality);
+}
+
+/** Sparring anterior na mesma escada (null = é o primeiro). */
+export function previousTier(tier: number): number | null {
+  const t = getCpuTier(tier);
+  if (!t) return null;
+  const list = tiersOf(t.modality ?? "muaythai");
+  const i = list.findIndex((x) => x.tier === tier);
+  return i > 0 ? list[i - 1].tier : null;
+}
+
+/** Posição do sparring na sua escada (1 = primeiro). */
+export function tierRank(tier: number): number {
+  const t = getCpuTier(tier);
+  if (!t) return 1;
+  return tiersOf(t.modality ?? "muaythai").findIndex((x) => x.tier === tier) + 1;
+}
 
 export function getCpuTier(tier: number): CpuTier | undefined {
   return CPU_TIERS.find((t) => t.tier === tier);
@@ -145,6 +250,8 @@ export function getCpuTier(tier: number): CpuTier | undefined {
 export const CPU_UNLOCK: Record<number, { wins: number; level?: number }> = {
   2: { wins: 2 }, 3: { wins: 2 }, 4: { wins: 3 }, 5: { wins: 3, level: 5 },
   6: { wins: 3, level: 7 }, 7: { wins: 4, level: 9 }, 8: { wins: 4, level: 11 }, 9: { wins: 4, level: 13 }, 10: { wins: 5, level: 15 },
+  12: { wins: 2 }, 13: { wins: 2 }, 14: { wins: 3 }, 15: { wins: 3, level: 5 },
+  17: { wins: 2 }, 18: { wins: 2 }, 19: { wins: 3 }, 20: { wins: 3, level: 5 },
 };
 
 /** Vitórias do aluno contra cada sparring (nível → número de vitórias). */
@@ -153,10 +260,11 @@ export type CpuWins = Record<number, number>;
 export type CpuTierStatus = { open: boolean; winsHave: number; winsNeeded: number; levelNeeded: number | null; levelOk: boolean };
 
 export function cpuTierStatus(tier: number, wins: CpuWins, level: number, legend = false): CpuTierStatus {
-  if (tier <= 1) return { open: true, winsHave: 0, winsNeeded: 0, levelNeeded: null, levelOk: true };
+  const prev = previousTier(tier);
+  if (prev == null) return { open: !!getCpuTier(tier), winsHave: 0, winsNeeded: 0, levelNeeded: null, levelOk: true };
   const rule = CPU_UNLOCK[tier] ?? { wins: 3 };
-  const prevOpen = cpuTierStatus(tier - 1, wins, level, legend).open;
-  const winsHave = wins[tier - 1] ?? 0;
+  const prevOpen = cpuTierStatus(prev, wins, level, legend).open;
+  const winsHave = wins[prev] ?? 0;
   const levelOk = legend || !rule.level || level >= rule.level;
   return { open: prevOpen && winsHave >= rule.wins && levelOk, winsHave, winsNeeded: rule.wins, levelNeeded: rule.level ?? null, levelOk };
 }
@@ -175,7 +283,23 @@ export function cpuLook(t: CpuTier): FighterLook {
     bandColors: null,
     morph: t.morph,
     limbs: [],
+    ...(t.modality === "boxe" ? { outfit: "boxe" as const, outfitColor: t.colors.trim } : {}),
+    ...(t.modality === "bjj" ? { outfit: "gi" as const, outfitColor: t.colors.shorts, beltColor: t.colors.trim } : {}),
   };
+}
+
+/** O Fighter do aluno com o equipamento de outra modalidade (Boxe: camisola e luvas; Jiu-Jitsu: kimono). */
+export function modalityLook(look: FighterLook, modality: ArenaModality, legend = false): FighterLook {
+  if (modality === "boxe") return { ...look, outfit: "boxe", outfitColor: look.shortsTrim, headgear: null };
+  if (modality === "bjj") return { ...look, outfit: "gi", outfitColor: legend ? "#1e3a8a" : "#f4f4f5", beltColor: legend ? "#0a0a0a" : "#f4f4f5", gloves: look.skin, headgear: null };
+  return look;
+}
+
+/** Golpe especial do aluno numa modalidade: no Boxe só socos; no Jiu-Jitsu, a finalização. */
+export function modalitySpecial(special: ArenaSpecial, modality: ArenaModality): ArenaSpecial {
+  if (modality === "bjj") return { label: "FINALIZAÇÃO", word: "FINALIZOU!", pose: "submit" };
+  if (modality === "boxe") return ["jab", "cross", "hook", "upper"].includes(special.pose) ? special : { label: "GANCHO", word: "GANCHO!", pose: "hook" };
+  return special;
 }
 
 /** Golpe especial a partir das técnicas de assinatura (a primeira manda); sem técnica, o especial é o Teep. */
@@ -223,7 +347,7 @@ export const ARENA_DAILY_SCORED_MATCHES = 10;
 export const ARENA_MIN_DURATION_SEC = 12;
 
 export function arenaPoints(mode: "CPU" | "DESAFIO", won: boolean, cpuTier: number | null): number {
-  if (mode === "CPU") return won ? 5 + 5 * (cpuTier ?? 1) : 2;
+  if (mode === "CPU") return won ? 5 + 5 * (cpuTier ? tierRank(cpuTier) : 1) : 2;
   return won ? 20 : 5;
 }
 

@@ -5,7 +5,7 @@ import { requirePlan } from "@/lib/require-plan";
 import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { PixelFighter } from "@/components/fighter/PixelFighter";
 import { InlineInfoTip } from "@/components/ui/InlineInfoTip";
-import { CPU_TIERS, CPU_UNLOCK, cpuLook, ARENA_DAILY_SCORED_MATCHES, isLegend } from "@/lib/fighter/arena/config";
+import { ARENA_MODALITIES, CPU_UNLOCK, cpuLook, ARENA_DAILY_SCORED_MATCHES, getCpuTier, isLegend, previousTier, tiersOf, type ArenaModality } from "@/lib/fighter/arena/config";
 import { loadFighterAvatar, loadFighterGrade, loadFighterTraits } from "@/lib/fighter/fighter.server";
 import { buildFighterLook } from "@/lib/fighter/look";
 import { listChallengeOpponents, loadArenaSummary, loadCpuLadder } from "@/lib/fighter/arena/arena.server";
@@ -17,7 +17,12 @@ const card = "rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(-
 const h2 = "text-sm font-bold uppercase tracking-wider text-[var(--text-secondary)]";
 const stage = { background: "repeating-linear-gradient(0deg,#1a1f2b 0 6px,#171b26 6px 12px)" };
 
-export default async function ArenaPage() {
+type PageProps = { searchParams?: Promise<{ modalidade?: string }> };
+
+export default async function ArenaPage({ searchParams }: PageProps) {
+  const requested = (await searchParams)?.modalidade;
+  const modality: ArenaModality = ARENA_MODALITIES.some((m) => m.id === requested) ? (requested as ArenaModality) : "muaythai";
+  const ladderTiers = tiersOf(modality);
   await requirePlan();
   const studentId = await getCurrentStudentId();
   if (!studentId) redirect("/sign-in");
@@ -107,20 +112,35 @@ export default async function ArenaPage() {
       <section className="flex flex-col gap-3">
         <div className="flex items-center gap-2">
           <h2 className={h2}>Treino contra a CPU</h2>
-          <InlineInfoTip ariaLabel="Sobre o treino contra a CPU" detail={`${CPU_TIERS.length} sparrings, do mais fácil ao mais difícil: ${CPU_TIERS.map((t) => `${t.name} (${t.style.replace(/\.$/, "").toLowerCase()})`).join("; ")}. Para desbloquear o seguinte tens de vencer várias vezes o anterior; os mais difíceis pedem também o nível dos teus treinos (o Dragão pede o nível ${CPU_UNLOCK[10]?.level}).`} />
+          <InlineInfoTip ariaLabel="Sobre o treino contra a CPU" detail={`${ARENA_MODALITIES.find((m) => m.id === modality)?.desc}. ${ladderTiers.length} sparrings, do mais fácil ao mais difícil: ${ladderTiers.map((t) => `${t.name} (${t.style.replace(/\.$/, "").toLowerCase()})`).join("; ")}. Para desbloquear o seguinte tens de vencer várias vezes o anterior; os mais difíceis pedem também o nível dos teus treinos (no Muay Thai, o Dragão pede o nível ${CPU_UNLOCK[10]?.level}).`} />
+        </div>
+        <div className="flex gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="Modalidade">
+          {ARENA_MODALITIES.map((m) => (
+            <Link
+              key={m.id}
+              href={m.id === "muaythai" ? "/dashboard/fighter/arena" : `/dashboard/fighter/arena?modalidade=${m.id}`}
+              role="tab"
+              aria-selected={modality === m.id}
+              scroll={false}
+              className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold no-underline ${modality === m.id ? "border-[#f97316] bg-[var(--bg-secondary)] text-[var(--text-primary)]" : "border-[var(--border)] text-[var(--text-secondary)]"}`}
+            >
+              {m.icon} {m.name}
+            </Link>
+          ))}
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-          {CPU_TIERS.map((t) => {
+          {ladderTiers.map((t, idx) => {
             const st = ladder.status(t.tier);
             const myWins = ladder.wins[t.tier] ?? 0;
-            const prev = CPU_TIERS[t.tier - 2];
+            const prevId = previousTier(t.tier);
+            const prev = prevId ? getCpuTier(prevId) : undefined;
             const body = (
               <>
                 <div className="flex justify-center rounded-[var(--radius-md)] pt-1" style={stage}>
                   <PixelFighter look={cpuLook(t)} scale={3} title={t.name} className={st.open ? "" : "opacity-40 grayscale"} />
                 </div>
                 <div className="mt-2 flex items-center justify-between gap-2">
-                  <b className="text-sm text-[var(--text-primary)]">{t.tier}. {t.name}</b>
+                  <b className="text-sm text-[var(--text-primary)]">{idx + 1}. {t.name}</b>
                   <span className="text-xs text-[var(--text-secondary)] tabular-nums">{st.open ? (myWins > 0 ? `✅ ${myWins}` : "") : "🔒"}</span>
                 </div>
                 {st.open ? (

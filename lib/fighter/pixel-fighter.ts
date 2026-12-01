@@ -18,6 +18,12 @@ export type FighterLook = {
   morph: { legs: boolean; arms: boolean; shoulders: boolean; height: -1 | 0 | 1 };
   /** Técnicas de assinatura: marcas de movimento no membro respetivo. */
   limbs: SignatureLimb[];
+  /** Equipamento de outra modalidade (omissão = Muay Thai: tronco nu e calções). */
+  outfit?: "boxe" | "gi";
+  /** Cor da camisola de boxe ou do kimono. */
+  outfitColor?: string;
+  /** Faixa do kimono (Jiu-Jitsu). */
+  beltColor?: string;
 };
 
 export const FIGHTER_GRID_W = 24;
@@ -204,6 +210,37 @@ export function drawFighter(look: FighterLook): PixelRect[] {
   row(16, 18, tTop, gloveDark);
   put(6, tTop - 2, shade(look.gloves, 0.35));
   put(17, tTop - 2, shade(look.gloves, 0.35));
+
+  // Equipamento de outras modalidades (por cima do corpo, antes da aura)
+  if (look.outfit === "boxe") {
+    const top = look.outfitColor ?? "#dc2626";
+    const x0 = shoulders ? 7 : 8, x1 = shoulders ? 16 : 15;
+    for (let y = tTop; y < sTop; y++) row(x0, x1, y, top);
+    put(9, tTop, skin); put(14, tTop, skin); // alças
+    row(10, 13, tTop, shade(top, -0.2));
+    // Calções compridos até meio da coxa
+    const lL = legs ? [8, 10] : [9, 10], rL = legs ? [13, 15] : [13, 14];
+    for (let y = legTop; y < legTop + 2; y++) { row(lL[0], lL[1], y, look.shorts); row(rL[0], rL[1], y, look.shorts); }
+    // Luvas de boxe maiores
+    for (let y = tTop - 2; y <= tTop; y++) { put(4, y, look.gloves); put(19, y, look.gloves); }
+    put(4, tTop, shade(look.gloves, -0.3)); put(19, tTop, shade(look.gloves, -0.3));
+  } else if (look.outfit === "gi") {
+    const gi = look.outfitColor ?? "#f4f4f5";
+    const giDark = shade(gi, -0.18);
+    const x0 = shoulders ? 7 : 8, x1 = shoulders ? 16 : 15;
+    for (let y = tTop; y < sTop; y++) row(x0, x1, y, gi);
+    // Gola em V e lapelas
+    put(11, tTop, skin); put(12, tTop, skin); put(11, tTop + 1, skin); put(12, tTop + 1, skin);
+    put(10, tTop, giDark); put(13, tTop, giDark); put(10, tTop + 1, giDark); put(13, tTop + 1, giDark); put(11, tTop + 2, giDark); put(12, tTop + 2, giDark);
+    // Mangas nos antebraços
+    for (let y = tTop + 1; y <= tTop + 2; y++) { row(fore.l[0], fore.l[1], y, gi); row(fore.r[0], fore.r[1], y, gi); }
+    // Faixa e calças do kimono até ao tornozelo, pés descalços
+    row(8, 15, sTop, look.beltColor ?? "#f4f4f5");
+    row(8, 15, sTop + 1, gi); row(7, 10, sTop + 2, gi); row(13, 16, sTop + 2, gi);
+    const lL = legs ? [8, 10] : [9, 10], rL = legs ? [13, 15] : [13, 14];
+    for (let y = legTop; y < yF - 1; y++) { row(lL[0], lL[1], y, y % 3 === 0 ? giDark : gi); row(rL[0], rL[1], y, y % 3 === 0 ? giDark : gi); }
+    row(lL[0], lL[1], yF - 1, skin); row(rL[0], rL[1], yF - 1, skin);
+  }
 
   // Aura: só no contorno exterior (sem encher o espaço entre pernas e braços) + faúlhas por cima
   if (look.aura) {

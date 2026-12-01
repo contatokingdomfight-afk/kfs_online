@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type MouseEvent as RMouseEvent, type Point
 import { Press_Start_2P } from "next/font/google";
 import {
   ArenaEngine,
+  MOVESET_UI,
   ARENA_FLOOR,
   ARENA_W,
   POSE_H,
@@ -14,7 +15,7 @@ import {
   type Fighter,
   type PoseName,
 } from "@/lib/fighter/arena/engine";
-import type { ArenaAiProfile, ArenaFighterSetup, ArenaMoveName, ArenaSpecial } from "@/lib/fighter/arena/config";
+import { ARENA_MODALITIES, modalityLook, modalitySpecial, type ArenaAiProfile, type ArenaFighterSetup, type ArenaModality, type ArenaMoveName, type ArenaSpecial } from "@/lib/fighter/arena/config";
 import { STAGES, createStage, type StageId } from "@/lib/fighter/arena/stages";
 import { ArenaAudio } from "@/lib/fighter/arena/sound";
 import { BRAND_EMBLEM_HEADER } from "@/lib/brand";
@@ -41,6 +42,8 @@ type Props = {
   defaultStage?: StageId;
   /** Lendas: golpes especiais que podem escolher antes do combate (com a opção «Aleatório»). */
   specialChoices?: ArenaSpecial[];
+  /** Modalidade com que o aluno começa (pode trocar no ecrã antes da luta). O `player` vem com o visual e o especial de Muay Thai. */
+  defaultModality?: ArenaModality;
 };
 
 const S = 4; // pixels de jogo por pixel do sprite
@@ -100,10 +103,21 @@ function coachTip(st: ArenaResult["stats"]): string {
   return "boa gestão do combate! Usa mais o teu golpe especial para afastar o adversário quando ele pressiona.";
 }
 
-export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish, exitHref, nextHref, nextLabel, defaultStage = "kingdom", specialChoices }: Props) {
+export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish, exitHref, nextHref, nextLabel, defaultStage = "kingdom", specialChoices: allChoices, defaultModality = "muaythai" }: Props) {
+  // Cada lutador na sua modalidade: o aluno escolhe a dele, independente da do adversário.
+  const [playerMod, setPlayerMod] = useState<ArenaModality>(defaultModality);
+  const fighter: ArenaFighterSetup = {
+    ...player,
+    look: modalityLook(player.look, playerMod, !!player.legend),
+    special: modalitySpecial(player.special, playerMod),
+    moveset: playerMod,
+  };
+  // Lendas escolhem o especial: no Boxe só socos; no Jiu-Jitsu é sempre a finalização.
+  const specialChoices = !allChoices || playerMod === "bjj" ? undefined
+    : playerMod === "boxe" ? allChoices.filter((x) => ["jab", "cross", "hook", "upper"].includes(x.pose)) : allChoices;
   // Golpe especial deste combate: o do lutador, ou o escolhido pela Lenda («random» sorteia ao começar).
-  const [specialPick, setSpecialPick] = useState<string>(specialChoices ? "random" : player.special.label);
-  const [special, setSpecial] = useState<ArenaSpecial>(player.special);
+  const [specialPick, setSpecialPick] = useState<string>("random");
+  const [special, setSpecial] = useState<ArenaSpecial>(fighter.special);
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const hudRef = useRef<HTMLDivElement>(null);
@@ -133,6 +147,8 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
   };
   const [stageId, setStageId] = useState<StageId>(defaultStage);
   const [showHelp, setShowHelp] = useState(false);
+  const moveset = playerMod;
+  const ui = MOVESET_UI[moveset];
   // App instalada presa na vertical (manifest) ou iPhone: se o ecrã está na vertical, o próprio jogo roda 90°.
   const [portrait, setPortrait] = useState(false);
   useEffect(() => {
@@ -181,7 +197,7 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
   useEffect(() => {
     if (screen !== "play") return;
     const buzz = (ms: number) => { try { navigator.vibrate?.(ms); } catch { /* opcional */ } };
-    const engine = new ArenaEngine({ ...player, special }, opponent, {
+    const engine = new ArenaEngine({ ...fighter, special }, opponent, {
       message: (t, sub) => { if (msgRef.current) msgRef.current.innerHTML = t ? `${t}${sub ? `<small>${sub}</small>` : ""}` : ""; },
       buzz,
       sfx: (n) => audioRef.current?.sfx(n),
@@ -199,7 +215,7 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
       else if (engine.phase !== "victory" && engine.phase !== "end") audioRef.current?.startMusic();
     };
     document.addEventListener("visibilitychange", onVisibility);
-    const poses = { p: poseCanvases(player.look), c: poseCanvases(opponent.look) };
+    const poses = { p: poseCanvases(fighter.look), c: poseCanvases(opponent.look) };
     const stage = createStage(stageId, schoolName, getEmblem());
     const ctx = canvasRef.current!.getContext("2d")!;
     ctx.imageSmoothingEnabled = false;
@@ -369,8 +385,8 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
     if (!sysLandscape) { try { await (window.screen as unknown as { orientation?: { lock?: (o: string) => Promise<void> } }).orientation?.lock?.("landscape"); setSysLandscape(true); } catch { /* sem permissão: fica a rotação do jogo */ } }
     setPaused(false); setResult(null); setSaved(null);
     if (specialChoices && specialChoices.length > 0) {
-      setSpecial(specialPick === "random" ? specialChoices[Math.floor(Math.random() * specialChoices.length)] : specialChoices.find((x) => x.label === specialPick) ?? player.special);
-    }
+      setSpecial(specialPick === "random" ? specialChoices[Math.floor(Math.random() * specialChoices.length)] : specialChoices.find((x) => x.label === specialPick) ?? fighter.special);
+    } else setSpecial(fighter.special);
     setScreen("play"); setRunId((n) => n + 1);
   };
 
@@ -420,9 +436,9 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
             <div className={`${s.panel} ${s.prefight}`}>
               <div className={s.vs}>
                 <div className={s.vsSide}>
-                  <PixelFighter look={player.look} scale={4} title={player.name} />
+                  <PixelFighter look={fighter.look} scale={4} title={player.name} />
                   <b className={s.pix}>{player.name.toUpperCase()}</b>
-                  <span>NV {player.level ?? 1} · ⚡ {specialChoices ? (specialPick === "random" ? "🎲" : specialPick) : player.special.label}</span>
+                  <span>NV {player.level ?? 1} · ⚡ {specialChoices ? (specialPick === "random" ? "🎲" : specialPick) : fighter.special.label}</span>
                 </div>
                 <div className={`${s.vsMid} ${s.pix}`}>VS</div>
                 <div className={s.vsSide}>
@@ -448,6 +464,14 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
                 })}
               </div>
 
+              <div className={s.stages} role="radiogroup" aria-label="A tua modalidade">
+                {ARENA_MODALITIES.map((m) => (
+                  <button key={m.id} type="button" role="radio" aria-checked={playerMod === m.id} title={m.desc}
+                    className={`${s.stageBtn} ${playerMod === m.id ? s.stageOn : ""}`} onClick={() => { setPlayerMod(m.id); setSpecialPick("random"); }}>
+                    {m.id === "bjj" ? "🥋" : "🥊"} {m.name}
+                  </button>
+                ))}
+              </div>
               {specialChoices && specialChoices.length > 0 && (
                 <div className={s.stages} role="radiogroup" aria-label="Golpe especial">
                   {[{ label: "random", name: "🎲 Aleatório" }, ...specialChoices.map((x) => ({ label: x.label, name: `⚡ ${x.label.charAt(0)}${x.label.slice(1).toLowerCase()}` }))].map((o) => (
@@ -467,9 +491,10 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
 
               {showHelp && (
                 <div className={s.keys}>
-                  <span><kbd>←</kbd><kbd>→</kbd>mover</span><span><kbd>↑</kbd>saltar</span><span><kbd>U</kbd>jab</span><span><kbd>I</kbd>direto</span>
-                  <span><kbd>J</kbd>chute frente</span><span><kbd>K</kbd>chute trás</span><span><kbd>L</kbd>especial ⚡</span><span><kbd>S</kbd>defender</span><span><kbd>O</kbd>queda (de perto)</span>
-                  <span>No ar: soco = cotovelada, chute de frente = joelhada, chute de trás = chute voador.</span>
+                  <span><kbd>←</kbd><kbd>→</kbd>mover</span>{ui.jump && <span><kbd>↑</kbd>saltar</span>}<span><kbd>U</kbd>{ui.jab.toLowerCase()}</span><span><kbd>I</kbd>{ui.cross.toLowerCase()}</span>
+                  <span><kbd>J</kbd>{ui.kickF.toLowerCase()}</span><span><kbd>K</kbd>{ui.kickR.toLowerCase()}</span><span><kbd>L</kbd>especial ⚡</span><span><kbd>S</kbd>defender</span>{ui.sweep && <span><kbd>O</kbd>queda (de perto)</span>}
+                  {moveset === "muaythai" && <span>No ar: soco = cotovelada, chute de frente = joelhada, chute de trás = chute voador.</span>}
+                  {moveset === "bjj" && <span>Derruba com a queda ou a raspagem e finaliza no chão (⚡ cheio). A pegada enche o ⚡ depressa.</span>}
                 </div>
               )}
 
@@ -522,12 +547,12 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
             <span>◀</span><span>▶</span>
           </div>
           <div className={`${s.tb} ${s.def}`} {...btn("block")}><i>🛡</i>DEF</div>
-          <div className={`${s.tb} ${s.jumpBtn}`} {...btn("jump")}><i>▲</i>SALTO</div>
-          <div className={`${s.tb} ${s.sweepBtn}`} {...btn("sweep")}><i>🤼</i>QUEDA</div>
-          <div className={`${s.tb} ${s.punch} ${s.tJab}`} {...btn("jab")}><i>👊</i>JAB</div>
-          <div className={`${s.tb} ${s.punch} ${s.tCross}`} {...btn("cross")}><i>👊</i>DIRETO</div>
-          <div className={`${s.tb} ${s.kick} ${s.tKF}`} {...btn("kickF")}><i>🦵</i>FRENTE</div>
-          <div className={`${s.tb} ${s.kick} ${s.tKR}`} {...btn("kickR")}><i>🦵</i>TRÁS</div>
+          {ui.jump && <div className={`${s.tb} ${s.jumpBtn}`} {...btn("jump")}><i>▲</i>SALTO</div>}
+          {ui.sweep && <div className={`${s.tb} ${s.sweepBtn}`} {...btn("sweep")}><i>🤼</i>{ui.sweep}</div>}
+          <div className={`${s.tb} ${s.punch} ${s.tJab}`} {...btn("jab")}><i>{moveset === "bjj" ? "✋" : "👊"}</i>{ui.jab}</div>
+          <div className={`${s.tb} ${s.punch} ${s.tCross}`} {...btn("cross")}><i>{moveset === "bjj" ? "✋" : "👊"}</i>{ui.cross}</div>
+          <div className={`${s.tb} ${s.kick} ${s.tKF}`} {...btn("kickF")}><i>{moveset === "muaythai" ? "🦵" : moveset === "boxe" ? "👊" : "🤼"}</i>{ui.kickF}</div>
+          <div className={`${s.tb} ${s.kick} ${s.tKR}`} {...btn("kickR")}><i>{moveset === "muaythai" ? "🦵" : moveset === "boxe" ? "👊" : "🤼"}</i>{ui.kickR}</div>
           <div className={`${s.tb} ${s.tSp}`} {...btn("special")}><i>⚡</i>{special.label.slice(0, 8)}</div>
         </div>
       )}

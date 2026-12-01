@@ -32,7 +32,7 @@ async function renderCard(studentId: string) {
     const since = new Date(Date.now() - CHALLENGE_DAYS * 86400000).toISOString();
     const [rec, prog] = await Promise.all([
       db.from("ArenaMatch").select("studentId, won").eq("opponentStudentId", studentId).eq("mode", "DESAFIO").gte("createdAt", since).order("createdAt", { ascending: false }).limit(20),
-      db.from("ArenaMatch").select("cpuTier").eq("studentId", studentId).eq("mode", "CPU").eq("won", true).order("cpuTier", { ascending: false }).limit(1),
+      db.from("ArenaMatch").select("cpuTier").eq("studentId", studentId).eq("mode", "CPU").eq("won", true).lte("cpuTier", 10).order("cpuTier", { ascending: false }).limit(1),
     ]);
     best = Number((prog.data?.[0] as { cpuTier?: number } | undefined)?.cpuTier ?? 0);
     const rows = (rec.data ?? []) as { studentId: string; won: boolean }[];
