@@ -8,6 +8,7 @@ import { requireGraduationExamPage } from "@/lib/graduation/exam-auth";
 import { ExamStatusChip, formatExamDate } from "@/components/graduation/ExamStatusChip";
 import { AptosTab } from "./AptosTab";
 import { CertificadosTab } from "./CertificadosTab";
+import { PorRevelarTab } from "./PorRevelarTab";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Exames de graduação | Coach" };
@@ -15,7 +16,7 @@ export const metadata = { title: "Exames de graduação | Coach" };
 export default async function CoachGraduacaoPage({ searchParams }: { searchParams: Promise<{ tab?: string; m?: string; f?: string; q?: string }> }) {
   await requireGraduationExamPage();
   const { tab: tabParam, m: modalityParam, f: filterParam, q: queryParam } = await searchParams;
-  const tab = tabParam === "aptos" || tabParam === "certificados" ? tabParam : "exames";
+  const tab = tabParam === "aptos" || tabParam === "aprovados" || tabParam === "certificados" ? tabParam : "exames";
   const result = getAdminClientOrNull();
   if (!result.client) return <AdminConfigMissing errorType={result.error} />;
   const supabase = result.client;
@@ -28,7 +29,7 @@ export default async function CoachGraduacaoPage({ searchParams }: { searchParam
       .order("scheduledAt", { ascending: false })
       .limit(100),
     supabase.from("ModalityRef").select("code, name"),
-    supabase.from("GraduationExamCandidate").select("eventId, status"),
+    supabase.from("GraduationExamCandidate").select("eventId, status, revealedAt"),
   ]);
   const modalityName = new Map((modalities ?? []).map((m) => [m.code, m.name]));
   const counts = new Map<string, { total: number; passed: number; pending: number }>();
@@ -39,6 +40,9 @@ export default async function CoachGraduacaoPage({ searchParams }: { searchParam
     if (c.status === "CONVOKED") k.pending++;
     counts.set(c.eventId, k);
   }
+
+  const scopedEventIds = new Set((events ?? []).map((e) => e.id as string));
+  const unrevealedPassed = (candidates ?? []).filter((c) => c.status === "PASSED" && !c.revealedAt && scopedEventIds.has(c.eventId)).length;
 
   const upcoming = (events ?? []).filter((e) => e.status === "SCHEDULED").reverse();
   const past = (events ?? []).filter((e) => e.status !== "SCHEDULED");
@@ -101,10 +105,11 @@ export default async function CoachGraduacaoPage({ searchParams }: { searchParam
         Cria um exame, convoca os alunos aptos e avalia-os no telemóvel. O grau só é atribuído quando confirmas a aprovação.
       </p>
 
-      <nav aria-label="Secções" style={{ display: "flex", gap: 4, margin: "var(--space-4) 0 var(--space-3)", borderBottom: "1px solid var(--border)" }}>
+      <nav aria-label="Secções" style={{ display: "flex", gap: 4, overflowX: "auto", whiteSpace: "nowrap", margin: "var(--space-4) 0 var(--space-3)", borderBottom: "1px solid var(--border)" }}>
         {[
           { key: "exames", label: "Exames", href: "/coach/graduacao" },
           { key: "aptos", label: "Alunos aptos", href: "/coach/graduacao?tab=aptos" },
+          { key: "aprovados", label: unrevealedPassed ? `Aprovados (${unrevealedPassed})` : "Aprovados", href: "/coach/graduacao?tab=aprovados" },
           { key: "certificados", label: "Certificados", href: "/coach/graduacao?tab=certificados" },
         ].map((t) => (
           <Link
@@ -133,6 +138,8 @@ export default async function CoachGraduacaoPage({ searchParams }: { searchParam
           modalityParam={modalityParam}
           filterParam={filterParam}
         />
+      ) : tab === "aprovados" ? (
+        <PorRevelarTab supabase={supabase} modalities={(modalities ?? []).map((m) => ({ code: m.code as string, name: m.name as string }))} />
       ) : tab === "certificados" ? (
         <CertificadosTab
           supabase={supabase}
