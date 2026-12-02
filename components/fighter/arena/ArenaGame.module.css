@@ -94,6 +94,12 @@
 /* Controlos de toque */
 .touch { position: absolute; inset: 0; z-index: 2; pointer-events: none; --u: min(1cqmin, 2.6px); --l: max(3cqmin, env(safe-area-inset-left, 0px)); --r: max(3cqmin, env(safe-area-inset-right, 0px)); }
 .touch > * { pointer-events: auto; }
+/* Jogo rodado no iPhone: a esquerda do jogo é o topo do telemóvel (barra de estado / Dynamic Island,
+   onde o iOS «come» os toques) e a direita é o fundo (barra de início). Afasta os controlos dessas zonas. */
+.rotated .touch {
+  --l: max(3cqmin, calc(env(safe-area-inset-top, 0px) + 20px));
+  --r: max(3cqmin, calc(env(safe-area-inset-bottom, 0px) + 6px));
+}
 .tb { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--u); border-radius: 50%; color: #fff; font: calc(var(--u) * 3.2) var(--font-pixel), ui-monospace, monospace; text-shadow: 1px 1px 0 #000; border: 2px solid #ffffff59; touch-action: none; transition: transform .05s; width: calc(var(--u) * 25); height: calc(var(--u) * 25); }
 .tb i { font-style: normal; font-size: calc(var(--u) * 6); line-height: 1; }
 .down { transform: scale(.9); filter: brightness(1.45); }
