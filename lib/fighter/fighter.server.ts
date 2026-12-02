@@ -124,3 +124,33 @@ export async function loadUnlockContext(fallback: SupabaseClient, studentId: str
     everything: isLegend(studentId),
   };
 }
+
+/** Graduação recente (até 21 dias) para a cerimónia no Fighter: o último grau atribuído (exame, nivelamento ou manual). */
+export type RecentGraduation = { id: string; gradeName: string; colors: string[]; modalityName: string; awardedAt: string };
+export async function loadRecentGraduation(studentId: string): Promise<RecentGraduation | null> {
+  const db = admin();
+  if (!db) return null;
+  const since = new Date(Date.now() - 21 * 86_400_000).toISOString();
+  const { data: row } = await db
+    .from("StudentGrade")
+    .select("id, gradeId, modalityCode, awardedAt, source")
+    .eq("studentId", studentId)
+    .neq("source", "MIGRATION")
+    .gte("awardedAt", since)
+    .order("awardedAt", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!row) return null;
+  const [{ data: grade }, { data: modality }] = await Promise.all([
+    db.from("GraduationGrade").select("name, colors").eq("id", row.gradeId as string).maybeSingle(),
+    db.from("ModalityRef").select("name").eq("code", row.modalityCode as string).maybeSingle(),
+  ]);
+  if (!grade?.name) return null;
+  return {
+    id: row.id as string,
+    gradeName: grade.name as string,
+    colors: (grade.colors as string[] | null) ?? [],
+    modalityName: (modality?.name as string | undefined) ?? (row.modalityCode as string),
+    awardedAt: row.awardedAt as string,
+  };
+}

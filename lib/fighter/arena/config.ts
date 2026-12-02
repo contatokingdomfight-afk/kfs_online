@@ -36,6 +36,8 @@ export type ArenaFighterSetup = {
   legend?: boolean;
   /** Modalidade do combate (omissão: Muay Thai). */
   moveset?: ArenaModality;
+  /** Livro de técnicas (aulas → desbloqueios e níveis). Sem livro (CPU): tudo em bronze. */
+  techniques?: import("./techniques").TechLevels;
 };
 
 // ---------------------------------------------------------------- Lendas

@@ -13,6 +13,8 @@ import { buildFighterLook } from "../look";
 import { defaultLookFor, resolveEquipped } from "../catalog";
 import { ARENA_DAILY_SCORED_MATCHES, LEGEND_AI, cpuTierStatus, type CpuWins, LEGEND_ATTRS, aiFromColleague, arenaAgeGroup, isLegend, specialFromTraits, type ArenaAiProfile, type ArenaAttributes, type ArenaFighterSetup } from "./config";
 import type { FighterLook } from "../pixel-fighter";
+import { computeBadgeStats } from "@/lib/gamification";
+import { techLevelsFromClasses } from "./techniques";
 
 const NEUTRAL: ArenaAttributes = { tecnico: 5, tatico: 5, fisico: 5, mental: 5, teorico: 5 };
 
@@ -53,16 +55,17 @@ async function loadStudentsCore(ids: string[]): Promise<Map<string, StudentCore>
 }
 
 /** Lutador completo de um aluno (o próprio ou um colega no Desafio). */
-export async function loadArenaFighter(studentId: string): Promise<(ArenaFighterSetup & { traits: string[]; schoolId: string | null; schoolName: string; ageGroup: "kids" | "geral" }) | null> {
+export async function loadArenaFighter(studentId: string): Promise<(ArenaFighterSetup & { classes: number; traits: string[]; schoolId: string | null; schoolName: string; ageGroup: "kids" | "geral" }) | null> {
   const core = (await loadStudentsCore([studentId])).get(studentId);
   if (!core) return null;
   const c = db();
-  const [avatar, traits, grades, attrs, level] = await Promise.all([
+  const [avatar, traits, grades, attrs, level, stats] = await Promise.all([
     loadFighterAvatar(studentId),
     loadFighterTraits(studentId),
     loadDisplayGrades([studentId]),
     loadFighterAttributes(c, studentId),
     loadStudentLevel(c, studentId),
+    computeBadgeStats(c, studentId),
   ]);
   const codes = traits.map((t) => t.code);
   const grade = grades.get(studentId);
@@ -77,6 +80,8 @@ export async function loadArenaFighter(studentId: string): Promise<(ArenaFighter
     attrs: legend ? LEGEND_ATTRS : { ...NEUTRAL, ...attributes },
     legend,
     special: specialFromTraits(codes),
+    techniques: techLevelsFromClasses(stats.totalClasses, { legend }),
+    classes: stats.totalClasses,
     traits: codes,
     schoolId: core.schoolId,
     schoolName: core.schoolName ?? "PM Team",

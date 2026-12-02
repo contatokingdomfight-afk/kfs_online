@@ -162,3 +162,6 @@
 .spinner { width: 16px; height: 16px; border: 3px solid #f9731640; border-top-color: #f97316; border-radius: 50%; animation: arenaSpin .6s linear infinite; }
 @keyframes arenaSpin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2s; } }
+
+/* Treino no saco: o saco não tem energia, especial nem rounds. */
+.training .right .st, .training .right .sp, .training .rd, .training .dots { visibility: hidden; }

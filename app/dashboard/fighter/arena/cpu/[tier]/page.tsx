@@ -36,7 +36,7 @@ export default async function ArenaCpuPage({ params }: Props) {
   return (
     <div className="max-w-[min(1040px,100%)] mx-auto pb-6">
       <ArenaGame
-        player={{ name: me.name, level: me.level, look: me.look, attrs: me.attrs, special: me.special, legend: me.legend }}
+        player={{ name: me.name, level: me.level, look: me.look, attrs: me.attrs, special: me.special, legend: me.legend, techniques: me.techniques }}
         defaultModality={modality}
         opponent={{ name: tier.name, level: null, look: cpuLook(tier), attrs: tier.attrs, special: tier.special, ai: tier.ai, moveset: modality }}
         opponentNote={`${modalityName} · sparring ${rank} de ${ladder.length} · ${tier.style}`}

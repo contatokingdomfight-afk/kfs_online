@@ -4,6 +4,7 @@
  */
 import { drawFighter, FIGHTER_VIEW_H, FIGHTER_VIEW_Y, type FighterLook } from "../pixel-fighter";
 import { LEGEND_BONUS, type ArenaAiProfile, type ArenaAttributes, type ArenaFighterSetup, type ArenaModality, type ArenaMoveName, type ArenaSpecial, type SpecialPose } from "./config";
+import { engineTechLevels, type EngineTechKey, type TechLevel } from "./techniques";
 
 // ---------------------------------------------------------------- Poses (grelhas de cor)
 
@@ -246,7 +247,7 @@ const MOVESETS: Record<ArenaModality, MoveSet> = { muaythai: BASE_MOVES, boxe: B
 
 /** Nomes dos botões por modalidade (null = o botão não existe nessa modalidade). */
 export const MOVESET_UI: Record<ArenaModality, { jab: string; cross: string; kickF: string; kickR: string; sweep: string | null; jump: boolean }> = {
-  muaythai: { jab: "JAB", cross: "DIRETO", kickF: "FRENTE", kickR: "TRÁS", sweep: "QUEDA", jump: true },
+  muaythai: { jab: "JAB", cross: "DIRETO", kickF: "FRENTE", kickR: "TRÁS", sweep: "CLINCH", jump: true },
   boxe: { jab: "JAB", cross: "DIRETO", kickF: "GANCHO", kickR: "UPPER", sweep: null, jump: false },
   bjj: { jab: "PEGADA", cross: "EMPURRA", kickF: "QUEDA", kickR: "RASPA", sweep: "PROJETA", jump: false },
 };
@@ -263,7 +264,14 @@ type Mods = Record<keyof ArenaAttributes, number>;
 const toMods = (a: ArenaAttributes): Mods => ({ tecnico: mod(a.tecnico), tatico: mod(a.tatico), fisico: mod(a.fisico), mental: mod(a.mental), teorico: mod(a.teorico) });
 
 export type FighterStats = { thrown: number; landed: number; blocked: number; specials: number; dmg: number; bestCombo: number };
-type FState = "idle" | "walk" | "attack" | "block" | "hit" | "ko" | "win" | "air" | "down";
+type FState = "idle" | "walk" | "attack" | "block" | "hit" | "ko" | "win" | "air" | "down" | "clinch";
+
+/** Clinch (Muay Thai): agarrados, cada toque é uma joelhada; quem der mais joelhadas atira o outro ao chão. */
+const CLINCH_FRAMES = 150;
+const CLINCH_RANGE = 60;
+const CLINCH_KNEE_DMG = 2.4;
+/** Modo treino: o saco fica sempre neste sítio. */
+const BAG_X = 330;
 
 export type Fighter = {
   side: "p" | "c"; x: number; vx: number; face: 1 | -1; hp: number; hpLag: number; st: number; sp: number;
@@ -271,7 +279,9 @@ export type Fighter = {
   /** Lenda da escola: quase imbatível (ver LEGEND_*). */ legend: boolean;
   /** Boxe e Jiu-Jitsu não têm salto. */ noJump: boolean;
   /** Altura do salto (px) e velocidade vertical. */ h: number; vh: number; airUsed: boolean;
-  flash: number; walkT: number; exhausted: boolean; combo: number; comboT: number; mods: Mods; moves: Record<ArenaMoveName, MoveDef>; stats: FighterStats;
+  flash: number; walkT: number; exhausted: boolean;
+  /** Nível de cada golpe (0 = trancado; ver techniques.ts). */ tech: Partial<Record<EngineTechKey, TechLevel>>; air: Record<AirMove, MoveDef>;
+  /** Frames que faltam da joelhada no clinch (para a pose). */ kneeT: number; combo: number; comboT: number; mods: Mods; moves: Record<ArenaMoveName, MoveDef>; stats: FighterStats;
 };
 
 export type Fx =
@@ -296,7 +306,7 @@ const SUBMISSIONS: { word: string; pose: PoseName }[] = [
 export type ArenaResult = { won: boolean; roundsWon: number; roundsLost: number; durationSec: number; stats: FighterStats };
 export type ArenaHooks = {
   message?: (title: string, sub: string) => void;
-  buzz?: (ms: number) => void;
+  buzz?: (pattern: number | number[]) => void;
   sfx?: (name: SfxName) => void;
   /** Fim da celebração: o combate acabou mesmo. */
   end?: (r: ArenaResult) => void;
@@ -329,22 +339,41 @@ export class ArenaEngine {
   private koType = "KO!";
   private fightFrames = 0;
   private lastMsg = "";
+  /** Clinch em curso (os dois lutadores agarrados). */
+  clinch: { t: number; taps: { p: number; c: number } } | null = null;
+  /** Modo treino: o adversário é um saco (não ataca, não cai, recupera; sem tempo nem resultado). */
+  readonly training: boolean;
+  /** Balanço do saco (ângulo e velocidade). */
+  bag = { a: 0, v: 0, hits: 0, best: 0 };
 
   constructor(
     private player: ArenaFighterSetup,
     private opponent: ArenaFighterSetup & { ai: ArenaAiProfile },
-    private hooks: ArenaHooks = {}
+    private hooks: ArenaHooks = {},
+    opts: { training?: boolean } = {}
   ) {
+    this.training = !!opts.training;
     this.resetRound(true);
   }
 
   private makeFighter(side: "p" | "c", setup: ArenaFighterSetup, stats?: FighterStats): Fighter {
+    const modality = setup.moveset ?? "muaythai";
+    const tech = engineTechLevels(setup.techniques, modality);
+    // Prata: +8% de dano; ouro: +15% e um frame mais rápido a sair.
+    const tune = (m: MoveDef, key: EngineTechKey): MoveDef => {
+      const lv = tech[key] ?? 1;
+      return lv < 2 ? m : { ...m, dmg: m.dmg * (lv === 3 ? 1.15 : 1.08), s: lv === 3 ? Math.max(2, m.s - 1) : m.s };
+    };
+    const base = MOVESETS[modality];
+    const moves = { jab: tune(base.jab, "jab"), cross: tune(base.cross, "cross"), kickF: tune(base.kickF, "kickF"), kickR: tune(base.kickR, "kickR"), sweep: tune(base.sweep, "sweep") };
+    const air = { jumpElbow: tune(AIR_MOVES.jumpElbow, "jumpElbow"), jumpKnee: tune(AIR_MOVES.jumpKnee, "jumpKnee"), jumpKick: tune(AIR_MOVES.jumpKick, "jumpKick") };
     return {
+      tech, air,
       legend: !!setup.legend,
       noJump: (setup.moveset ?? "muaythai") !== "muaythai",
       side, x: side === "p" ? 170 : 310, vx: 0, face: side === "p" ? 1 : -1, hp: 100, hpLag: 100, st: 100, sp: 0,
-      state: "idle", t: 0, move: null, moveName: null, hitDone: false, stunFor: 0, h: 0, vh: 0, airUsed: false, flash: 0, walkT: 0, exhausted: false, combo: 0, comboT: 0,
-      mods: setup.legend ? { tecnico: LEGEND_BONUS, tatico: LEGEND_BONUS, fisico: LEGEND_BONUS, mental: LEGEND_BONUS, teorico: LEGEND_BONUS } : toMods(setup.attrs), moves: { ...MOVESETS[setup.moveset ?? "muaythai"], special: specialMove(setup.special) },
+      state: "idle", t: 0, move: null, moveName: null, hitDone: false, stunFor: 0, h: 0, vh: 0, airUsed: false, flash: 0, walkT: 0, exhausted: false, combo: 0, comboT: 0, kneeT: 0,
+      mods: setup.legend ? { tecnico: LEGEND_BONUS, tatico: LEGEND_BONUS, fisico: LEGEND_BONUS, mental: LEGEND_BONUS, teorico: LEGEND_BONUS } : toMods(setup.attrs), moves: { ...moves, special: specialMove(setup.special) },
       stats: stats ?? { thrown: 0, landed: 0, blocked: 0, specials: 0, dmg: 0, bestCombo: 0 },
     };
   }
@@ -352,7 +381,8 @@ export class ArenaEngine {
   private resetRound(first = false) {
     this.p = this.makeFighter("p", this.player, first ? undefined : this.p.stats);
     this.c = this.makeFighter("c", this.opponent, first ? undefined : this.c.stats);
-    this.phase = "intro"; this.t = 0; this.timer = 45 * 60; this.fx = []; this.buf = null;
+    this.phase = "intro"; this.t = 0; this.timer = 45 * 60; this.fx = []; this.buf = null; this.clinch = null;
+    if (this.training) this.c.x = BAG_X;
   }
 
   // ---------- entrada
@@ -382,15 +412,90 @@ export class ArenaEngine {
   private canAct(f: Fighter) { return f.state === "idle" || f.state === "walk" || f.state === "block"; }
   private canChain(f: Fighter, name: ArenaMoveName) { return f.state === "attack" && !!f.move && f.t > f.move.s + f.move.a && f.move.chain.includes(name); }
 
+  /** Golpe trancado no livro de técnicas: avisa o jogador. */
+  private locked(f: Fighter, key: EngineTechKey): boolean {
+    if ((f.tech[key] ?? 1) > 0) return false;
+    if (f.side === "p") this.float(f.x, 120, "🔒 treina para desbloquear", "#94a3b8", 8);
+    return true;
+  }
+
   private startAir(f: Fighter, name: AirMove) {
-    const m = AIR_MOVES[name];
+    if (this.locked(f, name)) { f.airUsed = true; return; }
+    const m = f.air[name];
     if (f.exhausted || f.st < m.st * 0.5) return;
     f.st = Math.max(0, f.st - m.st * (f.legend ? LEGEND_STAMINA_COST : 1)); if (f.st <= 0) f.exhausted = true;
     f.state = "attack"; f.move = m; f.moveName = null; f.t = 0; f.hitDone = false; f.airUsed = true; f.stats.thrown++;
     this.hooks.sfx?.("whoosh");
   }
 
+  /** Muay Thai: o botão de queda agarra para o clinch (só de perto e com o adversário de pé). */
+  private tryClinch(f: Fighter): boolean {
+    const o = f === this.p ? this.c : this.p;
+    const standing = o.state === "idle" || o.state === "walk" || o.state === "block" || o.state === "hit" || (o.state === "attack" && !o.move?.air);
+    if (this.training || Math.abs(o.x - f.x) > CLINCH_RANGE || !standing || o.h > 0 || f.exhausted || f.st < 10) {
+      if (f.side === "p") this.float(f.x, 120, this.training ? "só em combate" : "chega-te mais!", "#94a3b8", 8);
+      return false;
+    }
+    f.st -= 6;
+    for (const x of [this.p, this.c]) { x.state = "clinch"; x.t = 0; x.move = null; x.moveName = null; x.vx = 0; x.kneeT = 0; }
+    const mid = (this.p.x + this.c.x) / 2, dir = Math.sign(this.c.x - this.p.x) || 1;
+    this.p.x = Math.max(54, Math.min(ARENA_W - 54, mid - dir * 20)); this.c.x = this.p.x + dir * 40;
+    this.p.face = dir as 1 | -1; this.c.face = -dir as 1 | -1;
+    this.clinch = { t: 0, taps: { p: 0, c: 0 } };
+    this.float(mid, 104, "CLINCH!", "#fde047", 14);
+    if (f.side === "p" || o.side === "p") this.float(mid, 122, "toca nos golpes depressa!", "#ffffff", 8);
+    this.hooks.sfx?.("block");
+    return true;
+  }
+
+  /** Uma joelhada dentro do clinch. */
+  private clinchKnee(a: Fighter, d: Fighter) {
+    a.kneeT = 8; a.stats.thrown++; a.stats.landed++;
+    let dmg = CLINCH_KNEE_DMG * (1 + a.mods.tecnico + a.mods.fisico);
+    if (a.legend) dmg *= LEGEND_DAMAGE_DEALT;
+    if (d.legend) dmg *= LEGEND_DAMAGE_TAKEN;
+    d.hp = Math.max(0, d.hp - dmg); d.flash = 4; a.stats.dmg += dmg;
+    a.sp = Math.min(100, a.sp + 3 * (1 + a.mods.teorico));
+    this.burst(d.x - a.face * 8, 150, "#fca5a5");
+    this.shake = Math.max(this.shake, 3);
+    this.hooks.sfx?.("hit");
+    if (a.side === "c") this.hooks.buzz?.(15);
+  }
+
+  /** Um passo do clinch: joelhadas por toque; no fim, quem ganhou a disputa atira o outro ao chão. */
+  private stepClinch() {
+    const cl = this.clinch!, p = this.p, c = this.c;
+    cl.t++;
+    for (const f of [p, c]) { if (f.kneeT > 0) f.kneeT--; if (f.flash > 0) f.flash--; f.hpLag += (f.hp - f.hpLag) * 0.04; }
+    // Jogador: cada golpe carregado é uma joelhada (com um pequeno intervalo).
+    if (this.buf && this.frame - this.buf.t <= 10 && p.kneeT === 0) { this.buf = null; cl.taps.p++; this.clinchKnee(p, c); }
+    // CPU: ritmo conforme a agressividade (as Lendas são rapidíssimas).
+    const rate = this.c.legend ? 0.3 : 0.07 + this.opponent.ai.aggr * 0.1 + c.mods.fisico * 0.1;
+    if (c.kneeT === 0 && Math.random() < rate) { cl.taps.c++; this.clinchKnee(c, p); }
+    const ko = p.hp <= 0 ? p : c.hp <= 0 ? c : null;
+    if (ko) {
+      this.clinch = null;
+      for (const f of [p, c]) { f.state = "idle"; f.kneeT = 0; }
+      ko.state = "ko"; ko.t = 0; ko.vx = (ko === p ? -1 : 1) * Math.sign(c.x - p.x) * 3; this.hooks.sfx?.("ko");
+      return;
+    }
+    if (cl.t < CLINCH_FRAMES) return;
+    const pWins = cl.taps.p > cl.taps.c || (cl.taps.p === cl.taps.c && p.st >= c.st);
+    const w = pWins ? p : c, l = pWins ? c : p;
+    this.clinch = null;
+    for (const f of [p, c]) { f.state = "idle"; f.kneeT = 0; f.t = 0; }
+    if (l.legend) { l.state = "hit"; l.stunFor = 18; l.vx = w.face * 3; this.float(l.x, 120, "AGUENTA!", "#fde047", 12); }
+    else {
+      l.state = "down"; l.stunFor = 60; l.vx = w.face * 3.2;
+      this.float(l.x, 110, "QUEDA!", "#fde047", 14); this.shake = 10; this.hooks.sfx?.("heavy");
+      this.hooks.buzz?.(30);
+    }
+    this.float((p.x + c.x) / 2, 90, `${cl.taps.p}–${cl.taps.c}`, "#ffffff", 10);
+  }
+
   private startMove(f: Fighter, name: ArenaMoveName): boolean {
+    if (name !== "special" && this.locked(f, name)) return false;
+    if (name === "sweep" && !f.noJump) return this.tryClinch(f);
     const m = f.moves[name];
     if (m.cost && f.sp < m.cost) { if (f.side === "p") this.float(f.x, 120, "sem ⚡", "#94a3b8", 9); return false; }
     if (f.exhausted || f.st < m.st * 0.5) { if (f.side === "p") this.float(f.x, 120, "sem energia", "#38bdf8", 9); return false; }
@@ -440,7 +545,7 @@ export class ArenaEngine {
         d.state = "down"; d.t = 0; d.stunFor = d.legend ? 40 : 75;
         d.vh = 4.2; d.h = Math.max(d.h, 0.01); d.vx = a.face * 7.5;
         this.hitStop = 10; this.flashT = 8; this.shake = 18;
-        this.hooks.sfx?.("smash");
+        this.hooks.sfx?.("smash"); this.hooks.buzz?.([40, 30, 60]);
       }
       if (m.submission) {
         this.shake = 16; this.float(d.x, 150, "CRACK!", "#ffffff", 16);
@@ -455,7 +560,14 @@ export class ArenaEngine {
       this.hooks.sfx?.(m.heavy || m.word ? "heavy" : "hit");
     }
     d.hp = Math.max(0, d.hp - dmg);
-    if (d.hp <= 0) { d.state = "ko"; d.t = 0; if (!(m.cost && !m.submission)) d.vx = a.face * 3; this.hooks.sfx?.("ko"); }
+    if (this.training && d === this.c) {
+      // O saco só balança: não cai, não voa e enche outra vez quando fica vazio.
+      d.state = "hit"; d.t = 0; d.stunFor = 6; d.vx = 0; d.h = 0; d.vh = 0; d.x = BAG_X;
+      if (!blocked) { this.bag.v += a.face * Math.min(0.09, 0.012 + m.dmg * 0.004); this.bag.hits++; this.bag.best = Math.max(this.bag.best, Math.round(dmg)); }
+      if (d.hp <= 0) { d.hp = 100; d.hpLag = 100; this.float(BAG_X, 90, "SACO NOVO!", "#fde047", 12); }
+      return;
+    }
+    if (d.hp <= 0) { d.state = "ko"; d.t = 0; if (!(m.cost && !m.submission)) d.vx = a.face * 3; this.hooks.sfx?.("ko"); this.hooks.buzz?.([80, 40, 120]); }
   }
 
   private updateFighter(f: Fighter, o: Fighter, input: Input) {
@@ -584,6 +696,11 @@ export class ArenaEngine {
       if (e.kind === "confetti") { e.x += e.vx + Math.sin((e.t + e.x) * 0.15) * 0.6; e.y += e.vy; e.vy = Math.min(1.6, e.vy + 0.03); return e.t < 160; }
       e.y -= 0.5; return e.t < 50;
     });
+    if (this.phase === "intro" && this.training) {
+      this.msg(this.t < 80 ? "TREINO" : "", this.t < 80 ? "Bate no saco à vontade · sai no ⌂" : "");
+      if (this.t > 80) { this.phase = "fight"; this.buf = null; }
+      return;
+    }
     if (this.phase === "intro") {
       this.msg(this.t < 70 ? `ROUND ${this.round}` : "LUTEM!", this.t < 70 && this.round === 3 ? "Round decisivo" : "");
       if (this.t === 70) this.hooks.sfx?.("bell");
@@ -592,15 +709,26 @@ export class ArenaEngine {
     }
     if (this.phase === "fight") {
       this.fightFrames++;
-      this.updateFighter(this.p, this.c, this.playerInput());
-      this.updateFighter(this.c, this.p, this.cpuInput());
-      this.separate();
+      if (this.clinch) this.stepClinch();
+      else {
+        this.updateFighter(this.p, this.c, this.playerInput());
+        this.updateFighter(this.c, this.p, this.training ? {} : this.cpuInput());
+        this.separate();
+      }
+      if (this.training) {
+        // O saco não sai do sítio: quem estiver encostado fica do lado de fora.
+        this.c.x = BAG_X;
+        if (Math.abs(this.p.x - BAG_X) < 40 && this.p.h === 0) this.p.x = this.p.x < BAG_X ? BAG_X - 40 : Math.min(ARENA_W - 34, BAG_X + 40);
+        this.bag.a += this.bag.v; this.bag.v = (this.bag.v - this.bag.a * 0.02) * 0.96;
+        return;
+      }
       this.timer--;
       const ko = this.p.state === "ko" || this.c.state === "ko";
       if (ko || this.timer <= 0) {
         const pw = ko ? this.c.state === "ko" : this.p.hp >= this.c.hp;
         this.roundWinner = pw ? "p" : "c"; this.wins[this.roundWinner]++;
         this.phase = "ko"; this.t = 0; this.koType = ko ? "KO!" : "TEMPO!";
+        if (this.clinch) { this.clinch = null; for (const f of [this.p, this.c]) if (f.state === "clinch") f.state = "idle"; }
       }
       return;
     }
@@ -640,6 +768,7 @@ export class ArenaEngine {
   /** Pose a desenhar para cada lutador neste passo. */
   poseOf(f: Fighter): PoseName {
     if (f.state === "win") return "victory";
+    if (f.state === "clinch") return f.kneeT > 0 ? "knee" : "grip";
     if (f.state === "air") return "jump";
     if (f.state === "down") return "hit";
     if (f.state === "walk") return Math.floor(f.walkT / 9) % 2 ? "walk" : "idle";

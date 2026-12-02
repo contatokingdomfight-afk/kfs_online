@@ -68,6 +68,17 @@ export default async function ArenaPage({ searchParams }: PageProps) {
           <span className="flex-1 text-base font-bold text-[var(--text-primary)]">O meu Fighter</span>
           <span className="text-lg text-[var(--text-secondary)]" aria-hidden>›</span>
         </Link>
+        <Link
+          href="/dashboard/fighter/arena/treino"
+          className="flex w-full items-center gap-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 no-underline hover:border-[#f97316]"
+        >
+          <span className="text-2xl" aria-hidden>🥊</span>
+          <span className="flex-1">
+            <span className="block text-base font-bold text-[var(--text-primary)]">Treino no saco</span>
+            <span className="block text-xs text-[var(--text-secondary)]">Experimenta os golpes sem tempo nem adversário</span>
+          </span>
+          <span className="text-lg text-[var(--text-secondary)]" aria-hidden>›</span>
+        </Link>
         {summary && (
           <div className="grid grid-cols-3 gap-2 text-center">
             {[

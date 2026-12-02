@@ -26,8 +26,8 @@ export default async function ArenaDesafioPage({ params }: Props) {
   return (
     <div className="max-w-[min(1040px,100%)] mx-auto pb-6">
       <ArenaGame
-        player={{ name: me.name, level: me.level, look: me.look, attrs: me.attrs, special: me.special, legend: me.legend }}
-        opponent={{ name: op.name, level: op.level, look: op.look, attrs: op.attrs, special: opSpecial, legend: op.legend, ai: opponentAi(op) }}
+        player={{ name: me.name, level: me.level, look: me.look, attrs: me.attrs, special: me.special, legend: me.legend, techniques: me.techniques }}
+        opponent={{ name: op.name, level: op.level, look: op.look, attrs: op.attrs, special: opSpecial, legend: op.legend, techniques: op.techniques, ai: opponentAi(op) }}
         opponentNote={op.legend ? `⭐ ${op.name} é uma LENDA da escola: atributos no máximo e bónus de Lenda. Hoje luta com o ${opSpecial.label}. Vencê-lo é o desafio máximo da Arena.` : `Desafio: o Fighter de ${op.name} luta sozinho, com os atributos e o golpe especial (${opSpecial.label}) dele. ${op.name} vai saber o resultado.`}
         schoolName={me.schoolName}
         onFinish={recordArenaMatch.bind(null, { mode: "DESAFIO", opponentId })}

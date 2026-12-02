@@ -10,6 +10,7 @@ import {
   loadFighterAvatar,
   loadFighterGrade,
   loadFighterTraits,
+  loadRecentGraduation,
   loadUnlockContext,
 } from "@/lib/fighter/fighter.server";
 import { loadFighterAttributes } from "@/lib/fighter/fighter-attributes.server";
@@ -33,7 +34,7 @@ export default async function FighterPage() {
   const supabase = await createClient();
   const db = getAdminClientOrNull().client ?? supabase;
 
-  const [avatar, traits, grade, ctx, xp, student, attributes] = await Promise.all([
+  const [avatar, traits, grade, ctx, xp, student, attributes, ceremony] = await Promise.all([
     loadFighterAvatar(studentId, { create: true }),
     loadFighterTraits(studentId),
     loadFighterGrade(studentId),
@@ -41,6 +42,7 @@ export default async function FighterPage() {
     loadStudentXpTotal(supabase, studentId),
     db.from("Student").select("createdAt, User!Student_userId_fkey(name), School(name)").eq("id", studentId).maybeSingle(),
     loadFighterAttributes(supabase, studentId),
+    loadRecentGraduation(studentId),
   ]);
 
   const row = student.data as { createdAt?: string; User?: { name?: string | null } | null; School?: { name?: string | null } | null } | null;
@@ -75,6 +77,7 @@ export default async function FighterPage() {
         level={level}
         attributes={shownAttributes}
         legend={legend}
+        ceremony={ceremony}
       />
     </div>
   );
