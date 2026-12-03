@@ -1,0 +1,92 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import type { ArenaModality } from "@/lib/fighter/arena/config";
+import type { TournamentRegistrationState } from "@/lib/fighter/arena/tournament.server";
+import { setTournamentEntry } from "./actions";
+
+/**
+ * Inscrições do torneio do próximo mês (dia 25 até ao fim do mês). Um só torneio com todas as
+ * modalidades; quem treina mais do que uma escolhe com qual entra (pode mudar até fechar).
+ */
+export function TournamentRegistration({ state }: { state: TournamentRegistrationState }) {
+  const { monthLabel, closesDay, options } = state;
+  const [enrolled, setEnrolled] = useState<ArenaModality | null>(state.enrolled);
+  const [count, setCount] = useState(state.count);
+  const [pick, setPick] = useState<ArenaModality>(state.enrolled ?? options[0]?.id ?? "muaythai");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [, start] = useTransition();
+  const nameOf = (id: ArenaModality) => options.find((o) => o.id === id)?.name ?? "";
+  const multi = options.length > 1;
+
+  const save = (modality: ArenaModality | null) => {
+    setBusy(true); setMsg(null);
+    start(async () => {
+      const res = await setTournamentEntry(modality);
+      setBusy(false);
+      if (!res.ok) { setMsg({ ok: false, text: res.error ?? "Não foi possível guardar." }); return; }
+      setCount((c) => c + (modality && !enrolled ? 1 : !modality && enrolled ? -1 : 0));
+      setEnrolled(modality);
+      setMsg({
+        ok: true,
+        text: !modality ? "Saíste do torneio." : enrolled ? `Agora entras com ${nameOf(modality)}.` : `Estás inscrito com ${nameOf(modality)}! O sorteio é no dia 1.`,
+      });
+    });
+  };
+
+  return (
+    <section className="rounded-[var(--radius-lg)] border border-[#eab308] p-4" style={{ background: "linear-gradient(120deg,#2a220a,var(--surface) 60%)" }} aria-labelledby="tour-reg">
+      <div className="flex items-start gap-3">
+        <span className="text-3xl" aria-hidden>🏆</span>
+        <div className="min-w-0 flex-1">
+          <h2 id="tour-reg" className="m-0 text-base font-bold text-[var(--text-primary)]">Torneio de {monthLabel}</h2>
+          <p className="m-0 mt-0.5 text-sm text-[var(--text-secondary)]">
+            Todas as modalidades juntas. Inscrições até dia {closesDay}. Em cada fase passa quem fizer mais Pontos de Arena com a sua modalidade, e as vitórias contam a dobrar. O campeão ganha 🏆 e +150 pontos.
+          </p>
+          <p className="m-0 mt-1 text-xs text-[var(--text-secondary)]">{count} {count === 1 ? "inscrito" : "inscritos"} até agora</p>
+        </div>
+      </div>
+
+      {multi && (
+        <fieldset className="m-0 mt-3 border-0 p-0">
+          <legend className="mb-1.5 text-xs font-semibold text-[var(--text-secondary)]">{enrolled ? "Entras com" : "Com que modalidade queres entrar?"}</legend>
+          <div className="flex flex-wrap gap-2" role="radiogroup">
+            {options.map((o) => {
+              const on = (enrolled ?? pick) === o.id;
+              return (
+                <button
+                  key={o.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  disabled={busy}
+                  onClick={() => (enrolled ? enrolled !== o.id && save(o.id) : setPick(o.id))}
+                  className={`min-h-[40px] cursor-pointer rounded-full border px-3.5 py-1.5 text-sm font-semibold disabled:opacity-60 ${on ? "border-[#eab308] bg-[#eab30822] text-[var(--text-primary)]" : "border-[var(--border)] bg-transparent text-[var(--text-secondary)]"}`}
+                >
+                  {o.icon} {o.name}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+      )}
+
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        {enrolled ? (
+          <>
+            <span className="text-sm font-bold text-[#22c55e]">✓ Inscrito{multi ? "" : ` com ${nameOf(enrolled)}`}</span>
+            <button type="button" onClick={() => save(null)} disabled={busy} className="min-h-[40px] cursor-pointer rounded-[var(--radius-md)] border border-[var(--border)] bg-transparent px-3 py-1.5 text-xs font-bold text-[var(--text-secondary)] disabled:opacity-60">
+              {busy ? "…" : "Sair do torneio"}
+            </button>
+          </>
+        ) : (
+          <button type="button" onClick={() => save(pick)} disabled={busy} className="min-h-[40px] cursor-pointer rounded-[var(--radius-md)] border-0 bg-[#f97316] px-4 py-2 text-sm font-bold text-[#111] disabled:opacity-60">
+            {busy ? "…" : `Inscrever-me${multi ? ` com ${nameOf(pick)}` : ""}`}
+          </button>
+        )}
+      </div>
+      {msg && <p role="status" className={`m-0 mt-2 text-sm ${msg.ok ? "text-[#22c55e]" : "text-[#f87171]"}`}>{msg.text}</p>}
+    </section>
+  );
+}

@@ -41,6 +41,8 @@ type Props = {
   legend?: boolean;
   /** Grau atribuído há pouco: mostra a cerimónia (uma vez). */
   ceremony?: RecentGraduation | null;
+  /** Torneios da Arena ganhos. */
+  trophies?: number;
 };
 
 /** Ícone e efeito na Arena de cada atributo (o efeito aparece ao passar o rato / tocar e segurar). */
@@ -58,7 +60,7 @@ const card = "rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(-
 const label = "text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]";
 const stage = { background: "repeating-linear-gradient(0deg,#1a1f2b 0 8px,#171b26 8px 16px)" };
 
-export function FighterStudio({ name, schoolName, avatar, traits, grade, ctx, level, attributes, legend = false, ceremony = null }: Props) {
+export function FighterStudio({ name, schoolName, avatar, traits, grade, ctx, level, attributes, legend = false, ceremony = null, trophies = 0 }: Props) {
   const initial = { skinTone: avatar.skinTone, hairStyle: avatar.hairStyle, hairColor: avatar.hairColor, equipped: avatar.equipped };
   const [skinTone, setSkinTone] = useState(avatar.skinTone);
   const [hairStyle, setHairStyle] = useState(avatar.hairStyle);
@@ -113,6 +115,7 @@ export function FighterStudio({ name, schoolName, avatar, traits, grade, ctx, le
           <div className="flex flex-wrap items-center gap-2 justify-center sm:justify-start">
             <h1 className="text-2xl font-extrabold text-[var(--text-primary)]">{name}</h1>
             {legend && <span className="rounded-md border border-[#facc15] px-1.5 py-0.5 font-mono text-[11px] font-bold text-[#facc15]">⭐ LENDA</span>}
+            {trophies > 0 && <span className="rounded-md border border-[#eab308] px-1.5 py-0.5 font-mono text-[11px] font-bold text-[#eab308]" title="Torneios da Arena ganhos">🏆 ×{trophies}</span>}
             <InlineInfoTip ariaLabel="Como funciona o Fighter" detail={HOW_IT_WORKS} />
           </div>
           <p className="text-sm text-[var(--text-secondary)]">

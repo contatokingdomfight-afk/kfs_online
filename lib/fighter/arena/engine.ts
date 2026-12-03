@@ -303,7 +303,7 @@ const SUBMISSIONS: { word: string; pose: PoseName }[] = [
   { word: "MATA-LEÃO!", pose: "submitChoke" },
   { word: "CHAVE DE PÉ!", pose: "submitLeg" },
 ];
-export type ArenaResult = { won: boolean; roundsWon: number; roundsLost: number; durationSec: number; stats: FighterStats };
+export type ArenaResult = { won: boolean; roundsWon: number; roundsLost: number; durationSec: number; stats: FighterStats; /** Modalidade com que o jogador lutou. */ modality?: ArenaModality };
 export type ArenaHooks = {
   message?: (title: string, sub: string) => void;
   buzz?: (pattern: number | number[]) => void;
@@ -760,7 +760,7 @@ export class ArenaEngine {
       if (this.t > 190) {
         this.phase = "end";
         this.msg("");
-        this.hooks.end?.({ won: this.wins.p === 2, roundsWon: this.wins.p, roundsLost: this.wins.c, durationSec: Math.round(this.fightFrames / 60), stats: this.p.stats });
+        this.hooks.end?.({ won: this.wins.p === 2, roundsWon: this.wins.p, roundsLost: this.wins.c, durationSec: Math.round(this.fightFrames / 60), stats: this.p.stats, modality: this.player.moveset ?? "muaythai" });
       }
     }
   }

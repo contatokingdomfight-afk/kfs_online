@@ -16,6 +16,7 @@ import {
 import { loadFighterAttributes } from "@/lib/fighter/fighter-attributes.server";
 import { isLegend } from "@/lib/fighter/arena/config";
 import { FighterStudio } from "./FighterStudio";
+import { countChampionships } from "@/lib/fighter/arena/tournament.server";
 
 export const metadata = { title: "O meu Fighter" };
 
@@ -34,7 +35,7 @@ export default async function FighterPage() {
   const supabase = await createClient();
   const db = getAdminClientOrNull().client ?? supabase;
 
-  const [avatar, traits, grade, ctx, xp, student, attributes, ceremony] = await Promise.all([
+  const [avatar, traits, grade, ctx, xp, student, attributes, ceremony, trophies] = await Promise.all([
     loadFighterAvatar(studentId, { create: true }),
     loadFighterTraits(studentId),
     loadFighterGrade(studentId),
@@ -43,6 +44,7 @@ export default async function FighterPage() {
     db.from("Student").select("createdAt, User!Student_userId_fkey(name), School(name)").eq("id", studentId).maybeSingle(),
     loadFighterAttributes(supabase, studentId),
     loadRecentGraduation(studentId),
+    countChampionships(studentId).catch(() => 0),
   ]);
 
   const row = student.data as { createdAt?: string; User?: { name?: string | null } | null; School?: { name?: string | null } | null } | null;
@@ -78,6 +80,7 @@ export default async function FighterPage() {
         attributes={shownAttributes}
         legend={legend}
         ceremony={ceremony}
+        trophies={trophies}
       />
     </div>
   );

@@ -25,7 +25,7 @@ function db(): SupabaseClient {
 }
 
 /** Nome na Arena: a alcunha do aluno, senão «Primeiro N.» (nunca o nome completo). */
-function arenaName(fullName: string | null | undefined, nickname: string | null | undefined): string {
+export function arenaName(fullName: string | null | undefined, nickname: string | null | undefined): string {
   const nick = nickname?.trim();
   if (nick) return nick.slice(0, 16);
   const parts = (fullName ?? "").trim().split(/\s+/).filter(Boolean);
@@ -35,7 +35,7 @@ function arenaName(fullName: string | null | undefined, nickname: string | null 
 
 type StudentCore = { id: string; schoolId: string | null; schoolName: string | null; status: string; name: string; email: string | null; role: string | null; dateOfBirth: string | null; nickname: string | null };
 
-async function loadStudentsCore(ids: string[]): Promise<Map<string, StudentCore>> {
+export async function loadStudentsCore(ids: string[]): Promise<Map<string, StudentCore>> {
   const out = new Map<string, StudentCore>();
   if (ids.length === 0) return out;
   const c = db();
@@ -215,7 +215,7 @@ export type ArenaSummary = {
   pointsToday: number;
   scoredToday: number;
   desafio: { w: number; l: number };
-  received: { id: string; fromId: string; fromName: string; challengerWon: boolean; createdAt: string }[];
+  received: { id: string; fromId: string; fromName: string; challengerWon: boolean; createdAt: string; /** Revanche disponível (+50%). */ rematchOpen: boolean }[];
   ranking: { studentId: string; name: string; points: number; me: boolean }[];
 };
 
@@ -243,6 +243,19 @@ export async function loadArenaSummary(studentId: string, schoolId: string | nul
   for (const r of (schoolRows ?? []) as { studentId: string; points: number }[]) totals.set(r.studentId, (totals.get(r.studentId) ?? 0) + r.points);
   const top = [...totals.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
   const rec = (received ?? []) as { id: string; studentId: string; won: boolean; createdAt: string }[];
+  // Derrotas do meu Fighter ainda por vingar (últimos 7 dias).
+  const rematchSince = new Date(Date.now() - ARENA_REMATCH_DAYS * 86_400_000).toISOString();
+  const lostIds = rec.filter((r) => r.won && r.createdAt >= rematchSince).map((r) => r.id);
+  const { data: avenged } = lostIds.length ? await c.from("ArenaMatch").select("rematchOf").in("rematchOf", lostIds) : { data: [] };
+  const avengedSet = new Set(((avenged ?? []) as { rematchOf: string }[]).map((r) => r.rematchOf));
+  // Só a derrota mais recente de cada colega conta como revanche.
+  const seenFrom = new Set<string>();
+  const openIds = new Set<string>();
+  for (const r of rec) {
+    if (!lostIds.includes(r.id) || seenFrom.has(r.studentId)) continue;
+    seenFrom.add(r.studentId);
+    if (!avengedSet.has(r.id)) openIds.add(r.id);
+  }
   const names = await loadStudentsCore([...new Set([...top.map(([id]) => id), ...rec.map((r) => r.studentId)])]);
   const nameOf = (id: string) => { const s = names.get(id); return s ? arenaName(s.name, s.nickname) : "Fighter"; };
 
@@ -254,7 +267,7 @@ export async function loadArenaSummary(studentId: string, schoolId: string | nul
       w: rows.filter((r) => r.mode === "DESAFIO" && r.won).length,
       l: rows.filter((r) => r.mode === "DESAFIO" && !r.won).length,
     },
-    received: rec.map((r) => ({ id: r.id, fromId: r.studentId, fromName: nameOf(r.studentId), challengerWon: r.won, createdAt: r.createdAt })),
+    received: rec.map((r) => ({ id: r.id, fromId: r.studentId, fromName: nameOf(r.studentId), challengerWon: r.won, createdAt: r.createdAt, rematchOpen: openIds.has(r.id) })),
     ranking: top.map(([id, points]) => ({ studentId: id, name: nameOf(id), points, me: id === studentId })),
   };
 }
@@ -270,3 +283,20 @@ export async function countScoredToday(studentId: string): Promise<number> {
 }
 
 export { ARENA_DAILY_SCORED_MATCHES };
+
+/** Revanche: dias que uma derrota do meu Fighter fica «por vingar». */
+export const ARENA_REMATCH_DAYS = 7;
+
+/** Derrota do meu Fighter contra este colega ainda por vingar (a mais recente), ou null. */
+export async function findOpenRematch(studentId: string, opponentId: string): Promise<string | null> {
+  const c = db();
+  const since = new Date(Date.now() - ARENA_REMATCH_DAYS * 86_400_000).toISOString();
+  const { data } = await c.from("ArenaMatch").select("id")
+    .eq("studentId", opponentId).eq("opponentStudentId", studentId).eq("mode", "DESAFIO").eq("won", true)
+    .gte("createdAt", since).order("createdAt", { ascending: false }).limit(5);
+  const ids = ((data ?? []) as { id: string }[]).map((r) => r.id);
+  if (ids.length === 0) return null;
+  const { data: used } = await c.from("ArenaMatch").select("rematchOf").in("rematchOf", ids);
+  const done = new Set(((used ?? []) as { rematchOf: string }[]).map((r) => r.rematchOf));
+  return ids.find((id) => !done.has(id)) ?? null;
+}

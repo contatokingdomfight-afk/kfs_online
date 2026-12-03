@@ -10,6 +10,9 @@ import { loadFighterAvatar, loadFighterGrade, loadFighterTraits } from "@/lib/fi
 import { buildFighterLook } from "@/lib/fighter/look";
 import { listChallengeOpponents, loadArenaSummary, loadCpuLadder } from "@/lib/fighter/arena/arena.server";
 import { ChallengeBrowser } from "./ChallengeBrowser";
+import { lisbonToday, loadCurrentTournaments, loadMonthlyRanking, loadRegistration, monthName, studentContext } from "@/lib/fighter/arena/tournament.server";
+import { TournamentRegistration } from "./TournamentRegistration";
+import { TournamentCard } from "./TournamentViews";
 
 export const metadata = { title: "Arena" };
 
@@ -35,11 +38,22 @@ export default async function ArenaPage({ searchParams }: PageProps) {
   const [avatar, traits, grade] = await Promise.all([loadFighterAvatar(studentId), loadFighterTraits(studentId), loadFighterGrade(studentId)]);
   const myLook = buildFighterLook(avatar, traits.map((t) => t.code), grade.colors, { legend: isLegend(studentId) });
 
-  const [ladder, opponents, summary] = await Promise.all([
+  const today = lisbonToday();
+  const [ladder, opponents, summary, registration, tournaments, ctx] = await Promise.all([
     loadCpuLadder(studentId),
     listChallengeOpponents(studentId).catch(() => []),
     loadArenaSummary(studentId, schoolId).catch(() => { tablesReady = false; return null; }),
+    loadRegistration(studentId).catch(() => null),
+    loadCurrentTournaments(studentId).catch(() => []),
+    studentContext(studentId).catch(() => null),
   ]);
+  // Ranking do mês na modalidade escolhida (escola e escalão do aluno).
+  const ranking = ctx
+    ? await loadMonthlyRanking({ studentId, schoolId: ctx.schoolId, modality, ageGroup: ctx.ageGroup, y: today.y, m0: today.m0 }).catch(() => null)
+    : null;
+  const modName = ARENA_MODALITIES.find((m) => m.id === modality)?.name ?? "";
+  const top = ranking?.rows.slice(0, 8) ?? [];
+  const mineOutside = ranking?.mine && ranking.mine.pos > 8 ? ranking.mine : null;
 
   return (
     <div className="max-w-[min(1040px,100%)] mx-auto pb-10 flex flex-col gap-5">
@@ -54,7 +68,7 @@ export default async function ArenaPage({ searchParams }: PageProps) {
           <h1 className="text-2xl font-extrabold text-[var(--text-primary)]">Arena</h1>
           <InlineInfoTip
             ariaLabel="Sobre a Arena"
-            detail={`Treina contra a CPU e desafia o Fighter dos teus colegas. A Arena dá Pontos de Arena para o ranking da escola (últimos 30 dias): não mexe no teu nível, nos atributos nem na graduação, que vêm do treino real. Só os primeiros ${ARENA_DAILY_SCORED_MATCHES} combates de cada dia dão pontos.`}
+            detail={`Treina contra a CPU e desafia o Fighter dos teus colegas. A Arena dá Pontos de Arena para o ranking do mês e para o torneio: não mexe no teu nível, nos atributos nem na graduação, que vêm do treino real. Só os primeiros ${ARENA_DAILY_SCORED_MATCHES} combates de cada dia dão pontos.`}
           />
         </div>
         <Link
@@ -101,6 +115,9 @@ export default async function ArenaPage({ searchParams }: PageProps) {
         </p>
       )}
 
+      {registration && registration.options.length > 0 && <TournamentRegistration state={registration} />}
+      {tournaments.filter((t) => t.myState !== "none" || t.status === "RUNNING").slice(0, 3).map((t) => <TournamentCard key={t.id} view={t} />)}
+
       {summary && summary.received.length > 0 && (
         <section className={card}>
           <h2 className={`${h2} mb-3`}>Desafiaram-te</h2>
@@ -111,8 +128,8 @@ export default async function ArenaPage({ searchParams }: PageProps) {
                   <b>{r.fromName}</b> {r.challengerWon ? "ganhou-te" : "perdeu contra o teu Fighter"}
                   <span className="text-[var(--text-secondary)]"> · {new Date(r.createdAt).toLocaleDateString("pt-PT", { day: "numeric", month: "short" })}</span>
                 </span>
-                <Link href={`/dashboard/fighter/arena/desafio/${r.fromId}`} className="rounded-[var(--radius-md)] bg-[var(--primary)] px-3 py-1.5 text-xs font-bold text-white no-underline">
-                  {r.challengerWon ? "Desforra" : "Desafiar"}
+                <Link href={`/dashboard/fighter/arena/desafio/${r.fromId}`} className="shrink-0 rounded-[var(--radius-md)] bg-[var(--primary)] px-3 py-1.5 text-xs font-bold text-white no-underline">
+                  {r.rematchOpen ? "⚔️ Revanche +50%" : r.challengerWon ? "Desforra" : "Desafiar"}
                 </Link>
               </li>
             ))}
@@ -120,7 +137,7 @@ export default async function ArenaPage({ searchParams }: PageProps) {
         </section>
       )}
 
-      <section className="flex flex-col gap-3">
+      <section id="lutar" className="flex scroll-mt-20 flex-col gap-3">
         <div className="flex items-center gap-2">
           <h2 className={h2}>Treino contra a CPU</h2>
           <InlineInfoTip ariaLabel="Sobre o treino contra a CPU" detail={`${ARENA_MODALITIES.find((m) => m.id === modality)?.desc}. ${ladderTiers.length} sparrings, do mais fácil ao mais difícil: ${ladderTiers.map((t) => `${t.name} (${t.style.replace(/\.$/, "").toLowerCase()})`).join("; ")}. Para desbloquear o seguinte tens de vencer várias vezes o anterior; os mais difíceis pedem também o nível dos teus treinos (no Muay Thai, o Dragão pede o nível ${CPU_UNLOCK[10]?.level}).`} />
@@ -192,24 +209,27 @@ export default async function ArenaPage({ searchParams }: PageProps) {
 
         <section className={`${card} h-fit`}>
           <div className="mb-3 flex items-center gap-2">
-            <h2 className={h2}>Ranking da Arena · 30 dias</h2>
+            <h2 className={h2}>Ranking de {monthName(today.m0)} · {modName}</h2>
             <InlineInfoTip
               ariaLabel="Sobre o ranking da Arena"
-              detail={`Soma dos Pontos de Arena dos últimos 30 dias na tua escola. Só os primeiros ${ARENA_DAILY_SCORED_MATCHES} combates de cada dia dão pontos: treinar no tatame continua a valer mais.`}
+              detail={`Soma dos Pontos de Arena deste mês, nesta modalidade, na tua escola e no teu escalão. Volta a zero no dia 1. Só os primeiros ${ARENA_DAILY_SCORED_MATCHES} combates de cada dia dão pontos; o campeão do torneio ganha +150.`}
             />
           </div>
-          {!summary || summary.ranking.length === 0 ? (
-            <p className="text-sm text-[var(--text-secondary)]">Ainda ninguém tem pontos. Sê o primeiro!</p>
+          {top.length === 0 ? (
+            <p className="text-sm text-[var(--text-secondary)]">Ainda ninguém tem pontos este mês. Sê o primeiro!</p>
           ) : (
             <ol className="flex flex-col gap-1.5 text-sm">
-              {summary.ranking.map((r, i) => (
+              {[...top, ...(mineOutside ? [mineOutside] : [])].map((r) => (
                 <li key={r.studentId} className={`flex justify-between gap-2 rounded-[var(--radius-sm)] px-2 py-1 ${r.me ? "bg-[var(--bg-secondary)] font-bold" : ""}`}>
-                  <span className="text-[var(--text-primary)] truncate"><span className="text-[var(--text-secondary)] tabular-nums mr-2">{i + 1}.</span>{r.name}</span>
+                  <span className="text-[var(--text-primary)] truncate"><span className="text-[var(--text-secondary)] tabular-nums mr-2">{r.pos <= 3 ? ["🥇", "🥈", "🥉"][r.pos - 1] : `${r.pos}.`}</span>{r.me ? "Tu" : r.name}</span>
                   <span className="font-mono tabular-nums text-[#eab308]">{r.points}</span>
                 </li>
               ))}
             </ol>
           )}
+          <Link href={`/dashboard/fighter/arena/ranking${modality === "muaythai" ? "" : `?modalidade=${modality}`}`} className="mt-3 block text-sm font-semibold text-[var(--text-secondary)] no-underline hover:text-[var(--text-primary)]">
+            Ver ranking completo ›
+          </Link>
         </section>
       </div>
     </div>

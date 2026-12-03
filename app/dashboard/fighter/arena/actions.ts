@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import { getCurrentStudentId } from "@/lib/auth/get-current-student";
 import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { createInAppNotification } from "@/lib/notifications/in-app";
-import { ARENA_DAILY_SCORED_MATCHES, ARENA_MIN_DURATION_SEC, arenaPoints, cpuTierStatus, getCpuTier } from "@/lib/fighter/arena/config";
+import { ARENA_DAILY_SCORED_MATCHES, ARENA_MIN_DURATION_SEC, ARENA_MODALITIES, arenaPoints, cpuTierStatus, getCpuTier, type ArenaModality } from "@/lib/fighter/arena/config";
+import { ARENA_REMATCH_DAYS, findOpenRematch } from "@/lib/fighter/arena/arena.server";
+import { enrollInTournament } from "@/lib/fighter/arena/tournament.server";
 import { canChallenge, countScoredToday, loadCpuLadder } from "@/lib/fighter/arena/arena.server";
 import type { ArenaResult } from "@/lib/fighter/arena/engine";
 import type { ArenaFinishResponse } from "@/components/fighter/arena/ArenaGame";
@@ -47,8 +49,15 @@ export async function recordArenaMatch(ctx: ArenaMatchContext, result: ArenaResu
     if (!(await canChallenge(studentId, opponentId))) return { points: 0, error: "Não podes desafiar este aluno." };
   }
 
+  // Modalidade com que o aluno lutou (CPU: a do sparring; Desafio: a que escolheu).
+  const tierMod = cpuTier ? getCpuTier(cpuTier)?.modality ?? "muaythai" : null;
+  const modality: ArenaModality = tierMod ?? (ARENA_MODALITIES.some((m) => m.id === result?.modality) ? (result.modality as ArenaModality) : "muaythai");
+  // Revanche: vingar uma derrota do meu Fighter contra este colega (até 7 dias) dá +50%.
+  const rematchOf = ctx.mode === "DESAFIO" && opponentId ? await findOpenRematch(studentId, opponentId) : null;
+
   const scoredToday = await countScoredToday(studentId);
-  const points = scoredToday >= ARENA_DAILY_SCORED_MATCHES ? 0 : arenaPoints(ctx.mode, won, cpuTier);
+  const base = scoredToday >= ARENA_DAILY_SCORED_MATCHES ? 0 : arenaPoints(ctx.mode, won, cpuTier);
+  const points = rematchOf && won ? Math.round(base * 1.5) : base;
   const st = result?.stats ?? ({} as ArenaResult["stats"]);
   const stats = {
     thrown: int(st.thrown, 999), landed: int(st.landed, 999), blocked: int(st.blocked, 999),
@@ -58,7 +67,7 @@ export async function recordArenaMatch(ctx: ArenaMatchContext, result: ArenaResu
   const { data: me } = await db.from("Student").select("schoolId").eq("id", studentId).maybeSingle();
   const { error } = await db.from("ArenaMatch").insert({
     studentId, schoolId: (me as { schoolId?: string | null } | null)?.schoolId ?? null, mode: ctx.mode, cpuTier, opponentStudentId: opponentId,
-    won, roundsWon: rw, roundsLost: rl, durationSec: duration, stats, points,
+    won, roundsWon: rw, roundsLost: rl, durationSec: duration, stats, points, modality, rematchOf,
   });
   if (error) {
     console.error("[arena] recordArenaMatch:", error.message);
@@ -86,7 +95,7 @@ export async function recordArenaMatch(ctx: ArenaMatchContext, result: ArenaResu
   }
 
   revalidatePath("/dashboard/fighter/arena");
-  let note: string | null = points === 0 && scoredToday >= ARENA_DAILY_SCORED_MATCHES
+  let note: string | null = rematchOf && won && points > 0 ? "Revanche ganha! +50% de pontos." : rematchOf && !won ? "Revanche perdida. Treina e volta a tentar." : points === 0 && scoredToday >= ARENA_DAILY_SCORED_MATCHES
     ? `Já fizeste ${ARENA_DAILY_SCORED_MATCHES} combates com pontos hoje. Os seguintes contam só para treinar.`
     : null;
   // Progresso na escada: desbloqueou o seguinte, ou quanto falta.
@@ -99,4 +108,15 @@ export async function recordArenaMatch(ctx: ArenaMatchContext, result: ArenaResu
     else if (!after.open && !after.levelOk) note = `Para lutar com o ${next.name} precisas do nível ${after.levelNeeded} (treina para subir).`;
   }
   return { points, note };
+}
+
+/** Inscrição (ou desistência) no torneio do próximo mês. */
+/** Inscreve no torneio do próximo mês com a modalidade escolhida (null = sair). */
+export async function setTournamentEntry(modality: ArenaModality | null): Promise<{ ok: boolean; error?: string }> {
+  const studentId = await getCurrentStudentId();
+  if (!studentId) return { ok: false, error: "Sessão inválida." };
+  const res = await enrollInTournament(studentId, modality);
+  revalidatePath("/dashboard/fighter/arena");
+  revalidatePath("/dashboard");
+  return res;
 }

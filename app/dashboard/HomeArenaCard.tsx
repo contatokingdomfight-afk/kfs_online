@@ -4,6 +4,7 @@ import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { loadFighterAvatar, loadFighterGrade, loadFighterTraits } from "@/lib/fighter/fighter.server";
 import { buildFighterLook } from "@/lib/fighter/look";
 import { CPU_TIERS, isLegend } from "@/lib/fighter/arena/config";
+import { loadCurrentTournaments, loadRegistration } from "@/lib/fighter/arena/tournament.server";
 
 /** Dias em que um desafio recebido aparece em destaque no «Hoje». */
 const CHALLENGE_DAYS = 7;
@@ -48,14 +49,27 @@ async function renderCard(studentId: string) {
     }
   }
 
+  // Torneio: o meu confronto em curso, ou as inscrições abertas (têm prioridade sobre o resto).
+  const [tours, reg] = await Promise.all([loadCurrentTournaments(studentId).catch(() => []), loadRegistration(studentId).catch(() => null)]);
+  const live = tours.find((t) => t.myMatch);
+  const lm = live?.myMatch;
+  const meSide = lm ? (lm.a?.me ? lm.a : lm.b) : null, opSide = lm ? (lm.a?.me ? lm.b : lm.a) : null;
+  const regOpen = reg && !reg.enrolled && reg.options.length > 0 ? reg : null;
+
   const next = CPU_TIERS.find((t) => t.tier === best + 1);
-  const title = challenge
+  const title = live && lm && meSide && opSide
+    ? `🏆 ${lm.label}: ${meSide.score}–${opSide.score} contra ${opSide.name}`
+    : regOpen ? `🏆 Torneio de ${regOpen.monthLabel}: inscrições abertas`
+    : challenge
     ? challenge.won ? `${challenge.fromName} ganhou-te na Arena` : `${challenge.fromName} desafiou-te e perdeu`
     : "Arena do Fighter";
-  const detail = challenge
-    ? `${challenge.won ? "Queres a desforra?" : "Desafia-o de volta."}${challenge.count > 1 ? ` · ${challenge.count} desafios esta semana` : ""}`
+  const detail = live && lm && meSide && opSide
+    ? `${meSide.score >= opSide.score ? "Vais à frente." : `Estás ${opSide.score - meSide.score} pontos atrás.`} ${lm.daysLeft <= 1 ? "Último dia!" : `Faltam ${lm.daysLeft} dias.`}`
+    : regOpen ? `Inscreve-te até dia ${regOpen.closesDay}. O campeão ganha 🏆 e +150 pontos.`
+    : challenge
+    ? `${challenge.won ? "Queres a revanche? Vale +50% de pontos." : "Desafia-o de volta."}${challenge.count > 1 ? ` · ${challenge.count} desafios esta semana` : ""}`
     : next ? `Próximo sparring: ${next.name}. Ou desafia o Fighter de um colega.` : "Venceste todos os sparrings! Desafia os teus colegas.";
-  const href = challenge ? `/dashboard/fighter/arena/desafio/${challenge.fromId}` : "/dashboard/fighter/arena";
+  const href = live && lm ? `/dashboard/fighter/arena/torneio/${live.id}` : regOpen ? "/dashboard/fighter/arena" : challenge ? `/dashboard/fighter/arena/desafio/${challenge.fromId}` : "/dashboard/fighter/arena";
 
   return (
     <Link
