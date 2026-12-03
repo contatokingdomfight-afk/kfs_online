@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import type { ArenaModality } from "@/lib/fighter/arena/config";
 import type { TournamentRegistrationState } from "@/lib/fighter/arena/tournament.server";
@@ -44,11 +45,17 @@ export function TournamentRegistration({ state }: { state: TournamentRegistratio
       <div className="flex items-start gap-3">
         <span className="text-3xl" aria-hidden>🏆</span>
         <div className="min-w-0 flex-1">
-          <h2 id="tour-reg" className="m-0 text-base font-bold text-[var(--text-primary)]">Torneio de {monthLabel}</h2>
-          <p className="m-0 mt-0.5 text-sm text-[var(--text-secondary)]">
-            Todas as modalidades juntas. Inscrições até dia {closesDay}, sorteio no dia {state.drawDay}. Em cada fase passa quem fizer mais Pontos de Arena com a sua modalidade, e as vitórias contam a dobrar. O campeão ganha 🏆 e +150 pontos.
+          <p className="m-0 font-mono text-[11px] font-bold uppercase tracking-wider text-[#eab308]">{state.spectator ? "Inscrições abertas" : "Inscreve-te"} · até dia {closesDay}</p>
+          <h2 id="tour-reg" className="m-0 text-lg font-extrabold text-[var(--text-primary)]">Torneio de {monthLabel}</h2>
+          <ul className="m-0 mt-1.5 flex list-none flex-col gap-0.5 p-0 text-sm text-[var(--text-secondary)]">
+            <li>🥊 Todas as modalidades na mesma chave</li>
+            <li>📈 Em cada fase, passa quem somar mais pontos</li>
+            <li>🏆 O campeão leva o troféu e +150 pontos</li>
+          </ul>
+          <p className="m-0 mt-2 text-xs text-[var(--text-secondary)]">
+            <b className="text-[var(--text-primary)]">{count === 0 ? "Ainda sem inscritos" : `${count} ${count === 1 ? "inscrito" : "inscritos"}`}</b> · sorteio a {state.drawDay}
+            {state.spectator && <> · <span>as Lendas acompanham de fora</span></>}
           </p>
-          <p className="m-0 mt-1 text-xs text-[var(--text-secondary)]">{count} {count === 1 ? "inscrito" : "inscritos"} até agora{state.spectator ? " · como Lenda, acompanhas de fora" : ""}</p>
         </div>
       </div>
 
@@ -97,6 +104,11 @@ export function TournamentRegistration({ state }: { state: TournamentRegistratio
           </button>
           {showList && <div className="mt-2"><EntrantList entrants={entrants} /></div>}
         </div>
+      )}
+      {state.tournamentId && (
+        <Link href={`/dashboard/fighter/arena/torneio/${state.tournamentId}`} className="mt-3 inline-block text-sm font-bold text-[#eab308] no-underline hover:underline">
+          Ver a chave e as datas ›
+        </Link>
       )}
       {msg && <p role="status" className={`m-0 mt-2 text-sm ${msg.ok ? "text-[#22c55e]" : "text-[#f87171]"}`}>{msg.text}</p>}
     </section>

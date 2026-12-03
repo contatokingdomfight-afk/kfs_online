@@ -96,6 +96,8 @@ export type TournamentSide = { studentId: string; name: string; score: number; m
 export type TournamentMatchView = { id: string; round: number; slot: number; a: TournamentSide; b: TournamentSide; winnerId: string | null; live: boolean };
 export type TournamentView = {
   id: string; ageGroup: AgeGroup;
+  /** Dia do sorteio (início da 1.ª fase). */
+  drawDay: number;
   /** Modalidade com que entrei (null = não estou inscrito). */
   myModality: ArenaModality | null; monthLabel: string; status: TournamentStatus;
   size: number | null; totalRounds: number; currentRound: number | null;
@@ -176,6 +178,8 @@ export type TournamentRegistrationState = {
   enrolled: ArenaModality | null;
   /** Modalidades que posso escolher (as que treino). */
   options: { id: ArenaModality; name: string; icon: string }[];
+  /** Torneio já criado (há pelo menos uma inscrição). */
+  tournamentId: string | null;
   /** Lendas: só acompanham (sem inscrição). */
   spectator: boolean;
   /** Quem já se inscreveu (por ordem de chegada). */
@@ -190,15 +194,17 @@ export async function loadRegistration(studentId: string): Promise<TournamentReg
   const ctx = await studentContext(studentId);
   if (!ctx || (!spectator && ctx.status !== "ATIVO")) return null;
   const c = db();
-  const [{ data: tour }, trained] = await Promise.all([
-    c.from("ArenaTournament").select("id").eq("schoolId", ctx.schoolId).eq("ageGroup", ctx.ageGroup).eq("month", monthKey(reg.y, reg.m0)).maybeSingle(),
+  // Cria já o torneio (vazio) para se poder ver a chave e as datas antes da primeira inscrição.
+  const [tour, trained] = await Promise.all([
+    getOrCreateTournament(ctx.schoolId, ctx.ageGroup, monthKey(reg.y, reg.m0)),
     trainedArenaModalities(studentId),
   ]);
-  const tid = (tour as { id: string } | null)?.id;
+  const tid = tour?.id;
   const { data: entries } = tid ? await c.from("ArenaTournamentEntry").select("studentId, modality").eq("tournamentId", tid).order("createdAt") : { data: [] };
   const rows = (entries ?? []) as { studentId: string; modality: ArenaModality }[];
   const core = await loadStudentsCore(rows.map((r) => r.studentId));
   return {
+    tournamentId: tid ?? null,
     spectator,
     entrants: rows.map((r) => { const s = core.get(r.studentId); return { studentId: r.studentId, name: s ? arenaName(s.name, s.nickname) : "Fighter", modality: r.modality, me: r.studentId === studentId }; }),
     monthLabel: monthName(reg.m0),
@@ -319,7 +325,8 @@ export async function syncTournament(t: TournamentRow, now = new Date()): Promis
 
 function toView(t: TournamentRow, matches: MatchRow[], live: Map<string, Score>, names: Map<string, string>, studentId: string, modOf: Map<string, ArenaModality>, now = new Date()): TournamentView {
   const { y, m0 } = parseMonth(t.month);
-  const windows = t.size ? phaseWindows(y, m0, t.size) : [];
+  // Antes do sorteio mostra a chave prevista (16 com 12 ou mais inscritos, senão 8), ainda vazia.
+  const windows = t.size ? phaseWindows(y, m0, t.size) : t.status === "REGISTRATION" ? phaseWindows(y, m0, modOf.size >= 12 ? 16 : 8) : [];
   const totalRounds = windows.length;
   const side = (id: string | null, stored: number | null, isLive: boolean): TournamentSide =>
     id ? { studentId: id, name: names.get(id) ?? "Fighter", score: isLive ? live.get(id)?.score ?? 0 : stored ?? 0, me: id === studentId, modality: modOf.get(id) ?? "muaythai" } : null;
@@ -339,7 +346,7 @@ function toView(t: TournamentRow, matches: MatchRow[], live: Map<string, Score>,
   const inAny = matches.some((m) => m.aStudentId === studentId || m.bStudentId === studentId);
   const lostAny = matches.some((m) => m.winnerStudentId && m.winnerStudentId !== studentId && (m.aStudentId === studentId || m.bStudentId === studentId));
   return {
-    id: t.id, ageGroup: t.ageGroup, myModality: modOf.get(studentId) ?? null,
+    id: t.id, ageGroup: t.ageGroup, drawDay: drawDay(y, m0), myModality: modOf.get(studentId) ?? null,
     monthLabel: monthName(m0), status: t.status, size: t.size, totalRounds, currentRound: current?.round ?? null, rounds,
     myMatch: mine && myMatchRow ? { ...mine, label: roundLabel(mine.round, totalRounds), endsAt: myMatchRow.endsAt, daysLeft: Math.max(0, Math.ceil((new Date(myMatchRow.endsAt).getTime() - now.getTime()) / 86_400_000)) } : null,
     myState: t.championStudentId === studentId ? "champion" : !inAny ? "none" : lostAny ? "out" : "in",

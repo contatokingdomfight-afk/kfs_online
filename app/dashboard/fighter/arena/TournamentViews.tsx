@@ -37,7 +37,9 @@ export function TournamentCard({ view }: { view: TournamentView }) {
         <span className="text-2xl" aria-hidden>🏆</span>
         <div className="min-w-0 flex-1">
           <p className="m-0 font-mono text-[11px] font-bold uppercase tracking-wider text-[#f97316]">{head}</p>
-          {view.status === "CANCELLED" ? (
+          {view.status === "REGISTRATION" ? (
+            <p className="m-0 mt-1 text-sm text-[var(--text-secondary)]">Inscrições abertas · {view.entries === 0 ? "ainda sem inscritos" : `${view.entries} ${view.entries === 1 ? "inscrito" : "inscritos"}`} · sorteio a {view.drawDay}.</p>
+          ) : view.status === "CANCELLED" ? (
             <p className="m-0 mt-1 text-sm text-[var(--text-secondary)]">Este mês não houve inscritos suficientes (mínimo 4). As inscrições do próximo abrem no dia 25.</p>
           ) : view.status === "DONE" ? (
             <p className="m-0 mt-1 text-sm text-[var(--text-primary)]">{view.myState === "champion" ? "🏆 És o campeão do mês! +150 pontos." : <>Campeão: <b>{view.championName}</b></>}</p>
@@ -108,7 +110,7 @@ export function Bracket({ view }: { view: TournamentView }) {
               {r.label}<br /><span className="font-normal normal-case">dias {r.days}</span>
             </div>
             <div className="flex flex-1 flex-col justify-around gap-2">
-              {r.matches.length > 0 ? r.matches.map((m) => <MatchBox key={m.id} m={m} />) : <div className="rounded-[var(--radius-md)] border border-dashed border-[var(--border)] px-2 py-3 text-center text-xs text-[var(--text-secondary)]">por definir</div>}
+              {r.matches.length > 0 ? r.matches.map((m) => <MatchBox key={m.id} m={m} />) : <div className="rounded-[var(--radius-md)] border border-dashed border-[var(--border)] px-2 py-3 text-center text-xs text-[var(--text-secondary)]">{view.status === "REGISTRATION" ? `sorteio a ${view.drawDay}` : "por definir"}</div>}
             </div>
           </div>
         ))}
