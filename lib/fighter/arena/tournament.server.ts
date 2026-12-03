@@ -6,6 +6,7 @@ import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { calculateAge } from "@/lib/fighter-card-age";
 import { ARENA_MODALITIES, arenaAgeGroup, isLegend, type ArenaModality } from "./config";
 import { arenaName, loadStudentsCore } from "./arena.server";
+import { createInAppNotification } from "@/lib/notifications/in-app";
 
 /**
  * Torneio do mês da Arena (por pontos).
@@ -243,6 +244,43 @@ function decide(a: string, b: string, sa: Score, sb: Score): string {
 
 // ------------------------------------------------------------------ avanço da chave
 
+// ------------------------------------------------------------------ avisos (notificação + push)
+
+/** «nos quartos de final», «nas meias-finais», «na final». */
+function roundIn(round: number, total: number): string {
+  const l = roundLabel(round, total).toLowerCase();
+  return l === "final" ? "na final" : l.startsWith("meias") ? `nas ${l}` : `nos ${l}`;
+}
+const tourHref = (id: string) => `/dashboard/fighter/arena/torneio/${id}`;
+async function namesOf(ids: (string | null)[]): Promise<Map<string, string>> {
+  const core = await loadStudentsCore([...new Set(ids.filter(Boolean) as string[])]);
+  return new Map([...core.values()].map((s) => [s.id, arenaName(s.name, s.nickname)]));
+}
+async function notify(studentId: string, title: string, body: string, href: string) {
+  try { await createInAppNotification(db(), { studentId, type: "GENERAL", title, body, href }); }
+  catch (e) { console.error("[arena] aviso:", e instanceof Error ? e.message : e); }
+}
+/** Avisa os dois lados de cada confronto novo (sorteio ou fase seguinte). */
+async function notifyPairs(t: TournamentRow, rows: { round: number; aStudentId: string | null; bStudentId: string | null; endsAt: string }[], total: number) {
+  if (rows.length === 0) return;
+  const { m0 } = parseMonth(t.month);
+  const names = await namesOf(rows.flatMap((r) => [r.aStudentId, r.bStudentId]));
+  for (const r of rows) {
+    const until = new Date(new Date(r.endsAt).getTime() - 1).toLocaleDateString("pt-PT", { day: "numeric", timeZone: "Europe/Lisbon" });
+    for (const [me, op] of [[r.aStudentId, r.bStudentId], [r.bStudentId, r.aStudentId]] as const) {
+      if (!me) continue;
+      const first = r.round === 1;
+      if (!op) await notify(me, `🏆 Torneio de ${monthName(m0)}: passas sem adversário ${roundIn(r.round, total)}`, "Avanças diretamente para a fase seguinte.", tourHref(t.id));
+      else await notify(
+        me,
+        first ? `🏆 Sorteio feito! ${roundIn(r.round, total)[0].toUpperCase()}${roundIn(r.round, total).slice(1)} contra ${names.get(op) ?? "um colega"}` : `🏆 Passaste! Agora ${roundIn(r.round, total)} contra ${names.get(op) ?? "um colega"}`,
+        `Passa quem fizer mais Pontos de Arena até dia ${until}. As vitórias contam a dobrar.`,
+        tourHref(t.id),
+      );
+    }
+  }
+}
+
 function shuffle<T>(arr: T[]): T[] {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) { const j = randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
@@ -264,7 +302,8 @@ export async function syncTournament(t: TournamentRow, now = new Date()): Promis
     const { data: e } = await c.from("ArenaTournamentEntry").select("studentId, createdAt").eq("tournamentId", t.id).order("createdAt");
     const entries = ((e ?? []) as { studentId: string }[]).map((r) => r.studentId).filter((id) => !isLegend(id));
     if (entries.length < TOURNAMENT_MIN_ENTRIES) {
-      await c.from("ArenaTournament").update({ status: "CANCELLED" }).eq("id", t.id).eq("status", "REGISTRATION");
+      const { data: upd } = await c.from("ArenaTournament").update({ status: "CANCELLED" }).eq("id", t.id).eq("status", "REGISTRATION").select("id");
+      if (upd?.length) for (const id of entries) await notify(id, `Torneio de ${monthName(m0)} cancelado`, `Houve menos de ${TOURNAMENT_MIN_ENTRIES} inscritos. As inscrições do próximo abrem no dia 25.`, "/dashboard/fighter/arena");
       return { ...t, status: "CANCELLED" };
     }
     const size: 8 | 16 = entries.length >= 12 ? 16 : 8;
@@ -280,8 +319,13 @@ export async function syncTournament(t: TournamentRow, now = new Date()): Promis
     }));
     const { error } = await c.from("ArenaTournamentMatch").upsert(rows, { onConflict: "tournamentId,round,slot", ignoreDuplicates: true });
     if (error) { console.error("[arena] draw:", error.message); return t; }
-    await c.from("ArenaTournament").update({ status: "RUNNING", size }).eq("id", t.id).eq("status", "REGISTRATION");
+    const { data: upd } = await c.from("ArenaTournament").update({ status: "RUNNING", size }).eq("id", t.id).eq("status", "REGISTRATION").select("id");
     t = { ...t, status: "RUNNING", size };
+    if (upd?.length) {
+      // Lê a chave gravada (se dois pedidos sortearam ao mesmo tempo, vale a que ficou na base de dados).
+      const { data: drawn } = await c.from("ArenaTournamentMatch").select("round, aStudentId, bStudentId, endsAt").eq("tournamentId", t.id).eq("round", 1);
+      await notifyPairs(t, (drawn ?? []) as MatchRow[], phaseWindows(y, m0, size).length);
+    }
   }
   if (t.status !== "RUNNING" || !t.size) return t;
   const modOf = await entryModalities(t.id);
@@ -301,12 +345,24 @@ export async function syncTournament(t: TournamentRow, now = new Date()): Promis
         m.aScore = sc.get(a)!.score; m.bScore = sc.get(b)!.score;
         m.winnerStudentId = decide(a, b, sc.get(a)!, sc.get(b)!);
       }
-      await c.from("ArenaTournamentMatch").update({ aScore: m.aScore, bScore: m.bScore, winnerStudentId: m.winnerStudentId }).eq("id", m.id).is("winnerStudentId", null);
+      const { data: closed } = await c.from("ArenaTournamentMatch").update({ aScore: m.aScore, bScore: m.bScore, winnerStudentId: m.winnerStudentId }).eq("id", m.id).is("winnerStudentId", null).select("id");
+      const loser = a && b ? (m.winnerStudentId === a ? b : a) : null;
+      if (closed?.length && loser) {
+        const names = await namesOf([m.winnerStudentId]);
+        const mine = loser === a ? m.aScore : m.bScore, theirs = loser === a ? m.bScore : m.aScore;
+        await notify(
+          loser,
+          round === totalRounds ? `🥈 És vice-campeão do torneio de ${monthName(m0)}!` : `Ficaste ${roundIn(round, totalRounds)} do torneio`,
+          `${names.get(m.winnerStudentId!) ?? "O teu adversário"} fez ${theirs} pontos e tu ${mine}. No próximo mês há mais: as inscrições abrem no dia 25.`,
+          tourHref(t.id),
+        );
+      }
     }
     if (matches.some((m) => !m.winnerStudentId)) return t;
     if (round === totalRounds) {
       const champ = matches[0].winnerStudentId;
-      await c.from("ArenaTournament").update({ status: "DONE", championStudentId: champ }).eq("id", t.id).eq("status", "RUNNING");
+      const { data: upd } = await c.from("ArenaTournament").update({ status: "DONE", championStudentId: champ }).eq("id", t.id).eq("status", "RUNNING").select("id");
+      if (upd?.length && champ) await notify(champ, `🏆 És o campeão do torneio de ${monthName(m0)}!`, `Ganhaste o troféu e +${TOURNAMENT_CHAMPION_BONUS} pontos no ranking do mês.`, tourHref(t.id));
       return { ...t, status: "DONE", championStudentId: champ };
     }
     // Cria a fase seguinte (se ainda não existir).
@@ -316,9 +372,48 @@ export async function syncTournament(t: TournamentRow, now = new Date()): Promis
       const a = matches[s * 2].winnerStudentId, b = matches[s * 2 + 1]?.winnerStudentId ?? null;
       next.push({ tournamentId: t.id, round: round + 1, slot: s, aStudentId: a, bStudentId: b, startsAt: w.start.toISOString(), endsAt: w.end.toISOString(), winnerStudentId: a && b ? null : a ?? b });
     }
-    await c.from("ArenaTournamentMatch").upsert(next, { onConflict: "tournamentId,round,slot", ignoreDuplicates: true });
+    // Só os confrontos que este pedido criou voltam (os repetidos são ignorados): avisa-os uma vez.
+    const { data: created } = await c.from("ArenaTournamentMatch").upsert(next, { onConflict: "tournamentId,round,slot", ignoreDuplicates: true }).select("round, aStudentId, bStudentId, endsAt");
+    await notifyPairs(t, (created ?? []) as MatchRow[], totalRounds);
   }
   return t;
+}
+
+/**
+ * Tarefa diária: faz avançar os torneios em curso (mesmo sem ninguém abrir a Arena) e, a 2 dias do
+ * fim de cada fase, avisa quem vai atrás no seu confronto.
+ */
+export async function runTournamentDaily(now = new Date()): Promise<{ synced: number; reminded: number }> {
+  const c = db();
+  const t = lisbonToday(now);
+  const prev = new Date(Date.UTC(t.y, t.m0 - 1, 1));
+  const { data } = await c.from("ArenaTournament").select("*").in("status", ["REGISTRATION", "RUNNING"])
+    .in("month", [monthKey(t.y, t.m0), monthKey(prev.getUTCFullYear(), prev.getUTCMonth())]);
+  let synced = 0, reminded = 0;
+  for (const row of (data ?? []) as TournamentRow[]) {
+    const s = await syncTournament(row, now);
+    synced++;
+    if (s.status !== "RUNNING" || !s.size) continue;
+    const { data: ms } = await c.from("ArenaTournamentMatch").select("*").eq("tournamentId", s.id).is("winnerStudentId", null).lte("startsAt", now.toISOString()).gt("endsAt", now.toISOString());
+    const live = ((ms ?? []) as MatchRow[]).filter((m) => m.aStudentId && m.bStudentId && Math.ceil((new Date(m.endsAt).getTime() - now.getTime()) / 86_400_000) === 2);
+    if (live.length === 0) continue;
+    const modOf = await entryModalities(s.id);
+    const total = phaseWindows(parseMonth(s.month).y, parseMonth(s.month).m0, s.size).length;
+    for (const m of live) {
+      const a = m.aStudentId!, b = m.bStudentId!;
+      const sc = await phaseScores([a, b], modOf, m.startsAt, m.endsAt);
+      const sa = sc.get(a)!.score, sb = sc.get(b)!.score;
+      if (sa === sb) continue;
+      const behind = sa < sb ? a : b, gap = Math.abs(sa - sb);
+      const href = tourHref(s.id);
+      // Uma vez por fase (se a tarefa correr duas vezes no mesmo dia, não repete).
+      const { count } = await c.from("Notification").select("id", { count: "exact", head: true }).eq("studentId", behind).eq("href", href).gte("created_at", m.startsAt).like("title", "%pontos atrás%");
+      if ((count ?? 0) > 0) continue;
+      await notify(behind, `⏳ Estás ${gap} pontos atrás ${roundIn(m.round, total)}`, "Faltam 2 dias para fechar a fase. Uma vitória vale o dobro: vai à Arena!", href);
+      reminded++;
+    }
+  }
+  return { synced, reminded };
 }
 
 // ------------------------------------------------------------------ leitura
