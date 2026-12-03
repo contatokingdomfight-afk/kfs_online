@@ -30,7 +30,7 @@ export function TournamentRegistration({ state }: { state: TournamentRegistratio
       setEnrolled(modality);
       setMsg({
         ok: true,
-        text: !modality ? "Saíste do torneio." : enrolled ? `Agora entras com ${nameOf(modality)}.` : `Estás inscrito com ${nameOf(modality)}! O sorteio é no dia 1.`,
+        text: !modality ? "Saíste do torneio." : enrolled ? `Agora entras com ${nameOf(modality)}.` : `Estás inscrito com ${nameOf(modality)}! O sorteio é no dia ${state.drawDay}.`,
       });
     });
   };
@@ -42,7 +42,7 @@ export function TournamentRegistration({ state }: { state: TournamentRegistratio
         <div className="min-w-0 flex-1">
           <h2 id="tour-reg" className="m-0 text-base font-bold text-[var(--text-primary)]">Torneio de {monthLabel}</h2>
           <p className="m-0 mt-0.5 text-sm text-[var(--text-secondary)]">
-            Todas as modalidades juntas. Inscrições até dia {closesDay}. Em cada fase passa quem fizer mais Pontos de Arena com a sua modalidade, e as vitórias contam a dobrar. O campeão ganha 🏆 e +150 pontos.
+            Todas as modalidades juntas. Inscrições até dia {closesDay}, sorteio no dia {state.drawDay}. Em cada fase passa quem fizer mais Pontos de Arena com a sua modalidade, e as vitórias contam a dobrar. O campeão ganha 🏆 e +150 pontos.
           </p>
           <p className="m-0 mt-1 text-xs text-[var(--text-secondary)]">{count} {count === 1 ? "inscrito" : "inscritos"} até agora</p>
         </div>

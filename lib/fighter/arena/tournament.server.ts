@@ -9,7 +9,7 @@ import { arenaName, loadStudentsCore } from "./arena.server";
 
 /**
  * Torneio do mês da Arena (por pontos).
- * Inscrições do dia 25 ao fim do mês anterior; no dia 1 sorteiam-se os pares (16 lutadores com 12 ou
+ * Inscrições do dia 25 ao fim do mês anterior (dezembro de 2026: de 3 a 8); no dia 1 (9) sorteiam-se os pares (16 lutadores com 12 ou
  * mais inscritos, senão 8; menos de 4 = não há torneio). Um só torneio por escola e escalão, com todas
  * as modalidades juntas: cada aluno entra com uma das modalidades que treina e só contam os Pontos de
  * Arena feitos com ela (vitórias a dobrar). Desempate: mais vitórias; depois quem chegou primeiro.
@@ -51,10 +51,19 @@ const lastDay = (y: number, m0: number) => new Date(Date.UTC(y, m0 + 1, 0)).getU
 const monthKey = (y: number, m0: number) => `${new Date(Date.UTC(y, m0, 1)).toISOString().slice(0, 10)}`;
 const parseMonth = (key: string) => { const [y, m] = key.split("-").map(Number); return { y, m0: m - 1 }; };
 
+/**
+ * Meses com calendário próprio (inscrições dentro do próprio mês). O primeiro torneio (dezembro de
+ * 2026) abriu a meio do mês: inscrições de 3 a 8, sorteio no dia 9 e fases até 31.
+ */
+const SPECIAL: Record<string, { regFrom: number; regTo: number; p16: number[][]; p8: number[][] }> = {
+  "2026-12-01": { regFrom: 3, regTo: 8, p16: [[9, 14], [15, 20], [21, 26], [27, 31]], p8: [[9, 16], [17, 24], [25, 31]] },
+};
+
 /** Fases do mês: [início, fim[ de cada uma. */
 export function phaseWindows(y: number, m0: number, size: 8 | 16): { start: Date; end: Date; days: string }[] {
   const L = lastDay(y, m0);
-  const ranges = size === 16 ? [[1, 8], [9, 16], [17, 23], [24, L]] : [[1, 10], [11, 20], [21, L]];
+  const sp = SPECIAL[monthKey(y, m0)];
+  const ranges = sp ? (size === 16 ? sp.p16 : sp.p8) : size === 16 ? [[1, 8], [9, 16], [17, 23], [24, L]] : [[1, 10], [11, 20], [21, L]];
   return ranges.map(([a, b]) => ({ start: lisbonMidnight(y, m0, a), end: lisbonMidnight(y, m0, b + 1), days: `${a}–${b}` }));
 }
 export function roundLabel(round: number, total: number): string {
@@ -62,11 +71,20 @@ export function roundLabel(round: number, total: number): string {
   return fromEnd === 0 ? "Final" : fromEnd === 1 ? "Meias-finais" : fromEnd === 2 ? "Quartos de final" : "Oitavos de final";
 }
 
-/** Inscrições abertas (dia 25 até ao fim do mês): devolve o mês do torneio. */
-export function registrationMonth(now = new Date()): { y: number; m0: number } | null {
+/** Dia do sorteio (início da 1.ª fase) do torneio desse mês. */
+export const drawDay = (y: number, m0: number) => SPECIAL[monthKey(y, m0)]?.p8[0][0] ?? 1;
+
+/**
+ * Inscrições abertas: devolve o mês do torneio, o último dia de inscrição e o dia do sorteio.
+ * Normalmente do dia 25 ao fim do mês (para o mês seguinte); nos meses especiais, dentro do mês.
+ */
+export function registrationMonth(now = new Date()): { y: number; m0: number; closesDay: number; drawDay: number } | null {
   const t = lisbonToday(now);
+  const sp = SPECIAL[monthKey(t.y, t.m0)];
+  if (sp && t.d >= sp.regFrom && t.d <= sp.regTo) return { y: t.y, m0: t.m0, closesDay: sp.regTo, drawDay: drawDay(t.y, t.m0) };
   if (t.d < 25) return null;
-  return t.m0 === 11 ? { y: t.y + 1, m0: 0 } : { y: t.y, m0: t.m0 + 1 };
+  const next = t.m0 === 11 ? { y: t.y + 1, m0: 0 } : { y: t.y, m0: t.m0 + 1 };
+  return { ...next, closesDay: lastDay(t.y, t.m0), drawDay: drawDay(next.y, next.m0) };
 }
 
 // ------------------------------------------------------------------ tipos
@@ -151,7 +169,7 @@ export async function enrollInTournament(studentId: string, modality: ArenaModal
 }
 
 export type TournamentRegistrationState = {
-  monthLabel: string; closesDay: number; count: number;
+  monthLabel: string; closesDay: number; drawDay: number; count: number;
   /** Modalidade com que estou inscrito (null = não estou). */
   enrolled: ArenaModality | null;
   /** Modalidades que posso escolher (as que treino). */
@@ -171,10 +189,10 @@ export async function loadRegistration(studentId: string): Promise<TournamentReg
   const tid = (tour as { id: string } | null)?.id;
   const { data: entries } = tid ? await c.from("ArenaTournamentEntry").select("studentId, modality").eq("tournamentId", tid) : { data: [] };
   const rows = (entries ?? []) as { studentId: string; modality: ArenaModality }[];
-  const t = lisbonToday();
   return {
     monthLabel: monthName(reg.m0),
-    closesDay: lastDay(t.y, t.m0),
+    closesDay: reg.closesDay,
+    drawDay: reg.drawDay,
     count: rows.length,
     enrolled: rows.find((r) => r.studentId === studentId)?.modality ?? null,
     options: ARENA_MODALITIES.filter((m) => trained.includes(m.id)).map((m) => ({ id: m.id, name: m.name, icon: m.icon })),
@@ -225,7 +243,7 @@ export async function syncTournament(t: TournamentRow, now = new Date()): Promis
   const { y, m0 } = parseMonth(t.month);
   if (t.status === "DONE" || t.status === "CANCELLED") return t;
   if (t.status === "REGISTRATION") {
-    if (now < lisbonMidnight(y, m0, 1)) return t;
+    if (now < lisbonMidnight(y, m0, drawDay(y, m0))) return t;
     const { data: e } = await c.from("ArenaTournamentEntry").select("studentId, createdAt").eq("tournamentId", t.id).order("createdAt");
     const entries = ((e ?? []) as { studentId: string }[]).map((r) => r.studentId).filter((id) => !isLegend(id));
     if (entries.length < TOURNAMENT_MIN_ENTRIES) {
