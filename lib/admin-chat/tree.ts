@@ -5,8 +5,11 @@
  * de como um admin real diria isso, melhor o reconhecimento.
  */
 
+import type { ChatInsightKind } from "./insight-types";
+
 export type AdminChatAction =
   | { kind: "navigate"; href: string }
+  | { kind: "insight"; insight: ChatInsightKind }
   | { kind: "navigate-with-student"; hrefTemplate: string; studentPrompt: string }
   | { kind: "guided"; flow: "cadastro-presencial" }
   | { kind: "avaliar-performance" }
@@ -125,6 +128,12 @@ export const ADMIN_CHAT_TREE: AdminChatNode[] = [
     hint: "Pagamentos, despesas",
     children: [
       {
+        id: "financeiro-receita-mes",
+        label: "Quanto entrou este mês?",
+        aliases: ["quanto entrou", "quanto entrou este mes", "receita do mes", "falta receber", "quanto falta receber", "faturacao do mes", "recebido este mes", "quanto recebemos"],
+        action: { kind: "insight", insight: "revenue" },
+      },
+      {
         id: "financeiro-registar-pagamento",
         label: "Registar pagamento",
         aliases: ["registar pagamento", "lancar pagamento", "novo pagamento", "receber pagamento"],
@@ -213,9 +222,9 @@ export const ADMIN_CHAT_TREE: AdminChatNode[] = [
     children: [
       {
         id: "mensalidades-atraso",
-        label: "Quem está em atraso",
-        aliases: ["em atraso", "atrasados", "quem esta em atraso", "quem nao pagou", "devedores", "dividas", "atrasos"],
-        action: { kind: "navigate", href: "/admin/financeiro/mensalidades" },
+        label: "Quem está em atraso?",
+        aliases: ["em atraso", "atrasados", "quem esta em atraso", "quem nao pagou", "devedores", "dividas", "atrasos", "quem deve"],
+        action: { kind: "insight", insight: "late" },
       },
       {
         id: "mensalidades-gerar",
@@ -255,9 +264,16 @@ export const ADMIN_CHAT_TREE: AdminChatNode[] = [
         },
       },
       {
+        id: "mensalidades-autopay-resumo",
+        label: "Pagamentos automáticos",
+        aliases: ["pagamentos automaticos", "autopay", "falhas de cobranca", "cobrancas automaticas", "resumo pagamento automatico"],
+        hint: "Falhas e próximas cobranças",
+        action: { kind: "insight", insight: "autopay" },
+      },
+      {
         id: "mensalidades-autopay",
-        label: "Pagamento automático",
-        aliases: ["pagamento automatico", "debito automatico", "subscricao", "subscricoes", "autopay"],
+        label: "Pagamento automático de um aluno",
+        aliases: ["pagamento automatico", "debito automatico", "subscricao", "subscricoes"],
         hint: "Na ficha do aluno",
         action: {
           kind: "navigate-with-student",
@@ -281,15 +297,15 @@ export const ADMIN_CHAT_TREE: AdminChatNode[] = [
       },
       {
         id: "graduacao-exames",
-        label: "Exames marcados",
-        aliases: ["exames marcados", "proximos exames", "lista de exames", "horarios de exame", "agenda de exames"],
-        action: { kind: "navigate", href: "/coach/graduacao" },
+        label: "Exames esta semana",
+        aliases: ["exames marcados", "proximos exames", "lista de exames", "horarios de exame", "agenda de exames", "exames esta semana", "exames da semana"],
+        action: { kind: "insight", insight: "exams" },
       },
       {
         id: "graduacao-aptos",
-        label: "Alunos aptos",
-        aliases: ["aptos", "alunos aptos", "quem esta apto", "prontos para exame"],
-        action: { kind: "navigate", href: "/coach/graduacao?tab=aptos" },
+        label: "Quem está apto?",
+        aliases: ["aptos", "alunos aptos", "quem esta apto", "prontos para exame", "quem pode fazer exame"],
+        action: { kind: "insight", insight: "aptos" },
       },
       {
         id: "graduacao-aprovados",
@@ -417,8 +433,14 @@ export const ADMIN_CHAT_TREE: AdminChatNode[] = [
     id: "performance",
     label: "📈 Performance",
     aliases: ["performance e metas"],
-    hint: "Avaliar, metas",
+    hint: "Hoje, avaliar, metas",
     children: [
+      {
+        id: "resumo-hoje",
+        label: "Resumo de hoje",
+        aliases: ["hoje", "resumo", "resumo de hoje", "a tratar", "o que ha para tratar", "pendentes", "pendencias"],
+        action: { kind: "insight", insight: "today" },
+      },
       {
         id: "avaliar-performance",
         label: "Avaliar performance",
@@ -443,7 +465,7 @@ export const ADMIN_CHAT_TREE: AdminChatNode[] = [
 ];
 
 /** Atalhos mostrados por baixo das áreas, ao abrir o assistente. */
-export const ADMIN_CHAT_QUICK_IDS = ["mensalidades-atraso", "cupoes-criar", "graduacao-marcar-exame"] as const;
+export const ADMIN_CHAT_QUICK_IDS = ["mensalidades-atraso", "financeiro-receita-mes", "graduacao-aptos", "mensalidades-autopay-resumo"] as const;
 
 export function flattenAdminChatTree(
   nodes: AdminChatNode[] = ADMIN_CHAT_TREE,

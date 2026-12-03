@@ -23,6 +23,8 @@ import {
   searchStudentsForChat,
   type ChatStudentCard,
 } from "@/lib/admin-chat/actions";
+import { getChatInsight } from "@/lib/admin-chat/insights";
+import type { ChatAnswer, ChatAnswerTone, ChatInsightKind } from "@/lib/admin-chat/insight-types";
 
 type ChatOption = { label: string; value: string; hint?: string };
 
@@ -35,6 +37,7 @@ type ChatMessage = {
   grid?: boolean;
   mono?: boolean;
   students?: ChatStudentCard[];
+  answer?: ChatAnswer;
 };
 
 type Mode =
@@ -118,16 +121,23 @@ export function AdminChatWidget() {
   }, []);
 
   const openGreeting = useCallback(() => {
+    const todayId = newId();
     setMessages([
+      { id: todayId, from: "bot", text: "A carregar o resumo de hoje…" },
       {
         id: newId(),
         from: "bot",
-        text: "Olá! Escreve o nome de um aluno ou o que queres fazer. Também podes escolher uma área:",
+        text: "Escreve o nome de um aluno ou uma pergunta. Também podes escolher uma área:",
         options: ROOT_OPTIONS,
         grid: true,
       },
-      { id: newId(), from: "bot", text: "Pedidos frequentes:", options: QUICK_OPTIONS },
+      { id: newId(), from: "bot", text: "Perguntas frequentes:", options: QUICK_OPTIONS },
     ]);
+    void getChatInsight("today").then((res) =>
+      setMessages((prev) =>
+        prev.flatMap((m) => (m.id !== todayId ? [m] : "error" in res ? [] : [{ id: todayId, from: "bot" as const, text: "", answer: res }]))
+      )
+    );
     setMode({ kind: "menu", path: [] });
   }, []);
 
@@ -167,6 +177,11 @@ export function AdminChatWidget() {
       }
 
       switch (action.kind) {
+        case "insight": {
+          setMode({ kind: "menu", path: [] });
+          await showInsight(action.insight);
+          return;
+        }
         case "navigate": {
           pushBot(`Abrindo "${node.label}"...`);
           router.push(action.href);
@@ -259,6 +274,26 @@ export function AdminChatWidget() {
       "Encontrei mais do que um. Qual deles?",
       result.results.map((r) => ({ label: `${r.name} (${r.email})`, value: r.studentId }))
     );
+  }
+
+  async function showInsight(kind: ChatInsightKind) {
+    setBusy(true);
+    const res = await getChatInsight(kind);
+    setBusy(false);
+    if ("error" in res) {
+      pushBot(res.error);
+      return;
+    }
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: newId(),
+        from: "bot",
+        text: "",
+        answer: res,
+        options: res.actions.length > 0 ? res.actions.map((a) => ({ label: a.label, value: `__nav__${a.href}` })) : undefined,
+      },
+    ]);
   }
 
   /** Procura alunos e mostra cartões. Devolve false se não encontrou ninguém. */
@@ -503,6 +538,16 @@ export function AdminChatWidget() {
                   {m.text}
                 </div>
                 ) : null}
+                {m.answer ? (
+                  <AnswerCard
+                    answer={m.answer}
+                    onNavigate={(href) => router.push(href)}
+                    onStudent={(id) => {
+                      if (busy) return;
+                      void showStudentCards({ studentId: id });
+                    }}
+                  />
+                ) : null}
                 {m.students?.map((c) => (
                   <StudentCard key={c.studentId} card={c} onNavigate={(href) => router.push(href)} />
                 ))}
@@ -668,6 +713,96 @@ function StudentCard({ card, onNavigate }: { card: ChatStudentCard; onNavigate: 
           </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+const TONE_COLOR: Record<ChatAnswerTone, string> = { red: "#fca5a5", amber: "#fcd34d", blue: "#93c5fd", green: "#86efac" };
+const TONE_DOT: Record<ChatAnswerTone, string> = { red: "#ef4444", amber: "#f59e0b", blue: "#3b82f6", green: "#16a34a" };
+
+function AnswerCard({
+  answer,
+  onNavigate,
+  onStudent,
+}: {
+  answer: ChatAnswer;
+  onNavigate: (href: string) => void;
+  onStudent: (studentId: string) => void;
+}) {
+  return (
+    <div
+      style={{
+        alignSelf: "stretch",
+        padding: "10px 11px",
+        borderRadius: 12,
+        border: "1px solid var(--border)",
+        background: "var(--bg)",
+        display: "flex",
+        flexDirection: "column",
+        gap: 8,
+      }}
+    >
+      <div style={{ fontSize: 12, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.04em", color: "var(--text-secondary)" }}>
+        {answer.title}
+      </div>
+      {answer.big ? (
+        <div style={{ fontSize: 21, fontWeight: 800, lineHeight: 1.15 }}>
+          {answer.big.value}
+          {answer.big.sub ? <span style={{ fontSize: 13, fontWeight: 500, color: "var(--text-secondary)" }}> · {answer.big.sub}</span> : null}
+        </div>
+      ) : null}
+      {answer.progress != null ? (
+        <div style={{ height: 8, borderRadius: 99, background: "var(--bg-secondary)", overflow: "hidden" }}>
+          <span style={{ display: "block", height: "100%", width: `${Math.round(answer.progress * 100)}%`, background: "#16a34a" }} />
+        </div>
+      ) : null}
+      {answer.lines.length > 0 ? (
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          {answer.lines.map((l, i) => {
+            const clickable = Boolean(l.href || l.studentId);
+            const content = (
+              <>
+                {l.tone && !l.label.startsWith("·") ? (
+                  <span aria-hidden style={{ width: 8, height: 8, borderRadius: "50%", flexShrink: 0, background: TONE_DOT[l.tone] }} />
+                ) : null}
+                <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{l.label}</span>
+                {l.value ? <strong style={{ color: l.tone ? TONE_COLOR[l.tone] : "var(--text-primary)", whiteSpace: "nowrap" }}>{l.value}</strong> : null}
+                {l.note ? <span style={{ fontSize: 11.5, color: "var(--text-secondary)", whiteSpace: "nowrap" }}>{l.note}</span> : null}
+                {clickable ? <span aria-hidden style={{ color: "var(--text-secondary)" }}>›</span> : null}
+              </>
+            );
+            const style: React.CSSProperties = {
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              padding: "6px 0",
+              border: "none",
+              borderTop: i > 0 ? "1px dashed var(--border)" : "none",
+              fontSize: 13,
+              width: "100%",
+              textAlign: "left",
+              background: "none",
+              color: "var(--text-primary)",
+              font: "inherit",
+            };
+            return clickable ? (
+              <button
+                key={i}
+                type="button"
+                style={{ ...style, cursor: "pointer" }}
+                onClick={() => (l.studentId ? onStudent(l.studentId) : l.href ? onNavigate(l.href) : undefined)}
+              >
+                {content}
+              </button>
+            ) : (
+              <div key={i} style={style}>
+                {content}
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
+      {answer.foot ? <div style={{ fontSize: 11.5, color: "var(--text-secondary)" }}>{answer.foot}</div> : null}
     </div>
   );
 }
