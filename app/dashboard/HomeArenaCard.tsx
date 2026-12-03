@@ -54,7 +54,7 @@ async function renderCard(studentId: string) {
   const live = tours.find((t) => t.myMatch);
   const lm = live?.myMatch;
   const meSide = lm ? (lm.a?.me ? lm.a : lm.b) : null, opSide = lm ? (lm.a?.me ? lm.b : lm.a) : null;
-  const regOpen = reg && !reg.enrolled && reg.options.length > 0 ? reg : null;
+  const regOpen = reg && !reg.enrolled && !reg.spectator && reg.options.length > 0 ? reg : null;
 
   const next = CPU_TIERS.find((t) => t.tier === best + 1);
   const title = live && lm && meSide && opSide

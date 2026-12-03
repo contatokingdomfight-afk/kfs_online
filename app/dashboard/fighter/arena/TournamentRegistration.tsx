@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import type { ArenaModality } from "@/lib/fighter/arena/config";
 import type { TournamentRegistrationState } from "@/lib/fighter/arena/tournament.server";
 import { setTournamentEntry } from "./actions";
+import { EntrantList } from "./TournamentViews";
 
 /**
  * Inscrições do torneio do próximo mês (dia 25 até ao fim do mês). Um só torneio com todas as
@@ -19,6 +20,9 @@ export function TournamentRegistration({ state }: { state: TournamentRegistratio
   const [, start] = useTransition();
   const nameOf = (id: ArenaModality) => options.find((o) => o.id === id)?.name ?? "";
   const multi = options.length > 1;
+  const [showList, setShowList] = useState(state.spectator);
+  const mine = state.entrants.find((e) => e.me);
+  const entrants = [...state.entrants.filter((e) => !e.me), ...(enrolled ? [{ studentId: mine?.studentId ?? "me", name: "Tu", modality: enrolled, me: true }] : [])];
 
   const save = (modality: ArenaModality | null) => {
     setBusy(true); setMsg(null);
@@ -44,11 +48,11 @@ export function TournamentRegistration({ state }: { state: TournamentRegistratio
           <p className="m-0 mt-0.5 text-sm text-[var(--text-secondary)]">
             Todas as modalidades juntas. Inscrições até dia {closesDay}, sorteio no dia {state.drawDay}. Em cada fase passa quem fizer mais Pontos de Arena com a sua modalidade, e as vitórias contam a dobrar. O campeão ganha 🏆 e +150 pontos.
           </p>
-          <p className="m-0 mt-1 text-xs text-[var(--text-secondary)]">{count} {count === 1 ? "inscrito" : "inscritos"} até agora</p>
+          <p className="m-0 mt-1 text-xs text-[var(--text-secondary)]">{count} {count === 1 ? "inscrito" : "inscritos"} até agora{state.spectator ? " · como Lenda, acompanhas de fora" : ""}</p>
         </div>
       </div>
 
-      {multi && (
+      {!state.spectator && multi && (
         <fieldset className="m-0 mt-3 border-0 p-0">
           <legend className="mb-1.5 text-xs font-semibold text-[var(--text-secondary)]">{enrolled ? "Entras com" : "Com que modalidade queres entrar?"}</legend>
           <div className="flex flex-wrap gap-2" role="radiogroup">
@@ -72,7 +76,7 @@ export function TournamentRegistration({ state }: { state: TournamentRegistratio
         </fieldset>
       )}
 
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+      {!state.spectator && <div className="mt-3 flex flex-wrap items-center gap-2">
         {enrolled ? (
           <>
             <span className="text-sm font-bold text-[#22c55e]">✓ Inscrito{multi ? "" : ` com ${nameOf(enrolled)}`}</span>
@@ -85,7 +89,15 @@ export function TournamentRegistration({ state }: { state: TournamentRegistratio
             {busy ? "…" : `Inscrever-me${multi ? ` com ${nameOf(pick)}` : ""}`}
           </button>
         )}
-      </div>
+      </div>}
+      {count > 0 && (
+        <div className="mt-3">
+          <button type="button" onClick={() => setShowList((v) => !v)} aria-expanded={showList} className="cursor-pointer border-0 bg-transparent p-0 text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+            {showList ? "▾" : "▸"} Ver inscritos ({count})
+          </button>
+          {showList && <div className="mt-2"><EntrantList entrants={entrants} /></div>}
+        </div>
+      )}
       {msg && <p role="status" className={`m-0 mt-2 text-sm ${msg.ok ? "text-[#22c55e]" : "text-[#f87171]"}`}>{msg.text}</p>}
     </section>
   );

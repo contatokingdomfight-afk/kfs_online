@@ -23,7 +23,7 @@ export const TECHNIQUES: TechDef[] = [
   { id: "mt_cross", modality: "muaythai", name: "Direto", key: "cross", start: 1 },
   { id: "mt_kickF", modality: "muaythai", name: "Chute de frente", key: "kickF", start: 1 },
   { id: "mt_kickR", modality: "muaythai", name: "Chute de trás", key: "kickR", start: 1 },
-  { id: "mt_clinch", modality: "muaythai", name: "Clinch", key: "sweep", start: 0 },
+  { id: "mt_clinch", modality: "muaythai", name: "Agarrar (clinch ou queda)", key: "sweep", start: 1 },
   { id: "mt_jumpKnee", modality: "muaythai", name: "Joelhada voadora", key: "jumpKnee", start: 0 },
   { id: "mt_jumpElbow", modality: "muaythai", name: "Cotovelada voadora", key: "jumpElbow", start: 0 },
   { id: "mt_jumpKick", modality: "muaythai", name: "Chute voador", key: "jumpKick", start: 0 },
@@ -48,7 +48,7 @@ export const CLASSES_PER_CARD = 3;
 
 /** Ordem das cartas: desbloqueios intercalados com pratas; depois os ouros. */
 export const CARD_ORDER: { id: string; level: TechLevel }[] = (() => {
-  const unlocks = ["mt_clinch", "mt_jumpKnee", "bx_upper", "mt_jumpElbow", "bj_throw", "mt_jumpKick"];
+  const unlocks = ["mt_jumpKnee", "bx_upper", "mt_jumpElbow", "bj_throw", "mt_jumpKick"];
   const all = TECHNIQUES.map((t) => t.id);
   const out: { id: string; level: TechLevel }[] = [];
   const silver = [...all];

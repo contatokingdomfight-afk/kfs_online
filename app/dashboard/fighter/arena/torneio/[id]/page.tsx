@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getCurrentStudentId } from "@/lib/auth/get-current-student";
 import { requirePlan } from "@/lib/require-plan";
 import { loadTournament } from "@/lib/fighter/arena/tournament.server";
-import { Bracket, TournamentCard } from "../../TournamentViews";
+import { Bracket, EntrantList, TournamentCard } from "../../TournamentViews";
 
 export const metadata = { title: "Arena · Torneio" };
 
@@ -36,6 +36,10 @@ export default async function ArenaTorneioPage({ params }: Props) {
           <Bracket view={view} />
         </section>
       )}
+      <section className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4">
+        <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-[var(--text-secondary)]">Inscritos ({view.entrants.length})</h2>
+        <EntrantList entrants={view.entrants} />
+      </section>
     </div>
   );
 }

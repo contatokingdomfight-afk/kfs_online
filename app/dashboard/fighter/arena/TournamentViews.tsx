@@ -121,3 +121,19 @@ export function Bracket({ view }: { view: TournamentView }) {
     </div>
   );
 }
+
+/** Lista dos inscritos com a modalidade com que entraram. */
+export function EntrantList({ entrants }: { entrants: { studentId: string; name: string; modality: ArenaModality; me: boolean }[] }) {
+  if (entrants.length === 0) return <p className="m-0 text-sm text-[var(--text-secondary)]">Ainda ninguém se inscreveu.</p>;
+  return (
+    <ol className="m-0 grid list-none grid-cols-1 gap-x-4 gap-y-1 p-0 text-sm sm:grid-cols-2">
+      {entrants.map((e, i) => (
+        <li key={e.studentId} className={`flex min-w-0 items-center gap-1 ${e.me ? "font-bold text-[var(--text-primary)]" : "text-[var(--text-primary)]"}`}>
+          <span className="w-6 shrink-0 text-right tabular-nums text-[var(--text-secondary)]">{i + 1}.</span>
+          <ModTag m={e.modality} />
+          <span className="truncate">{e.me ? "Tu" : e.name}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}

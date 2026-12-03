@@ -106,6 +106,8 @@ export type TournamentView = {
   myState: "in" | "out" | "champion" | "none";
   championName: string | null;
   entries: number;
+  /** Todos os inscritos com a modalidade com que entraram. */
+  entrants: TournamentEntrant[];
 };
 
 // ------------------------------------------------------------------ inscrição
@@ -174,28 +176,37 @@ export type TournamentRegistrationState = {
   enrolled: ArenaModality | null;
   /** Modalidades que posso escolher (as que treino). */
   options: { id: ArenaModality; name: string; icon: string }[];
+  /** Lendas: só acompanham (sem inscrição). */
+  spectator: boolean;
+  /** Quem já se inscreveu (por ordem de chegada). */
+  entrants: TournamentEntrant[];
 };
+export type TournamentEntrant = { studentId: string; name: string; modality: ArenaModality; me: boolean };
 /** Estado das inscrições (dia 25 ao fim do mês) para o aluno. */
 export async function loadRegistration(studentId: string): Promise<TournamentRegistrationState | null> {
   const reg = registrationMonth();
-  if (!reg || isLegend(studentId)) return null;
+  if (!reg) return null;
+  const spectator = isLegend(studentId);
   const ctx = await studentContext(studentId);
-  if (!ctx || ctx.status !== "ATIVO") return null;
+  if (!ctx || (!spectator && ctx.status !== "ATIVO")) return null;
   const c = db();
   const [{ data: tour }, trained] = await Promise.all([
     c.from("ArenaTournament").select("id").eq("schoolId", ctx.schoolId).eq("ageGroup", ctx.ageGroup).eq("month", monthKey(reg.y, reg.m0)).maybeSingle(),
     trainedArenaModalities(studentId),
   ]);
   const tid = (tour as { id: string } | null)?.id;
-  const { data: entries } = tid ? await c.from("ArenaTournamentEntry").select("studentId, modality").eq("tournamentId", tid) : { data: [] };
+  const { data: entries } = tid ? await c.from("ArenaTournamentEntry").select("studentId, modality").eq("tournamentId", tid).order("createdAt") : { data: [] };
   const rows = (entries ?? []) as { studentId: string; modality: ArenaModality }[];
+  const core = await loadStudentsCore(rows.map((r) => r.studentId));
   return {
+    spectator,
+    entrants: rows.map((r) => { const s = core.get(r.studentId); return { studentId: r.studentId, name: s ? arenaName(s.name, s.nickname) : "Fighter", modality: r.modality, me: r.studentId === studentId }; }),
     monthLabel: monthName(reg.m0),
     closesDay: reg.closesDay,
     drawDay: reg.drawDay,
     count: rows.length,
     enrolled: rows.find((r) => r.studentId === studentId)?.modality ?? null,
-    options: ARENA_MODALITIES.filter((m) => trained.includes(m.id)).map((m) => ({ id: m.id, name: m.name, icon: m.icon })),
+    options: spectator ? [] : ARENA_MODALITIES.filter((m) => trained.includes(m.id)).map((m) => ({ id: m.id, name: m.name, icon: m.icon })),
   };
 }
 
@@ -334,6 +345,7 @@ function toView(t: TournamentRow, matches: MatchRow[], live: Map<string, Score>,
     myState: t.championStudentId === studentId ? "champion" : !inAny ? "none" : lostAny ? "out" : "in",
     championName: t.championStudentId ? names.get(t.championStudentId) ?? "Fighter" : null,
     entries: modOf.size,
+    entrants: [...modOf.entries()].map(([id, mod]) => ({ studentId: id, name: names.get(id) ?? "Fighter", modality: mod, me: id === studentId })),
   };
 }
 
@@ -352,6 +364,7 @@ async function buildViews(rows: TournamentRow[], studentId: string): Promise<Tou
   const people = new Set<string>();
   for (const x of matches) { if (x.aStudentId) people.add(x.aStudentId); if (x.bStudentId) people.add(x.bStudentId); }
   for (const t of synced) if (t.championStudentId) people.add(t.championStudentId);
+  for (const x of entries) people.add(x.studentId);
   const core = await loadStudentsCore([...people]);
   const names = new Map([...core.values()].map((s) => [s.id, arenaName(s.name, s.nickname)]));
   const now = new Date();

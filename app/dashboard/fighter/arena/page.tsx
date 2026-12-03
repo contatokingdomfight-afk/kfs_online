@@ -115,8 +115,8 @@ export default async function ArenaPage({ searchParams }: PageProps) {
         </p>
       )}
 
-      {registration && registration.options.length > 0 && <TournamentRegistration state={registration} />}
-      {tournaments.filter((t) => t.myState !== "none" || t.status === "RUNNING").slice(0, 3).map((t) => <TournamentCard key={t.id} view={t} />)}
+      {registration && (registration.options.length > 0 || registration.spectator) && <TournamentRegistration state={registration} />}
+      {tournaments.slice(0, 3).map((t) => <TournamentCard key={t.id} view={t} />)}
 
       {summary && summary.received.length > 0 && (
         <section className={card}>

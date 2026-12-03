@@ -247,7 +247,7 @@ const MOVESETS: Record<ArenaModality, MoveSet> = { muaythai: BASE_MOVES, boxe: B
 
 /** Nomes dos botões por modalidade (null = o botão não existe nessa modalidade). */
 export const MOVESET_UI: Record<ArenaModality, { jab: string; cross: string; kickF: string; kickR: string; sweep: string | null; jump: boolean }> = {
-  muaythai: { jab: "JAB", cross: "DIRETO", kickF: "FRENTE", kickR: "TRÁS", sweep: "CLINCH", jump: true },
+  muaythai: { jab: "JAB", cross: "DIRETO", kickF: "FRENTE", kickR: "TRÁS", sweep: "AGARRAR", jump: true },
   boxe: { jab: "JAB", cross: "DIRETO", kickF: "GANCHO", kickR: "UPPER", sweep: null, jump: false },
   bjj: { jab: "PEGADA", cross: "EMPURRA", kickF: "QUEDA", kickR: "RASPA", sweep: "PROJETA", jump: false },
 };
@@ -428,12 +428,12 @@ export class ArenaEngine {
     this.hooks.sfx?.("whoosh");
   }
 
-  /** Muay Thai: o botão de queda agarra para o clinch (só de perto e com o adversário de pé). */
-  private tryClinch(f: Fighter): boolean {
+  /** Muay Thai: agarrar para o clinch (só de perto e com o adversário de pé). quiet = sem aviso se não der. */
+  private tryClinch(f: Fighter, quiet = false): boolean {
     const o = f === this.p ? this.c : this.p;
     const standing = o.state === "idle" || o.state === "walk" || o.state === "block" || o.state === "hit" || (o.state === "attack" && !o.move?.air);
     if (this.training || Math.abs(o.x - f.x) > CLINCH_RANGE || !standing || o.h > 0 || f.exhausted || f.st < 10) {
-      if (f.side === "p") this.float(f.x, 120, this.training ? "só em combate" : "chega-te mais!", "#94a3b8", 8);
+      if (f.side === "p" && !quiet) this.float(f.x, 120, this.training ? "só em combate" : "chega-te mais!", "#94a3b8", 8);
       return false;
     }
     f.st -= 6;
@@ -495,7 +495,11 @@ export class ArenaEngine {
 
   private startMove(f: Fighter, name: ArenaMoveName): boolean {
     if (name !== "special" && this.locked(f, name)) return false;
-    if (name === "sweep" && !f.noJump) return this.tryClinch(f);
+    // Muay Thai: AGARRAR sorteia entre o clinch e a queda (se o clinch não der, sai a queda).
+    if (name === "sweep" && !f.noJump) {
+      if (this.training) return this.tryClinch(f);
+      if (Math.random() < 0.5 && this.tryClinch(f, true)) return true;
+    }
     const m = f.moves[name];
     if (m.cost && f.sp < m.cost) { if (f.side === "p") this.float(f.x, 120, "sem ⚡", "#94a3b8", 9); return false; }
     if (f.exhausted || f.st < m.st * 0.5) { if (f.side === "p") this.float(f.x, 120, "sem energia", "#38bdf8", 9); return false; }
