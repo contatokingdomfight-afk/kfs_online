@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getCurrentStudentId } from "@/lib/auth/get-current-student";
 import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { createInAppNotification } from "@/lib/notifications/in-app";
-import { ARENA_DAILY_SCORED_MATCHES, ARENA_MIN_DURATION_SEC, ARENA_MODALITIES, arenaPoints, cpuTierStatus, getCpuTier, type ArenaModality } from "@/lib/fighter/arena/config";
+import { ARENA_DAILY_SCORED_MATCHES, ARENA_MIN_DURATION_SEC, ARENA_MODALITIES, arenaPoints, cpuTierStatus, getCpuTier, previousTier, type ArenaModality } from "@/lib/fighter/arena/config";
 import { ARENA_REMATCH_DAYS, findOpenRematch } from "@/lib/fighter/arena/arena.server";
 import { enrollInTournament } from "@/lib/fighter/arena/tournament.server";
 import { canChallenge, countScoredToday, loadCpuLadder } from "@/lib/fighter/arena/arena.server";
@@ -98,16 +98,21 @@ export async function recordArenaMatch(ctx: ArenaMatchContext, result: ArenaResu
   let note: string | null = rematchOf && won && points > 0 ? "Revanche ganha! +50% de pontos." : rematchOf && !won ? "Revanche perdida. Treina e volta a tentar." : points === 0 && scoredToday >= ARENA_DAILY_SCORED_MATCHES
     ? `Já fizeste ${ARENA_DAILY_SCORED_MATCHES} combates com pontos hoje. Os seguintes contam só para treinar.`
     : null;
-  // Progresso na escada: desbloqueou o seguinte, ou quanto falta.
-  const next = cpuTier ? getCpuTier(cpuTier + 1) : undefined;
-  if (!note && ctx.mode === "CPU" && won && cpuTier && next && ladder) {
+  // Progresso na escada (só dentro da mesma modalidade): desbloqueou o seguinte, ou quanto falta.
+  const nextCand = cpuTier ? getCpuTier(cpuTier + 1) : undefined;
+  const next = nextCand && previousTier(nextCand.tier) === cpuTier ? nextCand : undefined;
+  let nextOpen = false;
+  if (ctx.mode === "CPU" && cpuTier && next && ladder) {
     const before = ladder.status(next.tier);
-    const after = cpuTierStatus(next.tier, { ...ladder.wins, [cpuTier]: (ladder.wins[cpuTier] ?? 0) + 1 }, ladder.level, ladder.legend);
-    if (after.open && !before.open) note = `Desbloqueaste o ${next.name}!`;
-    else if (!after.open && after.winsHave < after.winsNeeded) note = `Mais ${after.winsNeeded - after.winsHave} vitória(s) contra o ${getCpuTier(cpuTier)!.name} para desbloquear o ${next.name}.`;
-    else if (!after.open && !after.levelOk) note = `Para lutar com o ${next.name} precisas do nível ${after.levelNeeded} (treina para subir).`;
+    const after = cpuTierStatus(next.tier, { ...ladder.wins, [cpuTier]: (ladder.wins[cpuTier] ?? 0) + (won ? 1 : 0) }, ladder.level, ladder.legend);
+    nextOpen = after.open;
+    let progress: string | null = null;
+    if (won && after.open && !before.open) progress = `Desbloqueaste o ${next.name}!`;
+    else if (!after.open && after.winsHave < after.winsNeeded) progress = `Mais ${after.winsNeeded - after.winsHave} ${after.winsNeeded - after.winsHave === 1 ? "vitória" : "vitórias"} contra o ${getCpuTier(cpuTier)!.name} para desbloquear o ${next.name}.`;
+    else if (!after.open && !after.levelOk) progress = `Para lutar com o ${next.name} precisas do nível ${after.levelNeeded} (treina para subir).`;
+    if (progress) note = note ? `${note} ${progress}` : progress;
   }
-  return { points, note };
+  return { points, note, nextOpen };
 }
 
 /** Inscrição (ou desistência) no torneio do próximo mês. */

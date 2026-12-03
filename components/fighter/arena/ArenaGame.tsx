@@ -27,7 +27,7 @@ import s from "./ArenaGame.module.css";
 
 const pixel = Press_Start_2P({ weight: "400", subsets: ["latin"], variable: "--font-pixel", display: "swap" });
 
-export type ArenaFinishResponse = { points: number; note?: string | null; error?: string | null };
+export type ArenaFinishResponse = { points: number; note?: string | null; error?: string | null; /** CPU: o sparring seguinte já está desbloqueado. */ nextOpen?: boolean };
 
 type Props = {
   player: ArenaFighterSetup;
@@ -715,7 +715,7 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
               <div className={s.tip} dangerouslySetInnerHTML={{ __html: `<b>Dica do coach:</b> ${coachTip(st)}` }} />
               <div className={s.row}>
                 <button type="button" className={`${s.btn} ${s.pri}`} onClick={() => void begin(false)}>Revanche</button>
-                {result.won && nextHref && <Link href={nextHref} className={s.btn}>{nextLabel ?? "Seguinte"}</Link>}
+                {result.won && nextHref && saved?.nextOpen && <Link href={nextHref} className={s.btn}>{nextLabel ?? "Seguinte"}</Link>}
                 <button type="button" className={s.btn} onClick={goBack}>Voltar à Arena</button>
               </div>
             </div>
