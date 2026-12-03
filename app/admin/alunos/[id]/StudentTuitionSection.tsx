@@ -50,7 +50,7 @@ export async function StudentTuitionSection({ supabase, studentId, sectionTitle 
     : null;
 
   return (
-    <section style={{ marginTop: 18 }}>
+    <section id="mensalidade" style={{ marginTop: 18, scrollMarginTop: 80 }}>
       <h2 style={sectionTitle}>Mensalidade</h2>
       <StudentTuitionControls
         studentId={studentId}

@@ -1571,6 +1571,24 @@ html[data-kfs-native="capacitor"] body {
   }
 }
 
+/* Telemóvel: o assistente aberto ocupa o ecrã inteiro (o próprio painel tem o botão fechar). */
+@media (max-width: 640px) {
+  .admin-chat-fab-wrap[data-open="true"] .admin-chat-panel {
+    position: fixed;
+    inset: 0;
+    width: 100vw !important;
+    height: 100dvh !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    border: 0 !important;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .admin-chat-fab-wrap[data-open="true"] .admin-chat-fab {
+    display: none !important;
+  }
+}
+
 /* Texto Markdown de unidades de curso (aulas em formato de artigo). */
 .unit-markdown {
   color: var(--text-primary);

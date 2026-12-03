@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { X, MessageCircle } from "lucide-react";
 import {
+  ADMIN_CHAT_QUICK_IDS,
   ADMIN_CHAT_TREE,
   findNodeById,
   type AdminChatNode,
@@ -13,18 +14,27 @@ import {
   matchControlCommand,
   matchGlobal,
   extractAvaliarPerformanceName,
+  STRONG_MATCH_SCORE,
 } from "@/lib/admin-chat/match";
 import { cadastroPresencialFlow, type ChatFlow, type ChatPrompt, type FlowContext } from "@/lib/admin-chat/guided-flows";
-import { getSchoolsForChat, searchStudentsForChat } from "@/lib/admin-chat/actions";
+import {
+  getSchoolsForChat,
+  getStudentCardsForChat,
+  searchStudentsForChat,
+  type ChatStudentCard,
+} from "@/lib/admin-chat/actions";
 
-type ChatOption = { label: string; value: string };
+type ChatOption = { label: string; value: string; hint?: string };
 
 type ChatMessage = {
   id: string;
   from: "bot" | "user";
   text: string;
   options?: ChatOption[];
+  /** Opções em grelha de 2 colunas, com o `hint` por baixo (áreas do menu inicial). */
+  grid?: boolean;
   mono?: boolean;
+  students?: ChatStudentCard[];
 };
 
 type Mode =
@@ -33,9 +43,28 @@ type Mode =
   | { kind: "student-search"; label: string; onResolved: (studentId: string, name: string) => void }
   | { kind: "matricula-choice" };
 
-const ROOT_OPTIONS: ChatOption[] = ADMIN_CHAT_TREE.map((n) => ({ label: n.label, value: n.id }));
+const ROOT_OPTIONS: ChatOption[] = ADMIN_CHAT_TREE.map((n) => ({ label: n.label, value: n.id, hint: n.hint }));
+const QUICK_OPTIONS: ChatOption[] = ADMIN_CHAT_QUICK_IDS.map((id) => findNodeById(id)).flatMap((n) =>
+  n ? [{ label: n.label, value: n.id }] : []
+);
 const HOME_VALUE = "__home__";
 const BACK_VALUE = "__back__";
+const STUDENT_PREFIX = "__stu__";
+
+const euro = (n: number) => n.toLocaleString("pt-PT", { style: "currency", currency: "EUR" });
+
+/** Ações rápidas do cartão do aluno (links diretos). */
+function studentCardActions(c: ChatStudentCard): { label: string; href: string; primary?: boolean }[] {
+  const base = `/admin/alunos/${c.studentId}`;
+  return [
+    { label: "Abrir ficha", href: base, primary: true },
+    { label: "Registar pagamento", href: `/admin/financeiro/novo?studentId=${c.studentId}` },
+    ...(c.lateCount > 0 ? [{ label: "Link de pagamento", href: `${base}#em-atraso` }] : []),
+    { label: "Mensalidade / pausa", href: `${base}#mensalidade` },
+    { label: "Avaliar", href: `${base}?avaliar=1` },
+    { label: "Exames (aptos)", href: "/coach/graduacao?tab=aptos" },
+  ];
+}
 
 function newId(): string {
   return Math.random().toString(36).slice(2);
@@ -66,6 +95,12 @@ export function AdminChatWidget() {
     if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
   }, [messages, open]);
 
+  // Telemóvel: o painel cobre o ecrã — fecha quando um atalho muda de página.
+  const pathname = usePathname();
+  useEffect(() => {
+    if (window.matchMedia("(max-width: 640px)").matches) setOpen(false);
+  }, [pathname]);
+
   const pushBot = useCallback((text: string, options?: ChatOption[], mono?: boolean) => {
     setMessages((prev) => [...prev, { id: newId(), from: "bot", text, options, mono }]);
   }, []);
@@ -76,18 +111,22 @@ export function AdminChatWidget() {
 
   const resetToRoot = useCallback(() => {
     setMode({ kind: "menu", path: [] });
-    pushBot("Voltamos ao início. O que precisas?", withNavOptions(ROOT_OPTIONS, false));
-  }, [pushBot]);
+    setMessages((prev) => [
+      ...prev,
+      { id: newId(), from: "bot", text: "Voltamos ao início. Escreve o nome de um aluno ou escolhe uma área:", options: ROOT_OPTIONS, grid: true },
+    ]);
+  }, []);
 
   const openGreeting = useCallback(() => {
     setMessages([
       {
         id: newId(),
         from: "bot",
-        text:
-          "Oi! Sou o assistente do admin. Digita algo como \"cadastro\", \"financeiro\" ou \"avaliar performance do <nome>\" — ou clica numa opção.",
-        options: withNavOptions(ROOT_OPTIONS, false),
+        text: "Olá! Escreve o nome de um aluno ou o que queres fazer. Também podes escolher uma área:",
+        options: ROOT_OPTIONS,
+        grid: true,
       },
+      { id: newId(), from: "bot", text: "Pedidos frequentes:", options: QUICK_OPTIONS },
     ]);
     setMode({ kind: "menu", path: [] });
   }, []);
@@ -222,6 +261,33 @@ export function AdminChatWidget() {
     );
   }
 
+  /** Procura alunos e mostra cartões. Devolve false se não encontrou ninguém. */
+  async function showStudentCards(input: { query?: string; studentId?: string }): Promise<boolean> {
+    setBusy(true);
+    const result = await getStudentCardsForChat(input);
+    setBusy(false);
+    if ("error" in result) {
+      pushBot(`Não consegui pesquisar: ${result.error}`);
+      return true;
+    }
+    if (result.cards.length === 0) return false;
+    const others: ChatOption[] = result.others.map((o) => ({ label: o.name, value: `${STUDENT_PREFIX}${o.studentId}` }));
+    if (result.moreCount > 0 && input.query) {
+      others.push({ label: `+${result.moreCount} · ver todos`, value: `__nav__/admin/alunos?q=${encodeURIComponent(input.query)}` });
+    }
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: newId(),
+        from: "bot",
+        text: result.cards.length === 1 ? "" : `Encontrei ${result.cards.length + result.others.length + result.moreCount} alunos:`,
+        students: result.cards,
+        options: others.length > 0 ? others : undefined,
+      },
+    ]);
+    return true;
+  }
+
   const handleAnswer = useCallback(
     async (raw: string, isDirectValue: boolean, directLabel?: string) => {
       const value = raw.trim();
@@ -306,6 +372,10 @@ export function AdminChatWidget() {
       }
 
       // mode.kind === "menu"
+      if (isDirectValue && value.startsWith(STUDENT_PREFIX)) {
+        await showStudentCards({ studentId: value.slice(STUDENT_PREFIX.length) });
+        return;
+      }
       if (isDirectValue) {
         const currentChildren = mode.path.length > 0 ? mode.path[mode.path.length - 1]!.children ?? [] : ADMIN_CHAT_TREE;
         const node = findNodeById(value, currentChildren) ?? findNodeById(value, ADMIN_CHAT_TREE);
@@ -330,15 +400,23 @@ export function AdminChatWidget() {
       const contextMatches = currentNode?.children ? matchAgainstNodes(value, currentNode.children) : [];
       const best = contextMatches[0] ?? matchGlobal(value)[0];
 
-      if (!best) {
-        pushBot(
-          "Não entendi. Tenta algo como \"cadastro\", \"financeiro\" ou \"avaliar performance do <nome>\".",
-          withNavOptions(currentNode?.children?.map((c) => ({ label: c.label, value: c.id })) ?? ROOT_OPTIONS, mode.path.length > 0)
-        );
+      // Comando claro: segue. Senão, primeiro vê se é o nome de um aluno.
+      if (best && best.score >= STRONG_MATCH_SCORE) {
+        await enterNode(best.node, best.path);
+        return;
+      }
+      if (await showStudentCards({ query: value })) return;
+      if (best) {
+        await enterNode(best.node, best.path);
         return;
       }
 
-      await enterNode(best.node, best.path);
+      pushBot(
+        "Não encontrei esse pedido nem um aluno com esse nome. Tenta \"criar cupão\", \"em atraso\" ou o nome do aluno.",
+        currentNode?.children
+          ? withNavOptions(currentNode.children.map((c) => ({ label: c.label, value: c.id })), mode.path.length > 0)
+          : ROOT_OPTIONS
+      );
     },
     [mode, enterNode, pushBot, resetToRoot, router]
   );
@@ -365,9 +443,10 @@ export function AdminChatWidget() {
   );
 
   return (
-    <div className="admin-chat-fab-wrap">
+    <div className="admin-chat-fab-wrap" data-open={open ? "true" : undefined}>
       {open && (
         <div
+          className="admin-chat-panel"
           style={{
             width: "min(360px, calc(100vw - 40px))",
             height: "min(520px, calc(100vh - 120px))",
@@ -402,9 +481,11 @@ export function AdminChatWidget() {
             </button>
           </div>
 
+
           <div ref={listRef} style={{ flex: 1, overflowY: "auto", padding: 12, display: "flex", flexDirection: "column", gap: 10 }}>
             {messages.map((m) => (
               <div key={m.id} style={{ display: "flex", flexDirection: "column", alignItems: m.from === "user" ? "flex-end" : "flex-start" }}>
+                {m.text ? (
                 <div
                   style={{
                     maxWidth: "88%",
@@ -421,7 +502,34 @@ export function AdminChatWidget() {
                 >
                   {m.text}
                 </div>
-                {m.options && m.options.length > 0 && (
+                ) : null}
+                {m.students?.map((c) => (
+                  <StudentCard key={c.studentId} card={c} onNavigate={(href) => router.push(href)} />
+                ))}
+                {m.grid && m.options ? (
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginTop: 6, width: "100%" }}>
+                    {m.options.map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => onOptionClick(opt)}
+                        style={{
+                          textAlign: "left",
+                          padding: "8px 10px",
+                          borderRadius: 10,
+                          border: "1px solid var(--border)",
+                          background: "var(--bg)",
+                          color: "var(--text-primary)",
+                          cursor: "pointer",
+                          font: "inherit",
+                        }}
+                      >
+                        <span style={{ display: "block", fontWeight: 700, fontSize: 13 }}>{opt.label}</span>
+                        {opt.hint ? <span style={{ display: "block", fontSize: 11.5, color: "var(--text-secondary)" }}>{opt.hint}</span> : null}
+                      </button>
+                    ))}
+                  </div>
+                ) : m.options && m.options.length > 0 && (
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6, maxWidth: "88%" }}>
                     {m.options.map((opt) => (
                       <button
@@ -447,7 +555,7 @@ export function AdminChatWidget() {
             <input
               type="text"
               className="input"
-              placeholder="Escreve aqui..."
+              placeholder="Nome do aluno ou pedido…"
               value={input}
               disabled={busy}
               onChange={(e) => setInput(e.target.value)}
@@ -465,6 +573,7 @@ export function AdminChatWidget() {
 
       <button
         type="button"
+        className="admin-chat-fab"
         onClick={handleToggle}
         aria-label={open ? "Fechar assistente" : "Abrir assistente do admin"}
         style={{
@@ -485,6 +594,80 @@ export function AdminChatWidget() {
       >
         {open ? <X size={24} aria-hidden /> : <MessageCircle size={24} aria-hidden />}
       </button>
+    </div>
+  );
+}
+
+function StudentCard({ card, onNavigate }: { card: ChatStudentCard; onNavigate: (href: string) => void }) {
+  const initials = card.name
+    .split(" ")
+    .filter(Boolean)
+    .map((p) => p[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+  const badge =
+    card.lateCount > 0
+      ? { text: `${card.lateCount} em atraso · ${euro(card.lateTotal)}`, color: "#fca5a5", bg: "rgba(239,68,68,0.16)" }
+      : card.status && card.status !== "ATIVO"
+        ? { text: card.status.toLowerCase(), color: "var(--text-secondary)", bg: "var(--bg-secondary)" }
+        : { text: "em dia", color: "#86efac", bg: "rgba(22,163,74,0.16)" };
+  const sub = [card.modality, card.school].filter(Boolean).join(" · ");
+  const plan = [card.planName, card.dueDay ? `dia ${card.dueDay}` : null].filter(Boolean).join(" · ");
+
+  return (
+    <div
+      style={{
+        alignSelf: "stretch",
+        marginTop: 6,
+        padding: 10,
+        borderRadius: 12,
+        border: "1px solid var(--border)",
+        background: "var(--bg)",
+        display: "flex",
+        flexDirection: "column",
+        gap: 8,
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <span
+          aria-hidden
+          style={{
+            width: 34,
+            height: 34,
+            borderRadius: "50%",
+            background: "var(--bg-secondary)",
+            display: "grid",
+            placeItems: "center",
+            fontWeight: 700,
+            fontSize: 13,
+            flexShrink: 0,
+          }}
+        >
+          {initials || "?"}
+        </span>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontWeight: 700, fontSize: 14, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{card.name}</div>
+          {sub ? <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>{sub}</div> : null}
+        </div>
+        <span style={{ fontSize: 11, fontWeight: 600, padding: "2px 7px", borderRadius: 999, color: badge.color, background: badge.bg, whiteSpace: "nowrap" }}>
+          {badge.text}
+        </span>
+      </div>
+      {plan ? <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>{plan}</div> : null}
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+        {studentCardActions(card).map((a) => (
+          <button
+            key={a.label}
+            type="button"
+            onClick={() => onNavigate(a.href)}
+            className={a.primary ? "btn btn-primary" : "btn btn-secondary"}
+            style={{ fontSize: 12.5, padding: "6px 8px" }}
+          >
+            {a.label}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

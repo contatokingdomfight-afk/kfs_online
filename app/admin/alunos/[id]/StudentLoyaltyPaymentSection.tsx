@@ -107,7 +107,7 @@ export async function StudentLoyaltyPaymentSection({ supabase, studentId, phone,
       )}
 
       {onlineRevolut && late.length > 0 && (
-        <section style={{ marginTop: 18 }}>
+        <section id="em-atraso" style={{ marginTop: 18, scrollMarginTop: 80 }}>
           <h2 style={sectionTitle}>Em atraso · {euro(lateTotal)}</h2>
           <div style={{ ...row, flexDirection: "column", alignItems: "stretch", gap: 10 }}>
             <span style={{ fontSize: 13, color: "var(--text-secondary)", textTransform: "capitalize" }}>{late.map(latePaymentLabel).join(" · ")}</span>

@@ -24,9 +24,9 @@ export type AdminChatNode = {
 export const ADMIN_CHAT_TREE: AdminChatNode[] = [
   {
     id: "cadastro",
-    label: "Cadastro",
-    aliases: ["cadastro", "cadastrar", "registar", "registo", "criar conta", "novo cadastro"],
-    hint: "Alunos, professores, planos e mais",
+    label: "👤 Alunos e cadastro",
+    aliases: ["cadastro", "cadastrar", "registar", "registo", "criar conta", "novo cadastro", "alunos e cadastro"],
+    hint: "Convite, presencial, família",
     children: [
       {
         id: "cadastro-alunos",
@@ -80,7 +80,7 @@ export const ADMIN_CHAT_TREE: AdminChatNode[] = [
         hint: "Renovar, marcar sem cobertura ou registar pagamento (por aluno)",
         action: {
           kind: "navigate-with-student",
-          hrefTemplate: "/admin/alunos/{studentId}#seguro",
+          hrefTemplate: "/admin/alunos/{studentId}/plano-seguro",
           studentPrompt: "De qual aluno é o seguro?",
         },
       },
@@ -98,13 +98,31 @@ export const ADMIN_CHAT_TREE: AdminChatNode[] = [
         hint: "Criar novo coach",
         action: { kind: "navigate", href: "/admin/coaches/novo" },
       },
+      {
+        id: "cadastro-experimentais",
+        label: "Aulas experimentais",
+        aliases: ["experimental", "experimentais", "aula experimental", "aula gratis", "marcar experimental"],
+        action: { kind: "navigate", href: "/admin/experimentais" },
+      },
+      {
+        id: "cadastro-leads",
+        label: "Leads (interessados)",
+        aliases: ["lead", "leads", "interessados", "contactos", "potenciais alunos"],
+        action: { kind: "navigate", href: "/admin/leads" },
+      },
+      {
+        id: "cadastro-lista-alunos",
+        label: "Lista de alunos",
+        aliases: ["lista de alunos", "todos os alunos", "ver alunos"],
+        action: { kind: "navigate", href: "/admin/alunos" },
+      },
     ],
   },
   {
     id: "financeiro",
-    label: "Financeiro",
+    label: "💶 Financeiro",
     aliases: ["financeiro", "financas", "pagamento", "pagamentos", "dinheiro", "caixa"],
-    hint: "Pagamentos, despesas, relatórios e mais",
+    hint: "Pagamentos, despesas",
     children: [
       {
         id: "financeiro-registar-pagamento",
@@ -120,12 +138,6 @@ export const ADMIN_CHAT_TREE: AdminChatNode[] = [
         id: "financeiro-editar-pagamento",
         label: "Editar ou apagar pagamento",
         aliases: ["editar pagamento", "apagar pagamento", "remover pagamento", "corrigir pagamento"],
-        action: { kind: "navigate", href: "/admin/financeiro" },
-      },
-      {
-        id: "financeiro-gerar-mensalidades",
-        label: "Gerar mensalidades do mês",
-        aliases: ["gerar mensalidades", "mensalidades do mes", "gerar cobrancas"],
         action: { kind: "navigate", href: "/admin/financeiro" },
       },
       {
@@ -153,7 +165,7 @@ export const ADMIN_CHAT_TREE: AdminChatNode[] = [
         id: "financeiro-despesa",
         label: "Despesa",
         aliases: ["despesa", "despesas", "gasto", "custo", "nova despesa"],
-        action: { kind: "navigate", href: "/admin/financeiro" },
+        action: { kind: "navigate", href: "/admin/financeiro/despesas" },
       },
       {
         id: "financeiro-receita-manual",
@@ -186,28 +198,252 @@ export const ADMIN_CHAT_TREE: AdminChatNode[] = [
         action: { kind: "navigate", href: "/admin/financeiro/coaches" },
       },
       {
+        id: "financeiro-movimentos",
+        label: "Movimentos",
+        aliases: ["movimentos", "extrato", "entradas e saidas", "historico financeiro"],
+        action: { kind: "navigate", href: "/admin/financeiro/movimentos" },
+      },
+    ],
+  },
+  {
+    id: "mensalidades",
+    label: "🔁 Mensalidades",
+    aliases: ["mensalidade", "mensalidades", "propinas", "cobrancas"],
+    hint: "Atrasos, pausa, link Revolut",
+    children: [
+      {
+        id: "mensalidades-atraso",
+        label: "Quem está em atraso",
+        aliases: ["em atraso", "atrasados", "quem esta em atraso", "quem nao pagou", "devedores", "dividas", "atrasos"],
+        action: { kind: "navigate", href: "/admin/financeiro/mensalidades" },
+      },
+      {
+        id: "mensalidades-gerar",
+        label: "Mensalidades do mês",
+        aliases: ["gerar mensalidades", "mensalidades do mes", "gerar cobrancas"],
+        action: { kind: "navigate", href: "/admin/financeiro/mensalidades" },
+      },
+      {
+        id: "mensalidades-link",
+        label: "Enviar link de pagamento",
+        aliases: ["link de pagamento", "link revolut", "enviar link", "pagar online", "pagar atrasos"],
+        hint: "Na ficha do aluno, secção «Em atraso»",
+        action: {
+          kind: "navigate-with-student",
+          hrefTemplate: "/admin/alunos/{studentId}#em-atraso",
+          studentPrompt: "Link de pagamento para qual aluno?",
+        },
+      },
+      {
+        id: "mensalidades-pausa",
+        label: "Pausar mensalidade (atestado)",
+        aliases: ["pausar", "pausa", "pausar mensalidade", "atestado", "atestado medico", "lesionado", "tirar mensalidade", "suspender mensalidade"],
+        action: {
+          kind: "navigate-with-student",
+          hrefTemplate: "/admin/alunos/{studentId}#mensalidade",
+          studentPrompt: "Pausar a mensalidade de qual aluno?",
+        },
+      },
+      {
+        id: "mensalidades-dia",
+        label: "Mudar dia de pagamento",
+        aliases: ["dia de pagamento", "mudar dia", "data de pagamento", "dia da mensalidade"],
+        action: {
+          kind: "navigate-with-student",
+          hrefTemplate: "/admin/alunos/{studentId}#mensalidade",
+          studentPrompt: "Mudar o dia de pagamento de qual aluno?",
+        },
+      },
+      {
+        id: "mensalidades-autopay",
+        label: "Pagamento automático",
+        aliases: ["pagamento automatico", "debito automatico", "subscricao", "subscricoes", "autopay"],
+        hint: "Na ficha do aluno",
+        action: {
+          kind: "navigate-with-student",
+          hrefTemplate: "/admin/alunos/{studentId}#pagamento-automatico",
+          studentPrompt: "Pagamento automático de qual aluno?",
+        },
+      },
+    ],
+  },
+  {
+    id: "graduacao",
+    label: "🥋 Graduação",
+    aliases: ["graduacao", "graduacoes", "grau", "graus", "faixa", "exame", "exames"],
+    hint: "Exames, aptos, certificados",
+    children: [
+      {
+        id: "graduacao-marcar-exame",
+        label: "Criar exame",
+        aliases: ["marcar exame", "criar exame", "novo exame", "agendar exame", "convocar exame"],
+        action: { kind: "navigate", href: "/coach/graduacao/novo" },
+      },
+      {
+        id: "graduacao-exames",
+        label: "Exames marcados",
+        aliases: ["exames marcados", "proximos exames", "lista de exames", "horarios de exame", "agenda de exames"],
+        action: { kind: "navigate", href: "/coach/graduacao" },
+      },
+      {
+        id: "graduacao-aptos",
+        label: "Alunos aptos",
+        aliases: ["aptos", "alunos aptos", "quem esta apto", "prontos para exame"],
+        action: { kind: "navigate", href: "/coach/graduacao?tab=aptos" },
+      },
+      {
+        id: "graduacao-aprovados",
+        label: "Aprovados",
+        aliases: ["aprovados", "quem passou", "quem passou no exame", "resultados do exame"],
+        action: { kind: "navigate", href: "/coach/graduacao?tab=aprovados" },
+      },
+      {
+        id: "graduacao-certificados",
+        label: "Certificados",
+        aliases: ["certificado", "certificados", "diploma"],
+        action: { kind: "navigate", href: "/coach/graduacao?tab=certificados" },
+      },
+      {
+        id: "graduacao-graus",
+        label: "Editar graus das modalidades",
+        aliases: ["editar graus", "cores dos graus", "requisitos de grau", "programa de graduacao"],
+        action: { kind: "navigate", href: "/admin/graduacao" },
+      },
+    ],
+  },
+  {
+    id: "cupoes-loja",
+    label: "🏷️ Cupões e loja",
+    aliases: ["loja", "cupoes e loja"],
+    hint: "Cupões, encomendas",
+    children: [
+      {
+        id: "cupoes-criar",
+        label: "Criar cupão",
+        aliases: ["cupao", "cupoes", "criar cupao", "fazer cupao", "novo cupao", "desconto", "codigo de desconto", "promocao"],
+        action: { kind: "navigate", href: "/admin/financeiro/cupoes" },
+      },
+      {
+        id: "loja-encomendas",
+        label: "Encomendas",
+        aliases: ["encomenda", "encomendas", "pre encomenda", "pedidos da loja"],
+        action: { kind: "navigate", href: "/admin/loja/encomendas" },
+      },
+      {
+        id: "loja-venda",
+        label: "Registar venda",
+        aliases: ["venda", "vender", "registar venda", "nova venda"],
+        action: { kind: "navigate", href: "/admin/loja/vendas/novo" },
+      },
+      {
+        id: "loja-produtos",
+        label: "Produtos e stock",
+        aliases: ["produto", "produtos", "stock", "inventario"],
+        action: { kind: "navigate", href: "/admin/loja/stock" },
+      },
+    ],
+  },
+  {
+    id: "eventos",
+    label: "📅 Eventos e agenda",
+    aliases: ["eventos", "evento", "agenda"],
+    hint: "Eventos, presenças, horário",
+    children: [
+      {
+        id: "eventos-novo",
+        label: "Criar evento",
+        aliases: ["criar evento", "novo evento", "seminario", "torneio", "workshop"],
+        action: { kind: "navigate", href: "/admin/eventos/novo" },
+      },
+      {
+        id: "eventos-lista",
+        label: "Ver eventos",
+        aliases: ["ver eventos", "lista de eventos", "inscritos no evento"],
+        action: { kind: "navigate", href: "/admin/eventos" },
+      },
+      {
+        id: "eventos-ingresso",
+        label: "Validar ingressos",
+        aliases: ["validar ingresso", "ingresso", "ingressos", "check in", "bilhete"],
+        action: { kind: "navigate", href: "/admin/eventos/ingresso" },
+      },
+      {
+        id: "agenda-horario",
+        label: "Horário das aulas",
+        aliases: ["horario", "horario das aulas", "turmas", "aulas da semana"],
+        action: { kind: "navigate", href: "/admin/turmas" },
+      },
+      {
+        id: "agenda-presencas",
+        label: "Presenças",
+        aliases: ["presenca", "presencas", "faltas", "quem veio"],
+        action: { kind: "navigate", href: "/admin/presenca" },
+      },
+    ],
+  },
+  {
+    id: "escolas-equipa",
+    label: "🏫 Escolas e equipa",
+    aliases: ["escola", "escolas", "equipa", "escolas e equipa"],
+    hint: "Diretores, professores, remuneração",
+    children: [
+      {
+        id: "escolas-lista",
+        label: "Escolas e diretores",
+        aliases: ["diretor", "diretores", "nova escola", "dados da escola", "iban da escola"],
+        action: { kind: "navigate", href: "/admin/escolas" },
+      },
+      {
+        id: "equipa-professores",
+        label: "Professores",
+        aliases: ["lista de professores", "ver professores", "modalidades do professor"],
+        action: { kind: "navigate", href: "/admin/coaches" },
+      },
+      {
+        id: "equipa-remuneracao",
+        label: "Remuneração dos professores",
+        aliases: ["remuneracao", "remuneracao professores", "salario professor", "quanto ganha o professor", "pagamentos a coaches", "pagar coach", "pagar professores", "comissao coach"],
+        action: { kind: "navigate", href: "/admin/financeiro/coaches" },
+      },
+      {
+        id: "equipa-permissoes",
+        label: "Permissões",
+        aliases: ["permissao", "permissoes", "acessos", "dar acesso"],
+        action: { kind: "navigate", href: "/admin/permissoes" },
+      },
+    ],
+  },
+  {
+    id: "performance",
+    label: "📈 Performance",
+    aliases: ["performance e metas"],
+    hint: "Avaliar, metas",
+    children: [
+      {
+        id: "avaliar-performance",
+        label: "Avaliar performance",
+        aliases: ["avaliar performance", "avaliar", "avaliacao", "performance", "avaliar aluno", "avaliar desempenho"],
+        hint: "Diz o nome do aluno para abrir a avaliação",
+        action: { kind: "avaliar-performance" },
+      },
+      {
         id: "financeiro-metas",
         label: "Metas de negócio",
         aliases: ["metas", "meta", "metas de negocio", "objetivo de faturamento"],
         action: { kind: "navigate", href: "/admin/metas" },
       },
+      {
+        id: "performance-modalidades",
+        label: "Desempenho por modalidade",
+        aliases: ["desempenho por modalidade", "desempenho modalidades", "estatisticas modalidade"],
+        action: { kind: "navigate", href: "/admin/desempenho-modalidades" },
+      },
     ],
-  },
-  {
-    id: "avaliar-performance",
-    label: "Avaliar performance",
-    aliases: [
-      "avaliar performance",
-      "avaliar",
-      "avaliacao",
-      "performance",
-      "avaliar aluno",
-      "avaliar desempenho",
-    ],
-    hint: "Diz o nome do aluno para abrir a avaliação",
-    action: { kind: "avaliar-performance" },
   },
 ];
+
+/** Atalhos mostrados por baixo das áreas, ao abrir o assistente. */
+export const ADMIN_CHAT_QUICK_IDS = ["mensalidades-atraso", "cupoes-criar", "graduacao-marcar-exame"] as const;
 
 export function flattenAdminChatTree(
   nodes: AdminChatNode[] = ADMIN_CHAT_TREE,
