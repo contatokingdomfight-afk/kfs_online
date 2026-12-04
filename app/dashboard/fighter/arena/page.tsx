@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { loadReinosPage, upcomingReinosMonth } from "@/lib/fighter/arena/reinos.server";
 import { redirect } from "next/navigation";
 import { getCurrentStudentId } from "@/lib/auth/get-current-student";
 import { requirePlan } from "@/lib/require-plan";
@@ -47,6 +48,9 @@ export default async function ArenaPage({ searchParams }: PageProps) {
     loadCurrentTournaments(studentId).catch(() => []),
     studentContext(studentId).catch(() => null),
   ]);
+  // Os 5 Reinos (torneio de janeiro): em curso, ou a começar dentro de 7 dias.
+  const reinos = await loadReinosPage(studentId).catch(() => null);
+  const reinosSoon = reinos ? null : upcomingReinosMonth();
   // Ranking do mês na modalidade escolhida (escola e escalão do aluno).
   const ranking = ctx
     ? await loadMonthlyRanking({ studentId, schoolId: ctx.schoolId, modality, ageGroup: ctx.ageGroup, y: today.y, m0: today.m0 }).catch(() => null)
@@ -115,6 +119,24 @@ export default async function ArenaPage({ searchParams }: PageProps) {
         </p>
       )}
 
+      {reinos && (
+        <Link href="/dashboard/fighter/arena/reinos" className="block rounded-[var(--radius-lg)] border border-[#eab308] p-4 no-underline" style={{ background: "linear-gradient(120deg,#2a220a,var(--surface) 60%)" }}>
+          <p className="m-0 font-mono text-[11px] font-bold uppercase tracking-wider text-[#eab308]">Torneio de {reinos.monthLabel} · {reinos.daysLeft === 1 ? "último dia" : `faltam ${reinos.daysLeft} dias`}</p>
+          <h2 className="m-0 text-lg font-extrabold text-[var(--text-primary)]">🏯 Os 5 Reinos</h2>
+          <p className="m-0 mt-0.5 text-sm text-[var(--text-secondary)]">
+            {reinos.progress.filter((p) => p.conquered).length} de 5 reinos conquistados
+            {(() => { const me = reinos.standings.find((s) => s.me); return me ? ` · estás em ${me.pos}.º com ${me.points} pontos` : ""; })()}
+          </p>
+          <span className="mt-2 inline-block rounded-[var(--radius-md)] bg-[#f97316] px-3 py-1.5 text-xs font-bold text-[#111]">Entrar nos reinos ›</span>
+        </Link>
+      )}
+      {reinosSoon && (
+        <Link href="/dashboard/fighter/arena/reinos" className="block rounded-[var(--radius-lg)] border border-[#eab308] p-4 no-underline" style={{ background: "linear-gradient(120deg,#2a220a,var(--surface) 60%)" }}>
+          <p className="m-0 font-mono text-[11px] font-bold uppercase tracking-wider text-[#eab308]">Começa a 1 de {reinosSoon.label}</p>
+          <h2 className="m-0 text-lg font-extrabold text-[var(--text-primary)]">🏯 Os 5 Reinos</h2>
+          <p className="m-0 mt-0.5 text-sm text-[var(--text-secondary)]">Socos, chutes, cotovelos, joelhos e clinch. Sem inscrição: quem joga, entra. Ver os reinos ›</p>
+        </Link>
+      )}
       {registration && (registration.options.length > 0 || registration.spectator) && <TournamentRegistration state={registration} />}
       {tournaments.slice(0, 3).map((t) => <TournamentCard key={t.id} view={t} />)}
 

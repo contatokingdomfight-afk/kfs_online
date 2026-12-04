@@ -14,6 +14,7 @@ import {
   POSE_W,
   buildPoses,
   type ArenaResult,
+  type ArenaWeapon,
   type Fighter,
   type PoseName,
 } from "@/lib/fighter/arena/engine";
@@ -49,6 +50,8 @@ type Props = {
   specialChoices?: ArenaSpecial[];
   /** Modalidade com que o aluno começa (pode trocar no ecrã antes da luta). O `player` vem com o visual e o especial de Muay Thai. */
   defaultModality?: ArenaModality;
+  /** Reinos: arma em foco (+50% de dano) e modalidade fixa (Muay Thai). */
+  focus?: ArenaWeapon | null;
 };
 
 const S = 4; // pixels de jogo por pixel do sprite
@@ -164,7 +167,7 @@ function coachTip(st: ArenaResult["stats"]): string {
   return "boa gestão do combate! Usa mais o teu golpe especial para afastar o adversário quando ele pressiona.";
 }
 
-export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish, exitHref, nextHref, nextLabel, defaultStage = "kingdom", specialChoices: allChoices, defaultModality = "muaythai", training = false }: Props) {
+export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish, exitHref, nextHref, nextLabel, defaultStage = "kingdom", specialChoices: allChoices, defaultModality = "muaythai", training = false, focus = null }: Props) {
   // Cada lutador na sua modalidade: o aluno escolhe a dele, independente da do adversário.
   const [playerMod, setPlayerMod] = useState<ArenaModality>(defaultModality);
   const fighter: ArenaFighterSetup = {
@@ -311,7 +314,7 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
           buildKoVideo(rp, "KO!", `${fighter.name.toUpperCase()} vs ${opponent.name.toUpperCase()}`, pixel.style.fontFamily).then(setKoVideo).catch(() => setKoVideo(null));
         } else setKoVideo(null);
       },
-    }, { training });
+    }, { training, focus });
     engineRef.current = engine;
     audioRef.current?.startMusic();
     const onVisibility = () => {
@@ -646,14 +649,14 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
 
               </>}
 
-              <div className={s.stages} role="radiogroup" aria-label="A tua modalidade">
+              {!focus && <div className={s.stages} role="radiogroup" aria-label="A tua modalidade">
                 {ARENA_MODALITIES.map((m) => (
                   <button key={m.id} type="button" role="radio" aria-checked={playerMod === m.id} title={m.desc}
                     className={`${s.stageBtn} ${playerMod === m.id ? s.stageOn : ""}`} onClick={() => { setPlayerMod(m.id); setSpecialPick("random"); }}>
                     {m.id === "bjj" ? "🥋" : "🥊"} {m.name}
                   </button>
                 ))}
-              </div>
+              </div>}
               {specialChoices && specialChoices.length > 0 && (
                 <div className={s.stages} role="radiogroup" aria-label="Golpe especial">
                   {[{ label: "random", name: "🎲 Aleatório" }, ...specialChoices.map((x) => ({ label: x.label, name: `⚡ ${x.label.charAt(0)}${x.label.slice(1).toLowerCase()}` }))].map((o) => (

@@ -263,7 +263,27 @@ const mod = (v: number) => ((Math.max(0, Math.min(10, v)) - 5) / 5) * 0.15;
 type Mods = Record<keyof ArenaAttributes, number>;
 const toMods = (a: ArenaAttributes): Mods => ({ tecnico: mod(a.tecnico), tatico: mod(a.tatico), fisico: mod(a.fisico), mental: mod(a.mental), teorico: mod(a.teorico) });
 
-export type FighterStats = { thrown: number; landed: number; blocked: number; specials: number; dmg: number; bestCombo: number };
+/** As armas do Muay Thai (Reinos): socos, chutes, cotovelos, joelhos e clinch. */
+export type ArenaWeapon = "socos" | "chutes" | "cotovelos" | "joelhos" | "clinch";
+export type FighterStats = {
+  thrown: number; landed: number; blocked: number; specials: number; dmg: number; bestCombo: number;
+  /** Golpes que entraram, por arma (no clinch: entradas e quedas ganhas). */
+  weapons?: Partial<Record<ArenaWeapon, number>>;
+};
+/** Arma de um golpe pela pose. */
+function weaponOfPose(pose: string): ArenaWeapon | null {
+  if (["jab", "cross", "hook", "upper"].includes(pose)) return "socos";
+  if (pose === "elbow" || pose === "jumpElbow") return "cotovelos";
+  if (pose === "knee" || pose === "jumpKnee") return "joelhos";
+  if (pose.startsWith("kick") || pose === "teep" || pose === "jumpKick") return "chutes";
+  if (pose === "sweep") return "clinch";
+  return null;
+}
+/** Muito perto, o jab e o direto do Muay Thai saem como cotovelada. */
+const ELBOW_RANGE = 48;
+const CLOSE_ELBOW: MoveDef = { label: "COTOVELADA", s: 5, a: 3, r: 12, dmg: 10, st: 10, stun: 20, push: 6, reach: 50, pose: "elbow", wind: "elbowW", hy: 124, chain: ["cross", "kickF"] };
+/** Reinos: a arma do reino faz +50% de dano. */
+const FOCUS_BONUS = 1.5;
 type FState = "idle" | "walk" | "attack" | "block" | "hit" | "ko" | "win" | "air" | "down" | "clinch";
 
 /** Clinch (Muay Thai): agarrados, cada toque é uma joelhada; quem der mais joelhadas atira o outro ao chão. */
@@ -304,6 +324,7 @@ const SUBMISSIONS: { word: string; pose: PoseName }[] = [
   { word: "CHAVE DE PÉ!", pose: "submitLeg" },
 ];
 export type ArenaResult = { won: boolean; roundsWon: number; roundsLost: number; durationSec: number; stats: FighterStats; /** Modalidade com que o jogador lutou. */ modality?: ArenaModality };
+export type ArenaEngineOpts = { training?: boolean; /** Reinos: arma em foco (+50% de dano). */ focus?: ArenaWeapon | null };
 export type ArenaHooks = {
   message?: (title: string, sub: string) => void;
   buzz?: (pattern: number | number[]) => void;
@@ -345,14 +366,17 @@ export class ArenaEngine {
   readonly training: boolean;
   /** Balanço do saco (ângulo e velocidade). */
   bag = { a: 0, v: 0, hits: 0, best: 0 };
+  /** Reinos: arma em foco. */
+  readonly focus: ArenaWeapon | null;
 
   constructor(
     private player: ArenaFighterSetup,
     private opponent: ArenaFighterSetup & { ai: ArenaAiProfile },
     private hooks: ArenaHooks = {},
-    opts: { training?: boolean } = {}
+    opts: ArenaEngineOpts = {}
   ) {
     this.training = !!opts.training;
+    this.focus = opts.focus ?? null;
     this.resetRound(true);
   }
 
@@ -374,7 +398,7 @@ export class ArenaEngine {
       side, x: side === "p" ? 170 : 310, vx: 0, face: side === "p" ? 1 : -1, hp: 100, hpLag: 100, st: 100, sp: 0,
       state: "idle", t: 0, move: null, moveName: null, hitDone: false, stunFor: 0, h: 0, vh: 0, airUsed: false, flash: 0, walkT: 0, exhausted: false, combo: 0, comboT: 0, kneeT: 0,
       mods: setup.legend ? { tecnico: LEGEND_BONUS, tatico: LEGEND_BONUS, fisico: LEGEND_BONUS, mental: LEGEND_BONUS, teorico: LEGEND_BONUS } : toMods(setup.attrs), moves: { ...moves, special: specialMove(setup.special) },
-      stats: stats ?? { thrown: 0, landed: 0, blocked: 0, specials: 0, dmg: 0, bestCombo: 0 },
+      stats: stats ?? { thrown: 0, landed: 0, blocked: 0, specials: 0, dmg: 0, bestCombo: 0, weapons: {} },
     };
   }
 
@@ -442,16 +466,25 @@ export class ArenaEngine {
     this.p.x = Math.max(54, Math.min(ARENA_W - 54, mid - dir * 20)); this.c.x = this.p.x + dir * 40;
     this.p.face = dir as 1 | -1; this.c.face = -dir as 1 | -1;
     this.clinch = { t: 0, taps: { p: 0, c: 0 } };
+    this.countWeapon(f, "clinch");
     this.float(mid, 104, "CLINCH!", "#fde047", 14);
     if (f.side === "p" || o.side === "p") this.float(mid, 122, "toca nos golpes depressa!", "#ffffff", 8);
     this.hooks.sfx?.("block");
     return true;
   }
 
+  private countWeapon(f: Fighter, w: ArenaWeapon | null) {
+    if (!w) return;
+    const ws = (f.stats.weapons ??= {});
+    ws[w] = (ws[w] ?? 0) + 1;
+  }
+
   /** Uma joelhada dentro do clinch. */
   private clinchKnee(a: Fighter, d: Fighter) {
     a.kneeT = 8; a.stats.thrown++; a.stats.landed++;
+    this.countWeapon(a, "joelhos");
     let dmg = CLINCH_KNEE_DMG * (1 + a.mods.tecnico + a.mods.fisico);
+    if (this.focus === "joelhos" || this.focus === "clinch") dmg *= FOCUS_BONUS;
     if (a.legend) dmg *= LEGEND_DAMAGE_DEALT;
     if (d.legend) dmg *= LEGEND_DAMAGE_TAKEN;
     d.hp = Math.max(0, d.hp - dmg); d.flash = 4; a.stats.dmg += dmg;
@@ -487,6 +520,7 @@ export class ArenaEngine {
     if (l.legend) { l.state = "hit"; l.stunFor = 18; l.vx = w.face * 3; this.float(l.x, 120, "AGUENTA!", "#fde047", 12); }
     else {
       l.state = "down"; l.stunFor = 60; l.vx = w.face * 3.2;
+      this.countWeapon(w, "clinch");
       this.float(l.x, 110, "QUEDA!", "#fde047", 14); this.shake = 10; this.hooks.sfx?.("heavy");
       this.hooks.buzz?.(30);
     }
@@ -500,7 +534,9 @@ export class ArenaEngine {
       if (this.training) return this.tryClinch(f);
       if (Math.random() < 0.5 && this.tryClinch(f, true)) return true;
     }
-    const m = f.moves[name];
+    const o = f === this.p ? this.c : this.p;
+    const elbow = !f.noJump && (name === "jab" || name === "cross") && !this.training && Math.abs(o.x - f.x) < ELBOW_RANGE && o.h === 0;
+    const m = elbow ? { ...CLOSE_ELBOW, dmg: CLOSE_ELBOW.dmg * (f.moves[name].dmg / BASE_MOVES[name].dmg) } : f.moves[name];
     if (m.cost && f.sp < m.cost) { if (f.side === "p") this.float(f.x, 120, "sem ⚡", "#94a3b8", 9); return false; }
     if (f.exhausted || f.st < m.st * 0.5) { if (f.side === "p") this.float(f.x, 120, "sem energia", "#38bdf8", 9); return false; }
     if (m.cost) { f.sp -= m.cost; f.stats.specials++; }
@@ -519,6 +555,8 @@ export class ArenaEngine {
     a.hitDone = true;
     const blocked = !m.sweep && d.state === "block" && Math.sign(a.x - d.x) === d.face;
     let dmg = m.dmg * (1 + a.mods.tecnico);
+    const weapon = weaponOfPose(m.pose);
+    if (this.focus && weapon === this.focus) dmg *= FOCUS_BONUS;
     if (d.hp < 30) dmg *= 1 - d.mods.mental;
     // Lendas: batem mais e aguentam muito mais (entre duas Lendas, anula-se).
     if (a.legend) dmg *= LEGEND_DAMAGE_DEALT;
@@ -533,6 +571,7 @@ export class ArenaEngine {
       this.hooks.sfx?.("block");
     } else {
       a.stats.landed++;
+      this.countWeapon(a, weapon);
       a.combo = a.comboT > 0 ? a.combo + 1 : 1; a.comboT = 50; a.stats.bestCombo = Math.max(a.stats.bestCombo, a.combo);
       if (a.combo >= 2) dmg *= 1 + Math.min(0.3, (a.combo - 1) * 0.1);
       a.stats.dmg += dmg;
@@ -666,13 +705,13 @@ export class ArenaEngine {
     ai.cd = D.react + Math.floor(Math.random() * 10); ai.plan = null;
     if (c.exhausted || c.st < 15) { ai.plan = away; return inp; }
     if (D.jump && dist > 58 && dist < 115 && p.state !== "attack" && Math.random() < D.jump) { inp.jump = true; inp[toward] = true; ai.cd = 6; return inp; }
-    if (dist > 68) ai.plan = toward;
+    if (dist > (D.close ? 46 : 68)) ai.plan = toward;
     else if (Math.random() < D.aggr) {
       const r = Math.random();
       if (c.sp >= 50 && r < 0.2) inp.want = "special";
       else if (Math.random() < D.kickBias) inp.want = Math.random() < 0.55 ? "kickF" : "kickR";
       else inp.want = Math.random() < 0.55 ? "jab" : "cross";
-      if (dist < 50 && Math.random() < 0.15) inp.want = "sweep";
+      if (dist < 50 && Math.random() < (D.grab ?? 0.15)) inp.want = "sweep";
       if (inp.want === "jab" && Math.random() < D.combo) ai.next = "cross";
       else if (inp.want === "cross" && Math.random() < D.combo / 2) ai.next = "kickR";
       ai.cd = Math.floor(D.react / 2);

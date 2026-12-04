@@ -9,9 +9,11 @@ import { ARENA_REMATCH_DAYS, findOpenRematch } from "@/lib/fighter/arena/arena.s
 import { enrollInTournament } from "@/lib/fighter/arena/tournament.server";
 import { canChallenge, countScoredToday, loadCpuLadder } from "@/lib/fighter/arena/arena.server";
 import type { ArenaResult } from "@/lib/fighter/arena/engine";
+import { getReino, reinoPoints, type ReinoId } from "@/lib/fighter/arena/reinos";
+import { currentReinosMonth, loadMyReinos } from "@/lib/fighter/arena/reinos.server";
 import type { ArenaFinishResponse } from "@/components/fighter/arena/ArenaGame";
 
-export type ArenaMatchContext = { mode: "CPU"; cpuTier: number } | { mode: "DESAFIO"; opponentId: string };
+export type ArenaMatchContext = { mode: "CPU"; cpuTier: number } | { mode: "DESAFIO"; opponentId: string } | { mode: "REINO"; realm: string; foe: number };
 
 const int = (v: unknown, max: number) => Math.max(0, Math.min(max, Math.round(Number(v) || 0)));
 
@@ -40,7 +42,17 @@ export async function recordArenaMatch(ctx: ArenaMatchContext, result: ArenaResu
   let cpuTier: number | null = null;
   let opponentId: string | null = null;
   let ladder: Awaited<ReturnType<typeof loadCpuLadder>> | null = null;
-  if (ctx.mode === "CPU") {
+  // Reinos: só no mês do torneio, e o guardião só depois de vencer os outros três.
+  let realm: ReinoId | null = null, realmFoe: number | null = null, reinoBefore = false;
+  if (ctx.mode === "REINO") {
+    const r = getReino(String(ctx.realm));
+    realmFoe = int(ctx.foe, 4);
+    if (!r || realmFoe < 1 || !currentReinosMonth()) return { points: 0, error: "Os Reinos não estão abertos." };
+    realm = r.id;
+    const prog = (await loadMyReinos(studentId))?.find((p) => p.id === r.id);
+    if (realmFoe === 4 && !prog?.guardianOpen) return { points: 0, error: "O guardião ainda não está aberto." };
+    reinoBefore = !!prog?.conquered;
+  } else if (ctx.mode === "CPU") {
     cpuTier = int(ctx.cpuTier, 99);
     ladder = await loadCpuLadder(studentId);
     if (!getCpuTier(cpuTier) || !ladder.status(cpuTier).open) return { points: 0, error: "Este nível ainda está bloqueado." };
@@ -50,24 +62,27 @@ export async function recordArenaMatch(ctx: ArenaMatchContext, result: ArenaResu
   }
 
   // Modalidade com que o aluno lutou (CPU: a do sparring; Desafio: a que escolheu).
-  const tierMod = cpuTier ? getCpuTier(cpuTier)?.modality ?? "muaythai" : null;
+  const tierMod = cpuTier ? getCpuTier(cpuTier)?.modality ?? "muaythai" : realm ? "muaythai" : null;
   const modality: ArenaModality = tierMod ?? (ARENA_MODALITIES.some((m) => m.id === result?.modality) ? (result.modality as ArenaModality) : "muaythai");
   // Revanche: vingar uma derrota do meu Fighter contra este colega (até 7 dias) dá +50%.
   const rematchOf = ctx.mode === "DESAFIO" && opponentId ? await findOpenRematch(studentId, opponentId) : null;
 
   const scoredToday = await countScoredToday(studentId);
-  const base = scoredToday >= ARENA_DAILY_SCORED_MATCHES ? 0 : arenaPoints(ctx.mode, won, cpuTier);
+  const base = scoredToday >= ARENA_DAILY_SCORED_MATCHES ? 0 : ctx.mode === "REINO" ? reinoPoints(won, realmFoe ?? 1) : arenaPoints(ctx.mode, won, cpuTier);
   const points = rematchOf && won ? Math.round(base * 1.5) : base;
   const st = result?.stats ?? ({} as ArenaResult["stats"]);
   const stats = {
     thrown: int(st.thrown, 999), landed: int(st.landed, 999), blocked: int(st.blocked, 999),
     specials: int(st.specials, 99), dmg: int(st.dmg, 999), bestCombo: int(st.bestCombo, 99),
+    // Golpes por arma (o jogo corre no telemóvel: limite por combate).
+    weapons: Object.fromEntries((["socos", "chutes", "cotovelos", "joelhos", "clinch"] as const).map((w) => [w, int(st.weapons?.[w], w === "clinch" ? 15 : 80)])),
   };
 
   const { data: me } = await db.from("Student").select("schoolId").eq("id", studentId).maybeSingle();
   const { error } = await db.from("ArenaMatch").insert({
     studentId, schoolId: (me as { schoolId?: string | null } | null)?.schoolId ?? null, mode: ctx.mode, cpuTier, opponentStudentId: opponentId,
     won, roundsWon: rw, roundsLost: rl, durationSec: duration, stats, points, modality, rematchOf,
+    ...(realm ? { realm, realmFoe } : {}),
   });
   if (error) {
     console.error("[arena] recordArenaMatch:", error.message);
@@ -111,6 +126,21 @@ export async function recordArenaMatch(ctx: ArenaMatchContext, result: ArenaResu
     else if (!after.open && after.winsHave < after.winsNeeded) progress = `Mais ${after.winsNeeded - after.winsHave} ${after.winsNeeded - after.winsHave === 1 ? "vitória" : "vitórias"} contra o ${getCpuTier(cpuTier)!.name} para desbloquear o ${next.name}.`;
     else if (!after.open && !after.levelOk) progress = `Para lutar com o ${next.name} precisas do nível ${after.levelNeeded} (treina para subir).`;
     if (progress) note = note ? `${note} ${progress}` : progress;
+  }
+  // Reinos: progresso e conquista.
+  if (realm) {
+    const r = getReino(realm)!;
+    const prog = (await loadMyReinos(studentId))?.find((p) => p.id === realm);
+    revalidatePath("/dashboard/fighter/arena/reinos");
+    if (prog?.conquered && !reinoBefore) note = `👑 Conquistaste o ${r.name}! +25 pontos.`;
+    else if (prog && !prog.conquered) {
+      const parts: string[] = [];
+      if (prog.hits < r.goal) parts.push(`${r.goal - prog.hits} golpes de ${r.weapon}`);
+      if (!prog.guardianOpen) parts.push("vitórias contra os 3 lutadores");
+      else if (prog.wins[4] < 1) parts.push("vencer o guardião");
+      const extra = parts.length ? `Para conquistar o reino faltam: ${parts.join(", ")}.` : null;
+      if (extra) note = note ? `${note} ${extra}` : extra;
+    }
   }
   return { points, note, nextOpen };
 }

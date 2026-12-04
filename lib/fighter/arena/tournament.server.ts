@@ -7,6 +7,7 @@ import { calculateAge } from "@/lib/fighter-card-age";
 import { ARENA_MODALITIES, arenaAgeGroup, isLegend, type ArenaModality } from "./config";
 import { arenaName, loadStudentsCore } from "./arena.server";
 import { createInAppNotification } from "@/lib/notifications/in-app";
+import { isReinosMonth } from "./reinos";
 
 /**
  * Torneio do mês da Arena (por pontos).
@@ -85,6 +86,8 @@ export function registrationMonth(now = new Date()): { y: number; m0: number; cl
   if (sp && t.d >= sp.regFrom && t.d <= sp.regTo) return { y: t.y, m0: t.m0, closesDay: sp.regTo, drawDay: drawDay(t.y, t.m0) };
   if (t.d < 25) return null;
   const next = t.m0 === 11 ? { y: t.y + 1, m0: 0 } : { y: t.y, m0: t.m0 + 1 };
+  // Meses dos Reinos não têm inscrição (quem joga, entra).
+  if (isReinosMonth(next.y, next.m0)) return null;
   return { ...next, closesDay: lastDay(t.y, t.m0), drawDay: drawDay(next.y, next.m0) };
 }
 
@@ -387,7 +390,7 @@ export async function runTournamentDaily(now = new Date()): Promise<{ synced: nu
   const c = db();
   const t = lisbonToday(now);
   const prev = new Date(Date.UTC(t.y, t.m0 - 1, 1));
-  const { data } = await c.from("ArenaTournament").select("*").in("status", ["REGISTRATION", "RUNNING"])
+  const { data } = await c.from("ArenaTournament").select("*").eq("format", "KNOCKOUT").in("status", ["REGISTRATION", "RUNNING"])
     .in("month", [monthKey(t.y, t.m0), monthKey(prev.getUTCFullYear(), prev.getUTCMonth())]);
   let synced = 0, reminded = 0;
   for (const row of (data ?? []) as TournamentRow[]) {
@@ -490,7 +493,7 @@ export async function loadCurrentTournaments(studentId: string): Promise<Tournam
   const ctx = await studentContext(studentId);
   if (!ctx) return [];
   const t = lisbonToday();
-  const { data } = await db().from("ArenaTournament").select("*").eq("schoolId", ctx.schoolId).eq("ageGroup", ctx.ageGroup).eq("month", monthKey(t.y, t.m0));
+  const { data } = await db().from("ArenaTournament").select("*").eq("schoolId", ctx.schoolId).eq("ageGroup", ctx.ageGroup).eq("month", monthKey(t.y, t.m0)).eq("format", "KNOCKOUT");
   const views = await buildViews((data ?? []) as TournamentRow[], studentId);
   return views.filter((v) => v.status !== "REGISTRATION").sort((a, b) => Number(b.myState !== "none") - Number(a.myState !== "none"));
 }

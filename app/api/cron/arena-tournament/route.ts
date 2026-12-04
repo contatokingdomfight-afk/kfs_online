@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authorizeCronRequest } from "@/lib/cron/authorize-cron";
 import { runTournamentDaily } from "@/lib/fighter/arena/tournament.server";
+import { runReinosDaily } from "@/lib/fighter/arena/reinos.server";
 
 /**
  * Cron diário do torneio da Arena: sorteia, fecha fases e avisa os alunos (mesmo que ninguém abra
@@ -15,7 +16,8 @@ export async function GET(request: NextRequest) {
   }
   try {
     const res = await runTournamentDaily();
-    return NextResponse.json({ ok: true, ...res });
+    const reinos = await runReinosDaily();
+    return NextResponse.json({ ok: true, ...res, reinos });
   } catch (e) {
     console.error("[cron arena-tournament]", e);
     return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : "erro" }, { status: 500 });

@@ -21,7 +21,12 @@ export const ARENA_MODALITIES: { id: ArenaModality; name: string; icon: string; 
 export type ArenaSpecial = { label: string; word: string; pose: SpecialPose };
 
 /** Comportamento da CPU: reação (frames), defesa (0–1), agressividade (0–1) e preferência socos/chutes. */
-export type ArenaAiProfile = { react: number; block: number; aggr: number; kickBias: number; combo: number; /** Vontade de saltar para golpes no ar (0–1). */ jump?: number };
+export type ArenaAiProfile = {
+  react: number; block: number; aggr: number; kickBias: number; combo: number;
+  /** Vontade de saltar para golpes no ar (0–1). */ jump?: number;
+  /** Vontade de agarrar (clinch/queda) quando está perto (omissão 0,15). */ grab?: number;
+  /** Encurta a distância para lutar colado (cotoveladas). */ close?: boolean;
+};
 
 /** Atributos 0–10 (eixos gerais da avaliação de performance). */
 export type ArenaAttributes = { tecnico: number; tatico: number; fisico: number; mental: number; teorico: number };

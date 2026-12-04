@@ -6,6 +6,7 @@ import { buildFighterLook } from "@/lib/fighter/look";
 import { CPU_TIERS, isLegend } from "@/lib/fighter/arena/config";
 import { loadCurrentTournaments, loadRegistration } from "@/lib/fighter/arena/tournament.server";
 import { HomeTournamentInvite } from "./HomeTournamentInvite";
+import { loadReinosPage } from "@/lib/fighter/arena/reinos.server";
 
 /** Dias em que um desafio recebido aparece em destaque no «Hoje». */
 const CHALLENGE_DAYS = 7;
@@ -53,22 +54,29 @@ async function renderCard(studentId: string) {
   // Torneio: o meu confronto em curso, ou as inscrições abertas (têm prioridade sobre o resto).
   const [tours, reg] = await Promise.all([loadCurrentTournaments(studentId).catch(() => []), loadRegistration(studentId).catch(() => null)]);
   const live = tours.find((t) => t.myMatch);
+  // Os 5 Reinos: no mês do torneio, o cartão leva aos reinos.
+  const reinos = await loadReinosPage(studentId).catch(() => null);
+  const reinosMe = reinos?.standings.find((s) => s.me) ?? null;
   const lm = live?.myMatch;
   const meSide = lm ? (lm.a?.me ? lm.a : lm.b) : null, opSide = lm ? (lm.a?.me ? lm.b : lm.a) : null;
   const regOpen = reg && !reg.enrolled && !reg.spectator && reg.options.length > 0 ? reg : null;
 
   const next = CPU_TIERS.find((t) => t.tier === best + 1);
-  const title = live && lm && meSide && opSide
+  const title = reinos
+    ? `🏯 Os 5 Reinos: ${reinos.progress.filter((p) => p.conquered).length} de 5 conquistados`
+    : live && lm && meSide && opSide
     ? `🏆 ${lm.label}: ${meSide.score}–${opSide.score} contra ${opSide.name}`
     : challenge
     ? challenge.won ? `${challenge.fromName} ganhou-te na Arena` : `${challenge.fromName} desafiou-te e perdeu`
     : "Arena do Fighter";
-  const detail = live && lm && meSide && opSide
+  const detail = reinos
+    ? `${reinosMe ? `Estás em ${reinosMe.pos}.º com ${reinosMe.points} pontos. ` : "Ainda não lutaste nos reinos. "}${reinos.daysLeft <= 1 ? "Último dia!" : `Faltam ${reinos.daysLeft} dias.`}`
+    : live && lm && meSide && opSide
     ? `${meSide.score >= opSide.score ? "Vais à frente." : `Estás ${opSide.score - meSide.score} pontos atrás.`} ${lm.daysLeft <= 1 ? "Último dia!" : `Faltam ${lm.daysLeft} dias.`}`
     : challenge
     ? `${challenge.won ? "Queres a revanche? Vale +50% de pontos." : "Desafia-o de volta."}${challenge.count > 1 ? ` · ${challenge.count} desafios esta semana` : ""}`
     : next ? `Próximo sparring: ${next.name}. Ou desafia o Fighter de um colega.` : "Venceste todos os sparrings! Desafia os teus colegas.";
-  const href = live && lm ? `/dashboard/fighter/arena/torneio/${live.id}` : challenge ? `/dashboard/fighter/arena/desafio/${challenge.fromId}` : "/dashboard/fighter/arena";
+  const href = reinos ? "/dashboard/fighter/arena/reinos" : live && lm ? `/dashboard/fighter/arena/torneio/${live.id}` : challenge ? `/dashboard/fighter/arena/desafio/${challenge.fromId}` : "/dashboard/fighter/arena";
 
   const card = (
     <Link
