@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { PhysicalEvolution, type PhysicalEvolutionItem } from "@/components/physical-training/PhysicalEvolution";
 import Link from "next/link";
 import { Swords, Target, Dumbbell, Brain, BookOpen, Trophy, ClipboardList, HeartPulse, type LucideIcon } from "lucide-react";
 import type { SwipeCarouselPanel } from "@/components/ui/SwipeCarousel";
@@ -117,7 +118,7 @@ type Props = {
   /** Notas 1–10 do treinador (força, resistência, velocidade, etc.) da última ficha física entregue. */
   physicalKpiScores?: PhysicalKpiScores | null;
   /** Registos físicos dos últimos 30 dias (lançados pelo professor): média e lista. */
-  physicalTraining?: { average: number; logs: { name: string; value: string; score: number; date: string }[] } | null;
+  physicalTraining?: { average: number | null; logs: { name: string; value: string; score: number; date: string }[]; evolution?: PhysicalEvolutionItem[] } | null;
   /** Data da ficha de onde vêm as notas acima (para a legenda). */
   physicalKpiAssessedAt?: string | null;
   /** Histórico de fichas físicas entregues (≥2) para o gráfico de evolução. */
@@ -222,11 +223,13 @@ export function PerformanceFighterDashboard({
     <section className="rounded-2xl bg-bg-secondary border border-border p-4 sm:p-5 shadow-md">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
         <h2 className="text-base font-bold text-text-primary uppercase tracking-wider">{pt ? "Treino físico" : "Fitness training"}</h2>
-        <span className="font-mono text-sm font-bold text-[#22c55e]">{physicalTraining.average.toFixed(1).replace(".", ",")}</span>
+        {physicalTraining.average != null && <span className="font-mono text-sm font-bold text-[#22c55e]">{physicalTraining.average.toFixed(1).replace(".", ",")}</span>}
       </div>
       <p className="text-sm text-text-secondary mb-3">
         {pt
-          ? "Registos do professor nos últimos 30 dias. A média conta 25% no teu Físico (e no Fighter). Continua a treinar: registos com mais de 30 dias deixam de contar."
+          ? physicalTraining.average != null
+            ? "Registos do professor nos últimos 30 dias. A média conta 25% no teu Físico (e no Fighter). Continua a treinar: registos com mais de 30 dias deixam de contar."
+            : "Não tens registos nos últimos 30 dias, por isso o Físico usa só a avaliação. Pede ao professor para registar o teu próximo treino."
           : "Your coach's records from the last 30 days. The average counts 25% of your Physical score."}
       </p>
       <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm">
@@ -237,6 +240,12 @@ export function PerformanceFighterDashboard({
           </li>
         ))}
       </ul>
+      {physicalTraining.evolution && physicalTraining.evolution.some((e) => e.points.length > 1) && (
+        <div className="mt-4">
+          <h3 className="mb-2 text-sm font-bold text-text-primary">{pt ? "A tua evolução" : "Your progress"}</h3>
+          <PhysicalEvolution items={physicalTraining.evolution.filter((e) => e.points.length > 1)} />
+        </div>
+      )}
     </section>
   ) : null;
 

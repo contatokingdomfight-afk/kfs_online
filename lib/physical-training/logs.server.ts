@@ -83,3 +83,73 @@ export async function exerciseNames(ids: string[], c?: SupabaseClient | null): P
   }
   return out;
 }
+
+// ------------------------------------------------------------------ evolução e avisos
+
+export type PhysicalHistory = {
+  exercise: string; name: string; unit: string; lowerIsBetter: boolean;
+  points: { id: string; date: string; value: number; score: number }[];
+};
+
+/** Todos os registos do aluno, por exercício (do mais antigo ao mais recente). */
+export async function loadPhysicalHistory(studentId: string, c?: SupabaseClient | null): Promise<PhysicalHistory[]> {
+  const db = client(c);
+  if (!db) return [];
+  const { data, error } = await db.from("PhysicalTrainingLog").select("id, exercise, value, score, performedOn")
+    .eq("studentId", studentId).order("performedOn", { ascending: true }).limit(500);
+  if (error) return [];
+  const rows = (data ?? []) as { id: string; exercise: string; value: number; score: number; performedOn: string }[];
+  const names = await exerciseNames([...new Set(rows.map((r) => r.exercise))], db);
+  const lower = new Set<string>();
+  const customIds = rows.map((r) => r.exercise).filter((id) => !PHYSICAL_EXERCISES.some((e) => e.id === id));
+  if (customIds.length) {
+    const { data: cx } = await db.from("PhysicalExercise").select("id, lowerIsBetter").in("id", [...new Set(customIds)]);
+    for (const x of (cx ?? []) as { id: string; lowerIsBetter: boolean }[]) if (x.lowerIsBetter) lower.add(x.id);
+  }
+  const by = new Map<string, PhysicalHistory>();
+  for (const r of rows) {
+    let h = by.get(r.exercise);
+    if (!h) {
+      const n = names.get(r.exercise);
+      h = { exercise: r.exercise, name: n?.name ?? "Exercício", unit: n?.unit ?? "", lowerIsBetter: lower.has(r.exercise), points: [] };
+      by.set(r.exercise, h);
+    }
+    h.points.push({ id: r.id, date: r.performedOn, value: Number(r.value), score: Number(r.score) });
+  }
+  // Os mais recentes primeiro.
+  return [...by.values()].sort((a, b) => (b.points.at(-1)!.date > a.points.at(-1)!.date ? 1 : -1));
+}
+
+/**
+ * Avisa cada aluno do registo novo, com o Físico atualizado (o mesmo do gráfico).
+ * Só para registos novos ou com valor diferente (gravar outra vez o mesmo não repete o aviso).
+ */
+export async function notifyPhysicalLogs(rows: { studentId: string; exercise: string; value: number; score: number }[], c?: SupabaseClient | null): Promise<void> {
+  const db = client(c);
+  if (!db || rows.length === 0) return;
+  const [{ createInAppNotification }, { loadFighterAttributes }] = await Promise.all([
+    import("@/lib/notifications/in-app"),
+    import("@/lib/fighter/fighter-attributes.server"),
+  ]);
+  const names = await exerciseNames([...new Set(rows.map((r) => r.exercise))], db);
+  const fmt = (n: number) => String(Math.round(n * 10) / 10).replace(".", ",");
+  // Em grupos de 5 para não demorar demasiado com turmas grandes.
+  for (let i = 0; i < rows.length; i += 5) {
+    await Promise.all(rows.slice(i, i + 5).map(async (r) => {
+      try {
+        const attrs = await loadFighterAttributes(db, r.studentId);
+        const fisico = attrs?.scores.find((s) => s.id === "fisico")?.value ?? null;
+        const ex = names.get(r.exercise);
+        await createInAppNotification(db, {
+          studentId: r.studentId, type: "GENERAL", href: "/dashboard/performance",
+          title: `💪 ${ex?.name ?? "Treino físico"}: ${fmt(r.value)}${ex?.unit ? ` ${ex.unit}` : ""} · nota ${fmt(r.score)}`,
+          body: fisico != null
+            ? `O teu Físico está agora em ${fmt(fisico)}. Os registos dos últimos 30 dias contam 25%.`
+            : "O teu professor registou o teu treino físico. Conta 25% no Físico durante 30 dias.",
+        });
+      } catch (e) {
+        console.error("[physical-log] aviso:", e instanceof Error ? e.message : e);
+      }
+    }));
+  }
+}

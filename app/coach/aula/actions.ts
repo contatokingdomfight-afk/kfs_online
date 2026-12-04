@@ -591,8 +591,14 @@ export async function savePhysicalLogs(input: {
     rows.push({ studentId: e.studentId, schoolId, exercise: exerciseId, value: v, score, performedOn: day, lessonId, createdByUserId: dbUser.id });
   }
   if (rows.length) {
+    // O que já estava gravado hoje: só avisa o aluno se o registo é novo ou mudou.
+    const { data: before } = await admin.from("PhysicalTrainingLog").select("studentId, value")
+      .in("studentId", rows.map((r) => r.studentId)).eq("exercise", exerciseId).eq("performedOn", day);
+    const prev = new Map(((before ?? []) as { studentId: string; value: number }[]).map((b) => [b.studentId, Number(b.value)]));
     const { error } = await admin.from("PhysicalTrainingLog").upsert(rows, { onConflict: "studentId,exercise,performedOn" });
     if (error) { console.error("[physical-log] save:", error.message); return { error: "Não foi possível guardar os registos." }; }
+    const { notifyPhysicalLogs } = await import("@/lib/physical-training/logs.server");
+    await notifyPhysicalLogs(rows.filter((r) => prev.get(r.studentId) !== r.value), admin);
   }
   if (clear.length) await admin.from("PhysicalTrainingLog").delete().in("studentId", clear).eq("exercise", exerciseId).eq("performedOn", day);
   revalidatePath("/coach/aula");
