@@ -6,6 +6,8 @@ import type { CoachLessonStudentRow } from "@/lib/coach-lesson-eligible-students
 import type { ModalityEvaluationConfigPayload } from "@/lib/evaluation-config";
 import { AttendanceRow } from "./AttendanceRow";
 import { CoachClassRpeBulk } from "./CoachClassRpeBulk";
+import { CoachClassPhysicalLog } from "./CoachClassPhysicalLog";
+import type { CustomExercise } from "@/lib/physical-training/exercises";
 import { CoachClassLoadSummary } from "./CoachClassLoadSummary";
 import { CoachClassMindSummary } from "./CoachClassMindSummary";
 import { CoachLessonFocusPicker } from "./CoachLessonFocusPicker";
@@ -21,6 +23,8 @@ type Props = {
   evaluationConfig: ModalityEvaluationConfigPayload | null;
   canEvaluate: boolean;
   focus?: LessonFocus[];
+  /** Registo físico: presentes (com idade e sexo) e registos já feitos hoje. */
+  physical?: { students: { studentId: string; name: string; age: number | null; sex: "M" | "F" | null }[]; existing: { studentId: string; exercise: string; value: number }[]; custom: CustomExercise[] };
 };
 
 export function CoachAulaRosterPanel({
@@ -31,6 +35,7 @@ export function CoachAulaRosterPanel({
   evaluationConfig,
   canEvaluate,
   focus = [],
+  physical,
 }: Props) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<RosterFilter>("all");
@@ -102,6 +107,10 @@ export function CoachAulaRosterPanel({
 
       {unratedAttendanceIds.length > 0 ? (
         <CoachClassRpeBulk lessonId={lessonId} occurrenceDate={occurrenceDate} attendanceIds={unratedAttendanceIds} />
+      ) : null}
+
+      {physical && physical.students.length > 0 ? (
+        <CoachClassPhysicalLog lessonId={lessonId} occurrenceDate={occurrenceDate} students={physical.students} existing={physical.existing} custom={physical.custom} />
       ) : null}
 
       <label style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 12 }}>

@@ -541,3 +541,102 @@ export async function setLessonFocusAction(input: {
   }
   return {};
 }
+
+/**
+ * Registo físico da turma: um exercício e o valor de cada aluno presente. A nota (1–10) é calculada
+ * aqui pela idade e sexo; gravar de novo no mesmo dia substitui. Valor vazio apaga o registo do dia.
+ */
+export async function savePhysicalLogs(input: {
+  lessonId: string;
+  occurrenceDate: string;
+  exercise: string;
+  entries: { studentId: string; value: number | null }[];
+}): Promise<{ error?: string; saved?: number }> {
+  const { physicalExercise, physicalScore, customScore } = await import("@/lib/physical-training/exercises");
+  const { loadPhysicalStudentInfo, loadSchoolExercises } = await import("@/lib/physical-training/logs.server");
+  const lessonId = String(input?.lessonId ?? "").trim();
+  const day = String(input?.occurrenceDate ?? "").slice(0, 10);
+  const exerciseId = String(input?.exercise ?? "").trim();
+  if (!lessonId || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !exerciseId) return { error: "Dados inválidos." };
+  { const schoolErr = await schoolAccessErrorForRows("Lesson", [lessonId]); if (schoolErr) return { error: schoolErr }; }
+  const dbUser = await getCurrentDbUser();
+  if (!dbUser) return { error: "Sessão inválida." };
+  const supabase = await createClient();
+  const access = await assertCoachCanManageLesson(supabase, dbUser, lessonId);
+  if (access.error) return { error: access.error };
+  const admin = getAdminClientOrNull().client;
+  if (!admin) return { error: "Configuração do servidor em falta." };
+
+  const entries = (input.entries ?? []).slice(0, 200).filter((e) => typeof e?.studentId === "string" && e.studentId);
+  for (const e of entries) {
+    const err = await schoolAccessErrorForStudent(e.studentId);
+    if (err) return { error: err };
+  }
+  const { data: lesson } = await admin.from("Lesson").select("schoolId").eq("id", lessonId).maybeSingle();
+  const schoolId = (lesson as { schoolId?: string | null } | null)?.schoolId ?? null;
+  // Exercício da app ou da escola desta aula.
+  const custom = physicalExercise(exerciseId) ? null : (await loadSchoolExercises(schoolId, admin)).find((x) => x.id === exerciseId) ?? null;
+  if (!physicalExercise(exerciseId) && !custom) return { error: "Exercício desconhecido." };
+  const info = await loadPhysicalStudentInfo(entries.map((e) => e.studentId), admin);
+
+  const rows = [];
+  const clear: string[] = [];
+  for (const e of entries) {
+    const v = e.value == null ? null : Math.round(Number(e.value) * 10) / 10;
+    if (v == null || !Number.isFinite(v) || v <= 0) { clear.push(e.studentId); continue; }
+    if (v > 10000) return { error: "Valor demasiado alto." };
+    const age = info[e.studentId]?.age ?? null, sex = info[e.studentId]?.sex ?? null;
+    const score = custom ? customScore(custom, v, age, sex) : physicalScore(exerciseId, v, age, sex);
+    if (score == null) continue;
+    rows.push({ studentId: e.studentId, schoolId, exercise: exerciseId, value: v, score, performedOn: day, lessonId, createdByUserId: dbUser.id });
+  }
+  if (rows.length) {
+    const { error } = await admin.from("PhysicalTrainingLog").upsert(rows, { onConflict: "studentId,exercise,performedOn" });
+    if (error) { console.error("[physical-log] save:", error.message); return { error: "Não foi possível guardar os registos." }; }
+  }
+  if (clear.length) await admin.from("PhysicalTrainingLog").delete().in("studentId", clear).eq("exercise", exerciseId).eq("performedOn", day);
+  revalidatePath("/coach/aula");
+  return { saved: rows.length };
+}
+
+/** Novo exercício da escola (professor ou admin): nome, unidade e os valores de um adulto para nota 5 e 10. */
+export async function createPhysicalExercise(input: {
+  lessonId: string;
+  name: string;
+  unit: string;
+  lowerIsBetter: boolean;
+  ref5: number;
+  ref10: number;
+}): Promise<{ error?: string; exercise?: { id: string; name: string; unit: string; lowerIsBetter: boolean; ref5: number; ref10: number } }> {
+  const { CUSTOM_UNITS } = await import("@/lib/physical-training/exercises");
+  const lessonId = String(input?.lessonId ?? "").trim();
+  const name = String(input?.name ?? "").trim().replace(/\s+/g, " ");
+  const unit = String(input?.unit ?? "");
+  const lower = !!input?.lowerIsBetter;
+  const ref5 = Math.round(Number(input?.ref5) * 10) / 10, ref10 = Math.round(Number(input?.ref10) * 10) / 10;
+  if (!lessonId) return { error: "Dados inválidos." };
+  if (name.length < 2 || name.length > 60) return { error: "O nome deve ter entre 2 e 60 caracteres." };
+  if (!(CUSTOM_UNITS as readonly string[]).includes(unit)) return { error: "Unidade inválida." };
+  if (!(ref5 > 0) || !(ref10 > 0) || ref5 > 100000 || ref10 > 100000) return { error: "Indica os dois valores de referência." };
+  if (lower ? ref10 >= ref5 : ref10 <= ref5) return { error: lower ? "Quando menos é melhor, o valor excelente tem de ser menor do que o médio." : "O valor excelente tem de ser maior do que o médio." };
+  { const schoolErr = await schoolAccessErrorForRows("Lesson", [lessonId]); if (schoolErr) return { error: schoolErr }; }
+  const dbUser = await getCurrentDbUser();
+  if (!dbUser) return { error: "Sessão inválida." };
+  const supabase = await createClient();
+  const access = await assertCoachCanManageLesson(supabase, dbUser, lessonId);
+  if (access.error) return { error: access.error };
+  const admin = getAdminClientOrNull().client;
+  if (!admin) return { error: "Configuração do servidor em falta." };
+  const { data: lesson } = await admin.from("Lesson").select("schoolId").eq("id", lessonId).maybeSingle();
+  const schoolId = (lesson as { schoolId?: string | null } | null)?.schoolId ?? null;
+  if (!schoolId) return { error: "Aula sem escola." };
+  const { data: dup } = await admin.from("PhysicalExercise").select("id").eq("schoolId", schoolId).eq("active", true).ilike("name", name).maybeSingle();
+  if (dup) return { error: "Já existe um exercício com esse nome." };
+  const { data, error } = await admin.from("PhysicalExercise")
+    .insert({ schoolId, name, unit, lowerIsBetter: lower, ref5, ref10, createdByUserId: dbUser.id })
+    .select("id, name, unit, lowerIsBetter, ref5, ref10").single();
+  if (error || !data) { console.error("[physical-exercise] create:", error?.message); return { error: "Não foi possível criar o exercício." }; }
+  revalidatePath("/coach/aula");
+  const r = data as { id: string; name: string; unit: string; lowerIsBetter: boolean; ref5: number; ref10: number };
+  return { exercise: { ...r, ref5: Number(r.ref5), ref10: Number(r.ref10) } };
+}

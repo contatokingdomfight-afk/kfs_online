@@ -1,4 +1,6 @@
 import { getSchoolScope, scopedSchoolIds, filterSchools } from "@/lib/school-scope";
+import { loadPhysicalLogsOn, loadPhysicalStudentInfo, loadSchoolExercises } from "@/lib/physical-training/logs.server";
+import type { CustomExercise } from "@/lib/physical-training/exercises";
 import Link from "next/link";
 import { QrCode } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -91,6 +93,7 @@ export default async function CoachAulaPage({
   const timerLocale = (locale === "en" ? "en" : "pt") as Locale;
 
   let rosterStudents: Awaited<ReturnType<typeof loadCoachLessonRoster>>["students"] = [];
+  let physical: { students: { studentId: string; name: string; age: number | null; sex: "M" | "F" | null }[]; existing: { studentId: string; exercise: string; value: number }[]; custom: CustomExercise[] } = { students: [], existing: [], custom: [] };
   let lessonFocus: LessonFocus[] = [];
   let crossModalityCandidates: Awaited<ReturnType<typeof loadCrossModalityCandidates>> = [];
 
@@ -141,6 +144,17 @@ export default async function CoachAulaPage({
       const load = computeTrainingLoad(sessionsByStudent.get(s.studentId) ?? [], loadToday);
       return { ...s, trainingLoad: { zone: load.zone, ratio: load.ratio, trained7d: load.days.filter((d) => d.trained).length } };
     });
+    // Registo físico: só os presentes, com idade e sexo para a nota.
+    const present = rosterStudents.filter((s) => s.status === "CONFIRMED");
+    if (present.length > 0) {
+      const ids = present.map((s) => s.studentId);
+      const [info, existing, custom] = await Promise.all([loadPhysicalStudentInfo(ids, adminSupabase), loadPhysicalLogsOn(ids, occurrenceYmd, adminSupabase), loadSchoolExercises(selectedLesson.schoolId, adminSupabase)]);
+      physical = {
+        students: present.map((s) => ({ studentId: s.studentId, name: s.name ?? s.email, age: info[s.studentId]?.age ?? null, sex: info[s.studentId]?.sex ?? null })),
+        existing,
+        custom,
+      };
+    }
     crossModalityCandidates = await loadCrossModalityCandidates(
       adminSupabase,
       selectedLesson.schoolId,
@@ -493,6 +507,7 @@ export default async function CoachAulaPage({
                 modality={selectedLesson.modality ?? ""}
                 evaluationConfig={evaluationConfig}
                 canEvaluate={canEvaluateLesson}
+                physical={physical}
               />
             </section>
           )}
