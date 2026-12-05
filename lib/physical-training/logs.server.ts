@@ -3,7 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { calculateAge } from "@/lib/fighter-card-age";
-import { PHYSICAL_EXERCISES, PHYSICAL_LOG_DAYS, physicalLogAverage, type CustomExercise, type PhysicalSex } from "./exercises";
+import { normalizeValue, PHYSICAL_EXERCISES, PHYSICAL_LOG_DAYS, physicalLogAverage, type CustomExercise, type PhysicalSex } from "./exercises";
 
 export type PhysicalLogRow = { exercise: string; value: number; score: number; performedOn: string };
 export type PhysicalStudentInfo = { age: number | null; sex: PhysicalSex };
@@ -68,7 +68,20 @@ export async function loadSchoolExercises(schoolId: string | null, c?: SupabaseC
   if (!db || !schoolId) return [];
   const { data, error } = await db.from("PhysicalExercise").select("id, name, unit, lowerIsBetter, ref5, ref10").eq("schoolId", schoolId).eq("active", true).order("name");
   if (error) return [];
-  return ((data ?? []) as CustomExercise[]).map((r) => ({ ...r, ref5: Number(r.ref5), ref10: Number(r.ref10) }));
+  const list = ((data ?? []) as CustomExercise[]).map((r) => ({ ...r, ref5: r.ref5 == null ? null : Number(r.ref5), ref10: r.ref10 == null ? null : Number(r.ref10), samples: [] as number[] }));
+  // Média automática: valores já registados na escola (último ano), convertidos para «adulto homem».
+  const auto = list.filter((x) => !(x.ref5 && x.ref10));
+  if (auto.length) {
+    const since = new Date(Date.now() - 365 * 86_400_000).toISOString().slice(0, 10);
+    const { data: logs } = await db.from("PhysicalTrainingLog").select("studentId, exercise, value").in("exercise", auto.map((x) => x.id)).gte("performedOn", since).limit(3000);
+    const rows = (logs ?? []) as { studentId: string; exercise: string; value: number }[];
+    const info = await loadPhysicalStudentInfo([...new Set(rows.map((r) => r.studentId))], db);
+    for (const r of rows) {
+      const ex = auto.find((x) => x.id === r.exercise);
+      if (ex) ex.samples.push(normalizeValue(Number(r.value), info[r.studentId]?.age ?? null, info[r.studentId]?.sex ?? null));
+    }
+  }
+  return list;
 }
 
 /** Nome legível de cada exercício (da app ou da escola), para listas. */

@@ -98,34 +98,70 @@ export function blendFisico(fisico: number, logAvg: number | null): number {
 
 // ------------------------------------------------------------------ exercícios da escola
 
-/** Exercício criado pela escola: valores de um adulto (homem) para nota 5 e nota 10. */
-export type CustomExercise = { id: string; name: string; unit: string; lowerIsBetter: boolean; ref5: number; ref10: number };
+/**
+ * Exercício criado pela escola: só nome e medição (quantidade ou minutos). A nota compara o aluno com a
+ * média da escola nesse exercício, ajustada à idade e ao sexo (média = nota 5; 60% acima = nota 10).
+ * Exercícios antigos com valores de referência (ref5/ref10) continuam a usá-los.
+ */
+export type CustomExercise = {
+  id: string; name: string; unit: string; lowerIsBetter: boolean; ref5: number | null; ref10: number | null;
+  /** Valores já registados na escola, convertidos para «adulto homem» (para a média automática). */
+  samples?: number[];
+};
 /** O que o formulário mostra: tanto os da app como os da escola. */
 export type ExerciseOption = { id: string; name: string; unit: string; hint: string; custom: CustomExercise | null };
 
-export const CUSTOM_UNITS = ["repetições", "segundos", "saltos", "metros"] as const;
+/** Medições para os exercícios novos da escola. */
+export const CUSTOM_UNITS = ["repetições", "minutos"] as const;
+export const CUSTOM_UNIT_LABEL: Record<(typeof CUSTOM_UNITS)[number], string> = { "repetições": "Quantidade (repetições)", minutos: "Tempo (minutos)" };
+/** Com menos registos do que isto na escola, a média também conta com os da própria turma. */
+const MIN_SAMPLES = 5;
+/** Nota 10 = 60% acima da média. */
+const EXCELLENT = 1.6;
 
 /** Fatores por escalão e sexo para os exercícios da escola (1 = adulto homem). */
 const BAND_FACTOR: Record<keyof PhysicalExercise["ref"], number> = { kids: 0.6, teen: 0.85, adult: 1, senior: 0.7 };
 const FEMALE_FACTOR = 0.85;
+const factorFor = (age: number | null, sex: PhysicalSex) => BAND_FACTOR[ageBand(age)] * (sex === "F" ? FEMALE_FACTOR : sex == null ? (1 + FEMALE_FACTOR) / 2 : 1);
+
+/** Valor convertido para «adulto homem» (para juntar alunos diferentes na mesma média). */
+export function normalizeValue(value: number, age: number | null, sex: PhysicalSex): number {
+  return value / factorFor(age, sex);
+}
+function median(xs: number[]): number | null {
+  if (xs.length === 0) return null;
+  const a = [...xs].sort((p, q) => p - q), m = Math.floor(a.length / 2);
+  return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+}
+/** Referências de um exercício da escola: as gravadas, ou a média da escola (com a turma, se ainda há poucos). */
+export function customRefs(c: CustomExercise, batch: number[] = []): { ref5: number; ref10: number } | null {
+  if (c.ref5 && c.ref10) return { ref5: c.ref5, ref10: c.ref10 };
+  const samples = c.samples ?? [];
+  const base = median(samples.length >= MIN_SAMPLES ? samples : [...samples, ...batch]);
+  return base && base > 0 ? { ref5: base, ref10: base * EXCELLENT } : null;
+}
 
 export function exerciseOptions(custom: CustomExercise[]): ExerciseOption[] {
   return [
     ...PHYSICAL_EXERCISES.map((e) => ({ id: e.id, name: e.name, unit: e.unit, hint: e.hint, custom: null })),
     ...custom.map((c) => ({
       id: c.id, name: c.name, unit: c.unit, custom: c,
-      hint: `Exercício da escola: nota 5 com ${c.ref5} e nota 10 com ${c.ref10} ${c.unit} (adulto)${c.lowerIsBetter ? ", menos é melhor" : ""}.`,
+      hint: c.ref5 && c.ref10
+        ? `Exercício da escola: nota 5 com ${c.ref5} e nota 10 com ${c.ref10} ${c.unit} (adulto).`
+        : `Exercício da escola (${c.unit}): a nota compara com a média da escola neste exercício.`,
     })),
   ];
 }
 
-/** Nota de 1 a 10 para um exercício da escola. */
-export function customScore(c: CustomExercise, value: number, age: number | null, sex: PhysicalSex): number | null {
+/** Nota de 1 a 10 para um exercício da escola. «batch»: valores (já convertidos) da turma a registar agora. */
+export function customScore(c: CustomExercise, value: number, age: number | null, sex: PhysicalSex, batch: number[] = []): number | null {
   if (!Number.isFinite(value) || value <= 0) return null;
+  const refs = customRefs(c, batch);
+  if (!refs) return 5;
   // Mais novos, mais velhos e mulheres: a fasquia desce (ou, quando menos é melhor, o tempo sobe).
-  let f = BAND_FACTOR[ageBand(age)] * (sex === "F" ? FEMALE_FACTOR : sex == null ? (1 + FEMALE_FACTOR) / 2 : 1);
+  let f = factorFor(age, sex);
   if (c.lowerIsBetter) f = 1 / f;
-  const r5 = c.ref5 * f, r10 = c.ref10 * f;
+  const r5 = refs.ref5 * f, r10 = refs.ref10 * f;
   let s: number;
   if (!c.lowerIsBetter) s = value < r5 ? 1 + 4 * (value / r5) : 5 + 5 * Math.min(1, (value - r5) / (r10 - r5));
   else s = value > r5 ? 1 + 4 * (r5 / value) : 5 + 5 * Math.min(1, (r5 - value) / (r5 - r10));
@@ -133,6 +169,6 @@ export function customScore(c: CustomExercise, value: number, age: number | null
 }
 
 /** Nota para qualquer exercício (da app ou da escola). */
-export function scoreFor(opt: ExerciseOption, value: number, age: number | null, sex: PhysicalSex): number | null {
-  return opt.custom ? customScore(opt.custom, value, age, sex) : physicalScore(opt.id, value, age, sex);
+export function scoreFor(opt: ExerciseOption, value: number, age: number | null, sex: PhysicalSex, batch: number[] = []): number | null {
+  return opt.custom ? customScore(opt.custom, value, age, sex, batch) : physicalScore(opt.id, value, age, sex);
 }

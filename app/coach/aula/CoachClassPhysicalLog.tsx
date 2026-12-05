@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { Dumbbell } from "lucide-react";
-import { CUSTOM_UNITS, exerciseOptions, PHYSICAL_LOG_DAYS, scoreFor, type CustomExercise, type PhysicalSex } from "@/lib/physical-training/exercises";
+import { CUSTOM_UNIT_LABEL, CUSTOM_UNITS, exerciseOptions, normalizeValue, PHYSICAL_LOG_DAYS, scoreFor, type CustomExercise, type PhysicalSex } from "@/lib/physical-training/exercises";
 import { createPhysicalExercise, savePhysicalLogs } from "./actions";
 
 type Student = { studentId: string; name: string; age: number | null; sex: PhysicalSex };
@@ -27,11 +27,15 @@ export function CoachClassPhysicalLog({ lessonId, occurrenceDate, students, exis
   const [pending, start] = useTransition();
   // Novo exercício
   const [creating, setCreating] = useState(false);
-  const [nf, setNf] = useState({ name: "", unit: "repetições", lower: false, ref5: "", ref10: "" });
+  const [nf, setNf] = useState({ name: "", unit: "repetições" as string });
+  // «Valor para todos»: preenche todos os presentes de uma vez (depois ajusta-se quem fez diferente).
+  const [allValue, setAllValue] = useState("");
 
   const opt = options.find((o) => o.id === exercise) ?? options[0];
   const doneByEx = useMemo(() => new Set(existing.map((e) => e.exercise)), [existing]);
   const filled = students.filter((s) => Number((values[s.studentId] ?? "").replace(",", ".")) > 0).length;
+  // Exercícios da escola sem referências: a turma também conta para a média (igual ao servidor).
+  const batch = students.flatMap((s) => { const n = Number((values[s.studentId] ?? "").replace(",", ".")); return n > 0 ? [normalizeValue(n, s.age, s.sex)] : []; });
   const changeExercise = (id: string) => {
     if (id === NEW) { setCreating(true); setMsg(null); return; }
     setCreating(false); setExercise(id); setValues(prefill(id)); setMsg(null);
@@ -51,11 +55,11 @@ export function CoachClassPhysicalLog({ lessonId, occurrenceDate, students, exis
   const create = () => {
     setMsg(null);
     start(async () => {
-      const res = await createPhysicalExercise({ lessonId, name: nf.name, unit: nf.unit, lowerIsBetter: nf.lower, ref5: Number(nf.ref5.replace(",", ".")), ref10: Number(nf.ref10.replace(",", ".")) });
+      const res = await createPhysicalExercise({ lessonId, name: nf.name, unit: nf.unit });
       if (res.error || !res.exercise) { setMsg({ ok: false, text: res.error ?? "Não foi possível criar." }); return; }
       setSchoolEx((list) => [...list, res.exercise!].sort((a, b) => a.name.localeCompare(b.name)));
       setExercise(res.exercise.id); setValues({}); setCreating(false);
-      setNf({ name: "", unit: "repetições", lower: false, ref5: "", ref10: "" });
+      setNf({ name: "", unit: "repetições" });
       setMsg({ ok: true, text: `«${res.exercise.name}» criado. Já podes registar.` });
     });
   };
@@ -97,32 +101,24 @@ export function CoachClassPhysicalLog({ lessonId, occurrenceDate, students, exis
             <div style={{ border: "1px dashed var(--border)", borderRadius: 10, padding: 12, display: "flex", flexDirection: "column", gap: 10 }}>
               <b style={{ fontSize: 14 }}>Novo exercício da escola</b>
               <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                <span style={label}>Nome (inclui o tempo, se houver)</span>
-                <input className="input" value={nf.name} maxLength={60} placeholder="Ex.: Chutes no saco (1 min)" onChange={(e) => setNf({ ...nf, name: e.target.value })} style={{ minHeight: 44, fontSize: 15 }} />
+                <span style={label}>Nome do exercício</span>
+                <input className="input" value={nf.name} maxLength={60} placeholder="Ex.: Chutes no saco" onChange={(e) => setNf({ ...nf, name: e.target.value })} style={{ minHeight: 44, fontSize: 15 }} />
               </label>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "flex-end" }}>
-                <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                  <span style={label}>Mede-se em</span>
-                  <select className="input" value={nf.unit} onChange={(e) => setNf({ ...nf, unit: e.target.value })} style={{ minHeight: 44, fontSize: 15 }}>
-                    {CUSTOM_UNITS.map((u) => <option key={u} value={u}>{u}</option>)}
-                  </select>
-                </label>
-                <label style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 44, fontSize: 14 }}>
-                  <input type="checkbox" checked={nf.lower} onChange={(e) => setNf({ ...nf, lower: e.target.checked })} style={{ width: 20, height: 20 }} />
-                  Menos é melhor (ex.: tempo de um sprint)
-                </label>
+              <div role="radiogroup" aria-label="Como se mede" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                {CUSTOM_UNITS.map((u) => (
+                  <button
+                    key={u}
+                    type="button"
+                    role="radio"
+                    aria-checked={nf.unit === u}
+                    onClick={() => setNf({ ...nf, unit: u })}
+                    style={{ minHeight: 44, padding: "8px 14px", borderRadius: 999, fontSize: 14, fontWeight: 600, cursor: "pointer", border: `1px solid ${nf.unit === u ? "var(--primary, #f97316)" : "var(--border)"}`, background: nf.unit === u ? "rgba(249,115,22,.13)" : "transparent", color: "var(--text-primary)" }}
+                  >
+                    {CUSTOM_UNIT_LABEL[u]}
+                  </button>
+                ))}
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-                <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                  <span style={label}>Valor médio de um adulto (nota 5)</span>
-                  <input className="input" inputMode="decimal" value={nf.ref5} onChange={(e) => setNf({ ...nf, ref5: e.target.value.replace(/[^\d.,]/g, "") })} style={{ minHeight: 44, fontSize: 15 }} />
-                </label>
-                <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                  <span style={label}>Valor excelente (nota 10)</span>
-                  <input className="input" inputMode="decimal" value={nf.ref10} onChange={(e) => setNf({ ...nf, ref10: e.target.value.replace(/[^\d.,]/g, "") })} style={{ minHeight: 44, fontSize: 15 }} />
-                </label>
-              </div>
-              <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>Para crianças, jovens, seniores e mulheres a app ajusta estes valores sozinha.</span>
+              <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>A nota compara cada aluno com a média da escola neste exercício, ajustada à idade e ao sexo.</span>
               <div style={{ display: "flex", gap: 8 }}>
                 <button type="button" className="btn btn-primary" onClick={create} disabled={pending} style={{ minHeight: 44, fontWeight: 800 }}>{pending ? "A criar…" : "Criar exercício"}</button>
                 <button type="button" className="btn btn-secondary" onClick={() => changeExercise(exercise)} disabled={pending} style={{ minHeight: 44 }}>Cancelar</button>
@@ -130,11 +126,29 @@ export function CoachClassPhysicalLog({ lessonId, occurrenceDate, students, exis
             </div>
           ) : (
             <>
+              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, padding: "8px 10px", marginBottom: 10, borderRadius: 10, background: "var(--bg-secondary)" }}>
+                <span style={{ fontSize: 14, fontWeight: 600 }}>Valor para todos</span>
+                <input
+                  className="input"
+                  inputMode="decimal"
+                  aria-label={`${opt.unit} para todos os presentes`}
+                  placeholder={opt.unit === "minutos" ? "min" : opt.unit === "segundos" ? "seg." : "—"}
+                  value={allValue}
+                  onChange={(e) => setAllValue(e.target.value.replace(/[^\d.,]/g, ""))}
+                  style={{ width: 92, minHeight: 40, fontSize: 15, textAlign: "right" }}
+                />
+                <button type="button" className="btn btn-secondary" disabled={!allValue} onClick={() => setValues(Object.fromEntries(students.map((s) => [s.studentId, allValue])))} style={{ minHeight: 40, fontWeight: 700 }}>
+                  Aplicar a todos ({students.length})
+                </button>
+                {Object.values(values).some(Boolean) && (
+                  <button type="button" className="btn btn-secondary" onClick={() => setValues({})} style={{ minHeight: 40 }}>Limpar</button>
+                )}
+              </div>
               <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 6 }}>
                 {students.map((s) => {
                   const raw = values[s.studentId] ?? "";
                   const n = Number(raw.replace(",", "."));
-                  const score = n > 0 ? scoreFor(opt, n, s.age, s.sex) : null;
+                  const score = n > 0 ? scoreFor(opt, n, s.age, s.sex, batch) : null;
                   return (
                     <li key={s.studentId} style={{ display: "grid", gridTemplateColumns: "1fr 92px 46px", gap: 8, alignItems: "center" }}>
                       <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 14 }}>
@@ -145,7 +159,7 @@ export function CoachClassPhysicalLog({ lessonId, occurrenceDate, students, exis
                         className="input"
                         inputMode="decimal"
                         aria-label={`${opt.unit} de ${s.name}`}
-                        placeholder={opt.unit === "segundos" ? "seg." : "—"}
+                        placeholder={opt.unit === "minutos" ? "min" : opt.unit === "segundos" ? "seg." : "—"}
                         value={raw}
                         onChange={(e) => setValues((v) => ({ ...v, [s.studentId]: e.target.value.replace(/[^\d.,]/g, "") }))}
                         style={{ minHeight: 40, fontSize: 15, textAlign: "right" }}

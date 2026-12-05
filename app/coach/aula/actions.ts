@@ -552,7 +552,7 @@ export async function savePhysicalLogs(input: {
   exercise: string;
   entries: { studentId: string; value: number | null }[];
 }): Promise<{ error?: string; saved?: number }> {
-  const { physicalExercise, physicalScore, customScore } = await import("@/lib/physical-training/exercises");
+  const { physicalExercise, physicalScore, customScore, normalizeValue } = await import("@/lib/physical-training/exercises");
   const { loadPhysicalStudentInfo, loadSchoolExercises } = await import("@/lib/physical-training/logs.server");
   const lessonId = String(input?.lessonId ?? "").trim();
   const day = String(input?.occurrenceDate ?? "").slice(0, 10);
@@ -581,12 +581,15 @@ export async function savePhysicalLogs(input: {
 
   const rows = [];
   const clear: string[] = [];
+  const val = (e: { value: number | null }) => (e.value == null ? null : Math.round(Number(e.value) * 10) / 10);
+  // Exercício da escola sem referências: a turma de hoje também conta para a média (se a escola ainda tem poucos registos).
+  const batch = entries.flatMap((e) => { const v = val(e); return v && v > 0 ? [normalizeValue(v, info[e.studentId]?.age ?? null, info[e.studentId]?.sex ?? null)] : []; });
   for (const e of entries) {
-    const v = e.value == null ? null : Math.round(Number(e.value) * 10) / 10;
+    const v = val(e);
     if (v == null || !Number.isFinite(v) || v <= 0) { clear.push(e.studentId); continue; }
     if (v > 10000) return { error: "Valor demasiado alto." };
     const age = info[e.studentId]?.age ?? null, sex = info[e.studentId]?.sex ?? null;
-    const score = custom ? customScore(custom, v, age, sex) : physicalScore(exerciseId, v, age, sex);
+    const score = custom ? customScore(custom, v, age, sex, batch) : physicalScore(exerciseId, v, age, sex);
     if (score == null) continue;
     rows.push({ studentId: e.studentId, schoolId, exercise: exerciseId, value: v, score, performedOn: day, lessonId, createdByUserId: dbUser.id });
   }
@@ -605,26 +608,22 @@ export async function savePhysicalLogs(input: {
   return { saved: rows.length };
 }
 
-/** Novo exercício da escola (professor ou admin): nome, unidade e os valores de um adulto para nota 5 e 10. */
+/**
+ * Novo exercício da escola (professor ou admin): só o nome e a medição (quantidade ou minutos).
+ * A nota compara com a média da escola nesse exercício (ajustada à idade e sexo).
+ */
 export async function createPhysicalExercise(input: {
   lessonId: string;
   name: string;
   unit: string;
-  lowerIsBetter: boolean;
-  ref5: number;
-  ref10: number;
-}): Promise<{ error?: string; exercise?: { id: string; name: string; unit: string; lowerIsBetter: boolean; ref5: number; ref10: number } }> {
+}): Promise<{ error?: string; exercise?: { id: string; name: string; unit: string; lowerIsBetter: boolean; ref5: number | null; ref10: number | null; samples: number[] } }> {
   const { CUSTOM_UNITS } = await import("@/lib/physical-training/exercises");
   const lessonId = String(input?.lessonId ?? "").trim();
   const name = String(input?.name ?? "").trim().replace(/\s+/g, " ");
   const unit = String(input?.unit ?? "");
-  const lower = !!input?.lowerIsBetter;
-  const ref5 = Math.round(Number(input?.ref5) * 10) / 10, ref10 = Math.round(Number(input?.ref10) * 10) / 10;
   if (!lessonId) return { error: "Dados inválidos." };
   if (name.length < 2 || name.length > 60) return { error: "O nome deve ter entre 2 e 60 caracteres." };
-  if (!(CUSTOM_UNITS as readonly string[]).includes(unit)) return { error: "Unidade inválida." };
-  if (!(ref5 > 0) || !(ref10 > 0) || ref5 > 100000 || ref10 > 100000) return { error: "Indica os dois valores de referência." };
-  if (lower ? ref10 >= ref5 : ref10 <= ref5) return { error: lower ? "Quando menos é melhor, o valor excelente tem de ser menor do que o médio." : "O valor excelente tem de ser maior do que o médio." };
+  if (!(CUSTOM_UNITS as readonly string[]).includes(unit)) return { error: "Escolhe se é por quantidade ou por minutos." };
   { const schoolErr = await schoolAccessErrorForRows("Lesson", [lessonId]); if (schoolErr) return { error: schoolErr }; }
   const dbUser = await getCurrentDbUser();
   if (!dbUser) return { error: "Sessão inválida." };
@@ -639,10 +638,10 @@ export async function createPhysicalExercise(input: {
   const { data: dup } = await admin.from("PhysicalExercise").select("id").eq("schoolId", schoolId).eq("active", true).ilike("name", name).maybeSingle();
   if (dup) return { error: "Já existe um exercício com esse nome." };
   const { data, error } = await admin.from("PhysicalExercise")
-    .insert({ schoolId, name, unit, lowerIsBetter: lower, ref5, ref10, createdByUserId: dbUser.id })
-    .select("id, name, unit, lowerIsBetter, ref5, ref10").single();
+    .insert({ schoolId, name, unit, lowerIsBetter: false, ref5: null, ref10: null, createdByUserId: dbUser.id })
+    .select("id, name, unit, lowerIsBetter").single();
   if (error || !data) { console.error("[physical-exercise] create:", error?.message); return { error: "Não foi possível criar o exercício." }; }
   revalidatePath("/coach/aula");
-  const r = data as { id: string; name: string; unit: string; lowerIsBetter: boolean; ref5: number; ref10: number };
-  return { exercise: { ...r, ref5: Number(r.ref5), ref10: Number(r.ref10) } };
+  const r = data as { id: string; name: string; unit: string; lowerIsBetter: boolean };
+  return { exercise: { ...r, ref5: null, ref10: null, samples: [] } };
 }
