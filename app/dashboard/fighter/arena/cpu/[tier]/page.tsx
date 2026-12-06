@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { loadUnlockedStoryStages } from "@/lib/fighter/arena/story.server";
 import { getCurrentStudentId } from "@/lib/auth/get-current-student";
 import { requirePlan } from "@/lib/require-plan";
 import { ArenaGame } from "@/components/fighter/arena/ArenaGame";
@@ -23,7 +24,7 @@ export default async function ArenaCpuPage({ params }: Props) {
   const tier = getCpuTier(tierNum);
   if (!tier || !(await loadCpuLadder(studentId)).status(tierNum).open) redirect("/dashboard/fighter/arena");
 
-  const me = await loadArenaFighter(studentId);
+  const [me, extraStages] = await Promise.all([loadArenaFighter(studentId), loadUnlockedStoryStages(studentId).catch(() => [])]);
   if (!me) redirect("/dashboard/fighter");
 
   const modality = tier.modality ?? "muaythai";
@@ -47,6 +48,7 @@ export default async function ArenaCpuPage({ params }: Props) {
         nextHref={next ? `/dashboard/fighter/arena/cpu/${next.tier}` : null}
         nextLabel={next ? `Enfrentar o ${next.name}` : null}
         defaultStage={stage}
+        extraStages={extraStages}
       />
     </div>
   );

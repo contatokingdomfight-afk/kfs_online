@@ -4,7 +4,9 @@
  * desenhadas por esta ordem antes dos lutadores. O chão dos lutadores fica sempre em y = 246.
  */
 
-export type StageId = "kingdom" | "ringue" | "ginasio" | "templo";
+export type StageId = "kingdom" | "ringue" | "ginasio" | "templo"
+  // Modo História (abrem na Arena depois de vencido o mestre de cada porta)
+  | "aldeia" | "porto" | "tempestade" | "fosso" | "mosteiro" | "bambu" | "trono" | "forja" | "nuvens";
 
 export const STAGES: { id: StageId; name: string; icon: string; desc: string }[] = [
   { id: "kingdom", name: "Kingdom Fight", icon: "⭐", desc: "A nossa sala em Sintra" },
@@ -12,6 +14,20 @@ export const STAGES: { id: StageId; name: string; icon: string; desc: string }[]
   { id: "ginasio", name: "Ginásio", icon: "🏋️", desc: "Tatamis e sacos de boxe" },
   { id: "templo", name: "Templo", icon: "🛕", desc: "Ringue ao ar livre ao pôr do sol" },
 ];
+
+/** Cenários do Modo História «O Caminho do Dragão». */
+export const STORY_STAGES: { id: StageId; name: string; icon: string; desc: string }[] = [
+  { id: "aldeia", name: "Aldeia das Lanternas", icon: "🏮", desc: "Noite de lanternas de papel" },
+  { id: "porto", name: "Porto da Névoa", icon: "⚓", desc: "Cais e barcos-dragão" },
+  { id: "tempestade", name: "Pico da Tempestade", icon: "⚡", desc: "Chuva e relâmpagos" },
+  { id: "fosso", name: "Fosso das Feras", icon: "🔥", desc: "Arena de pedra e tochas" },
+  { id: "mosteiro", name: "Mosteiro da Montanha", icon: "🌸", desc: "Pagode e cerejeiras" },
+  { id: "bambu", name: "Floresta de Bambu", icon: "🎋", desc: "Bambus e raios de sol" },
+  { id: "trono", name: "Salão do Trono", icon: "👑", desc: "Castelo e estandartes" },
+  { id: "forja", name: "A Forja", icon: "⚒️", desc: "Bigornas e faíscas" },
+  { id: "nuvens", name: "Templo nas Nuvens", icon: "🐉", desc: "Ao luar, acima das nuvens" },
+];
+export const stageInfo = (id: StageId) => [...STAGES, ...STORY_STAGES].find((s) => s.id === id);
 
 export type Stage = { draw: (ctx: CanvasRenderingContext2D, t: number) => void };
 
@@ -360,5 +376,334 @@ export function createStage(id: StageId, schoolName: string, logoImg?: HTMLImage
   if (id === "kingdom") return kingdom(logo);
   if (id === "ginasio") return ginasio(schoolName, logo);
   if (id === "templo") return templo(schoolName, logo);
+  if (id === "aldeia") return aldeia();
+  if (id === "porto") return porto();
+  if (id === "tempestade") return tempestade();
+  if (id === "fosso") return fosso();
+  if (id === "mosteiro") return mosteiro();
+  if (id === "bambu") return bambu();
+  if (id === "trono") return trono();
+  if (id === "forja") return forja();
+  if (id === "nuvens") return nuvens();
   return ringue(schoolName, logo);
+}
+
+// ====================================================================== Modo História
+// Nove cenários do reino «O Caminho do Dragão» (medieval com influência asiática). O chão dos
+// lutadores fica em y = 246, como nos outros.
+
+/** Telhado curvo asiático (silhueta), centrado em cx. */
+function curvedRoof(c: C2D, cx: number, y: number, w: number, h: number, col: string) {
+  c.fillStyle = col; c.beginPath();
+  c.moveTo(cx - w / 2 - 6, y + h); c.quadraticCurveTo(cx - w / 4, y + h - 2, cx - w / 6, y + 3); c.lineTo(cx + w / 6, y + 3);
+  c.quadraticCurveTo(cx + w / 4, y + h - 2, cx + w / 2 + 6, y + h); c.lineTo(cx + w / 2 + 8, y + h - 4); c.lineTo(cx + w / 2 + 2, y + h + 2); c.lineTo(cx - w / 2 - 2, y + h + 2); c.lineTo(cx - w / 2 - 8, y + h - 4); c.closePath(); c.fill();
+}
+/** Pagode de vários andares. */
+function pagoda(c: C2D, cx: number, base: number, w: number, floors: number, col: string, win?: string) {
+  let y = base, ww = w;
+  for (let i = 0; i < floors; i++) {
+    const fh = 18 - i * 2;
+    rect(c, cx - ww / 2 + 6, y - fh, ww - 12, fh, col);
+    if (win) for (let k = 0; k < 3; k++) rect(c, cx - ww / 2 + 12 + k * ((ww - 24) / 2) - 2, y - fh + 5, 4, 6, win);
+    curvedRoof(c, cx, y - fh - 10, ww, 10, col);
+    y -= fh + 10; ww *= 0.74;
+  }
+  rect(c, cx - 1, y - 14, 2, 14, col);
+}
+/** Chão: faixa com tábuas ou lajes até ao fundo do ecrã. */
+function floor(c: C2D, top: string, bottom: string, line: string, planks: boolean) {
+  c.fillStyle = grad(c, 160, H, [[0, top], [1, bottom]]); c.fillRect(0, 160, W, H - 160);
+  if (planks) for (let y = 168; y < H; y += 10) rect(c, 0, y, W, 1, line);
+  else for (let y = 172, r = 0; y < H; y += 16, r++) { rect(c, 0, y, W, 1, line); for (let x = (r % 2) * 30; x < W; x += 60) rect(c, x, y - 15, 1, 15, line); }
+}
+function stars(c: C2D, n: number, maxY: number, col = "#ffffffaa") { for (let i = 0; i < n; i++) rect(c, rnd(i * 3 + 1) * W, rnd(i * 7 + 2) * maxY, 1, 1, col); }
+const glow = (ctx: C2D, x: number, y: number, r: number, col: string) => {
+  ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+};
+function paperLantern(ctx: C2D, x: number, y: number, t: number, ph: number, col = "#dc2626") {
+  const sway = Math.sin(t * 0.04 + ph) * 0.08;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(sway);
+  glow(ctx, 0, 12, 14 + Math.sin(t * 0.1 + ph), "#ff9d3a1c");
+  ctx.fillStyle = "#1a0b24"; ctx.fillRect(-1, 0, 2, 5);
+  ctx.fillStyle = col; ctx.fillRect(-6, 5, 12, 14); ctx.fillStyle = "#facc15"; ctx.fillRect(-6, 5, 12, 2); ctx.fillRect(-6, 17, 12, 2);
+  ctx.fillStyle = "#fde68a"; ctx.fillRect(-2, 9, 4, 6);
+  ctx.restore();
+}
+
+/** Prólogo · Aldeia das Lanternas: noite, casas de madeira e lanternas de papel. */
+function aldeia(): Stage {
+  const back = layer((c) => {
+    c.fillStyle = grad(c, 0, 165, [[0, "#0a0f2c"], [1, "#24305e"]]); c.fillRect(0, 0, W, 165);
+    stars(c, 60, 90);
+    c.fillStyle = "#f8fafc"; c.beginPath(); c.arc(392, 46, 16, 0, Math.PI * 2); c.fill();
+    c.fillStyle = "#24305e"; c.beginPath(); c.arc(398, 42, 14, 0, Math.PI * 2); c.fill();
+    const hill = (pts: [number, number][], col: string) => { c.fillStyle = col; c.beginPath(); c.moveTo(0, 165); pts.forEach(([x, y]) => c.lineTo(x, y)); c.lineTo(W, 165); c.closePath(); c.fill(); };
+    hill([[0, 120], [80, 98], [170, 118], [260, 94], [360, 116], [480, 100]], "#1b2347");
+    // Casas
+    const house = (x: number, w: number, h: number) => {
+      rect(c, x, 165 - h, w, h, "#2a1a10");
+      curvedRoof(c, x + w / 2, 165 - h - 14, w, 14, "#120a06");
+      for (let k = 0; k < Math.floor(w / 26); k++) rect(c, x + 8 + k * 26, 165 - h + 10, 10, 9, "#fbbf2499");
+    };
+    house(10, 90, 42); house(118, 70, 34); house(300, 78, 38); house(392, 84, 46);
+    pagoda(c, 236, 165, 56, 3, "#120a06", "#fbbf2466");
+    floor(c, "#5b3b22", "#2f1d10", "#3f2716", false);
+    rect(c, 0, 160, W, 3, "#fbbf2433");
+  });
+  return {
+    draw(ctx, t) {
+      ctx.drawImage(back, 0, 0);
+      ctx.strokeStyle = "#0a0a0a"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, 26); ctx.quadraticCurveTo(240, 58, 480, 26); ctx.stroke();
+      [[40, 30], [110, 40], [180, 46], [300, 46], [370, 40], [440, 30]].forEach(([x, y], i) => paperLantern(ctx, x, y, t, i, i % 2 ? "#dc2626" : "#ea580c"));
+      // Pirilampos
+      for (let i = 0; i < 10; i++) {
+        const x = (rnd(i) * W + Math.sin(t * 0.01 + i) * 20 + W) % W, y = 130 + rnd(i + 9) * 40 + Math.sin(t * 0.03 + i * 2) * 6;
+        if (Math.sin(t * 0.05 + i * 1.7) > 0.2) { ctx.fillStyle = "#fde047"; ctx.fillRect(Math.round(x), Math.round(y), 2, 2); }
+      }
+    },
+  };
+}
+
+/** 1.ª Porta · Porto da Névoa: cais, mar, barcos-dragão e um castelo ao longe. */
+function porto(): Stage {
+  const back = layer((c) => {
+    c.fillStyle = grad(c, 0, 120, [[0, "#475569"], [1, "#94a3b8"]]); c.fillRect(0, 0, W, 120);
+    // Castelo ao longe
+    const sil = "#64748b";
+    rect(c, 352, 76, 70, 44, sil); for (let x = 352; x < 422; x += 10) rect(c, x, 72, 6, 4, sil);
+    rect(c, 370, 50, 24, 26, sil); curvedRoof(c, 382, 38, 34, 12, sil); rect(c, 340, 64, 14, 56, sil); rect(c, 420, 64, 14, 56, sil);
+    // Mar
+    c.fillStyle = grad(c, 120, 165, [[0, "#334155"], [1, "#1e293b"]]); c.fillRect(0, 120, W, 45);
+    floor(c, "#7c5a3a", "#3f2a18", "#4a331f", true);
+    for (let x = 30; x < W; x += 90) rect(c, x, 160, 6, 30, "#3f2a18");
+  });
+  const boat = (ctx: C2D, x: number, y: number, s: number, col: string) => {
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.moveTo(x - 30 * s, y); ctx.lineTo(x + 30 * s, y); ctx.lineTo(x + 22 * s, y + 8 * s); ctx.lineTo(x - 22 * s, y + 8 * s); ctx.closePath(); ctx.fill();
+    ctx.fillRect(x + 26 * s, y - 10 * s, 4 * s, 10 * s); ctx.fillRect(x + 26 * s, y - 12 * s, 9 * s, 4 * s); // cabeça de dragão
+    ctx.fillRect(x - 1, y - 34 * s, 2, 34 * s);
+    ctx.fillStyle = "#b91c1c"; ctx.fillRect(x + 1, y - 32 * s, 16 * s, 22 * s);
+  };
+  return {
+    draw(ctx, t) {
+      ctx.drawImage(back, 0, 0);
+      boat(ctx, 90, 134 + Math.sin(t * 0.03) * 1.5, 1, "#1c1917");
+      boat(ctx, 250, 128 + Math.sin(t * 0.03 + 2) * 1.2, 0.7, "#292524");
+      // Ondas
+      for (let i = 0; i < 18; i++) { const x = ((i * 34 + t * 0.4) % (W + 40)) - 20; ctx.fillStyle = "#94a3b866"; ctx.fillRect(Math.round(x), 128 + (i % 3) * 11, 10, 1); }
+      // Névoa a passar
+      ctx.save(); ctx.globalAlpha = 0.18; ctx.fillStyle = "#e2e8f0";
+      for (let i = 0; i < 3; i++) { const x = ((t * (0.15 + i * 0.05) + i * 200) % (W + 300)) - 300; ctx.fillRect(Math.round(x), 96 + i * 18, 260, 10); }
+      ctx.restore();
+    },
+  };
+}
+
+/** 2.ª Porta · Pico da Tempestade: rochas, chuva e relâmpagos. */
+function tempestade(): Stage {
+  const back = layer((c) => {
+    c.fillStyle = grad(c, 0, 165, [[0, "#0b0a1f"], [1, "#2a2350"]]); c.fillRect(0, 0, W, 165);
+    const peak = (pts: [number, number][], col: string) => { c.fillStyle = col; c.beginPath(); c.moveTo(0, 165); pts.forEach(([x, y]) => c.lineTo(x, y)); c.lineTo(W, 165); c.closePath(); c.fill(); };
+    peak([[0, 90], [50, 60], [110, 100], [170, 50], [240, 110], [320, 56], [390, 96], [440, 64], [480, 88]], "#1e1b3a");
+    peak([[0, 130], [70, 104], [150, 132], [230, 108], [320, 134], [410, 110], [480, 128]], "#15122b");
+    // Santuário pequeno no pico
+    rect(c, 300, 70, 30, 16, "#0b0a1f"); curvedRoof(c, 315, 58, 32, 12, "#0b0a1f");
+    floor(c, "#3f3f46", "#18181b", "#27272a", false);
+    rect(c, 0, 160, W, 2, "#a5b4fc33");
+  });
+  return {
+    draw(ctx, t) {
+      ctx.drawImage(back, 0, 0);
+      // Chuva
+      ctx.fillStyle = "#c7d2fe55";
+      for (let i = 0; i < 70; i++) { const x = (rnd(i) * (W + 60) + t * 3) % (W + 60) - 30, y = (rnd(i + 70) * H + t * 7) % H; ctx.fillRect(Math.round(x), Math.round(y), 1, 6); }
+      // Relâmpago de 4 em 4 segundos
+      const cyc = t % 240;
+      if (cyc < 10) {
+        ctx.fillStyle = `rgba(255,255,255,${cyc < 3 ? 0.45 : 0.15})`; ctx.fillRect(0, 0, W, H);
+        ctx.strokeStyle = "#fef9c3"; ctx.lineWidth = 2; ctx.beginPath();
+        const bx = 120 + rnd(Math.floor(t / 240)) * 240; ctx.moveTo(bx, 0);
+        let y = 0, x = bx; while (y < 110) { y += 14; x += (rnd(y + bx) - 0.5) * 24; ctx.lineTo(x, y); }
+        ctx.stroke();
+      }
+    },
+  };
+}
+
+/** 3.ª Porta · Fosso das Feras: arena de pedra, grades e tochas. */
+function fosso(): Stage {
+  const back = layer((c) => {
+    c.fillStyle = grad(c, 0, 165, [[0, "#1c120b"], [1, "#3b2516"]]); c.fillRect(0, 0, W, 165);
+    // Muralha de blocos
+    for (let y = 20, r = 0; y < 165; y += 14, r++) for (let x = (r % 2) * -16; x < W; x += 32) { rect(c, x + 1, y + 1, 30, 12, r % 3 ? "#57391f" : "#4a301a"); }
+    // Portão com grades
+    rect(c, 196, 60, 88, 105, "#0c0805");
+    for (let x = 204; x < 284; x += 10) rect(c, x, 60, 3, 105, "#52525b");
+    rect(c, 196, 84, 88, 3, "#52525b"); rect(c, 196, 120, 88, 3, "#52525b");
+    c.fillStyle = "#3b2516"; c.beginPath(); c.arc(240, 60, 44, Math.PI, 0); c.fill();
+    c.fillStyle = "#0c0805"; c.beginPath(); c.arc(240, 60, 36, Math.PI, 0); c.fill();
+    // Bancada com público em silhueta
+    rect(c, 0, 4, W, 16, "#120c07");
+    for (let x = 4; x < W; x += 9) { rect(c, x, 8 + (x % 3), 6, 12, "#1f150c"); rect(c, x + 1, 4 + (x % 3), 4, 4, "#1f150c"); }
+    floor(c, "#c2a06a", "#7a5f37", "#a6895a", true);
+  });
+  const torch = (ctx: C2D, x: number, y: number, t: number, ph: number) => {
+    ctx.fillStyle = "#3f2716"; ctx.fillRect(x - 2, y, 4, 18);
+    const f = Math.sin(t * 0.3 + ph) * 2;
+    glow(ctx, x, y - 4, 22 + f, "#f9731622");
+    ctx.fillStyle = "#f97316"; ctx.fillRect(x - 4, y - 10 - f, 8, 10 + f);
+    ctx.fillStyle = "#fde047"; ctx.fillRect(x - 2, y - 7 - f, 4, 6 + f);
+  };
+  return { draw(ctx, t) { ctx.drawImage(back, 0, 0); torch(ctx, 60, 70, t, 0); torch(ctx, 150, 70, t, 1); torch(ctx, 330, 70, t, 2); torch(ctx, 420, 70, t, 3); } };
+}
+
+/** 4.ª Porta · Mosteiro da Montanha: pagode entre nuvens e cerejeiras. */
+function mosteiro(): Stage {
+  const back = layer((c) => {
+    c.fillStyle = grad(c, 0, 165, [[0, "#fbcfe8"], [0.5, "#f9a8d4"], [1, "#c4b5fd"]]); c.fillRect(0, 0, W, 165);
+    c.fillStyle = "#fff7ed"; c.beginPath(); c.arc(110, 70, 26, 0, Math.PI * 2); c.fill();
+    const hill = (pts: [number, number][], col: string) => { c.fillStyle = col; c.beginPath(); c.moveTo(0, 165); pts.forEach(([x, y]) => c.lineTo(x, y)); c.lineTo(W, 165); c.closePath(); c.fill(); };
+    hill([[0, 110], [90, 70], [180, 112], [280, 64], [380, 108], [480, 80]], "#a78bfa99");
+    pagoda(c, 300, 165, 92, 4, "#4c1d95", "#fde68a");
+    // Cerejeiras
+    const tree = (x: number, s: number) => {
+      rect(c, x - 2, 165 - 50 * s, 5, 50 * s, "#3b1f2b");
+      for (let i = 0; i < 14; i++) { c.fillStyle = i % 3 ? "#f472b6" : "#fbcfe8"; c.beginPath(); c.arc(x + (rnd(i + x) - 0.5) * 60 * s, 165 - 52 * s + (rnd(i + x * 2) - 0.5) * 30 * s, 10 * s, 0, Math.PI * 2); c.fill(); }
+    };
+    tree(60, 1.1); tree(430, 1); tree(170, 0.7);
+    floor(c, "#a16207", "#5c3a12", "#854d0e", true);
+  });
+  return {
+    draw(ctx, t) {
+      ctx.drawImage(back, 0, 0);
+      // Nuvens a passar
+      ctx.fillStyle = "#ffffffaa";
+      for (let i = 0; i < 3; i++) { const x = ((t * (0.12 + i * 0.04) + i * 180) % (W + 120)) - 120; ctx.fillRect(Math.round(x), 30 + i * 20, 70, 8); ctx.fillRect(Math.round(x) + 14, 24 + i * 20, 40, 6); }
+      // Pétalas a cair
+      for (let i = 0; i < 26; i++) {
+        const x = (rnd(i) * W + t * 0.5 + Math.sin(t * 0.02 + i) * 14) % W, y = (rnd(i + 30) * H + t * 0.6) % H;
+        ctx.fillStyle = i % 2 ? "#f9a8d4" : "#fbcfe8"; ctx.fillRect(Math.round(x), Math.round(y), 2, 2);
+      }
+    },
+  };
+}
+
+/** 5.ª Porta · Floresta de Bambu: bambus altos, raios de sol e folhas a cair. */
+function bambu(): Stage {
+  const back = layer((c) => {
+    c.fillStyle = grad(c, 0, 165, [[0, "#d9f99d"], [0.4, "#4d7c0f"], [1, "#1a2e05"]]); c.fillRect(0, 0, W, 165);
+    const stalk = (x: number, w: number, col: string, node: string) => {
+      rect(c, x, 0, w, 168, col);
+      for (let y = 10 + (x % 17); y < 168; y += 26) rect(c, x - 1, y, w + 2, 2, node);
+      rect(c, x + 1, 0, 1, 168, "#ffffff22");
+    };
+    for (let i = 0; i < 16; i++) stalk(Math.round(rnd(i + 100) * W), 4, "#3f6212", "#365314");
+    for (let i = 0; i < 9; i++) stalk(Math.round(rnd(i + 200) * W), 7, "#4d7c0f", "#3f6212");
+    for (const x of [24, 96, 388, 450]) stalk(x, 10, "#65a30d", "#4d7c0f");
+    // Raios de sol
+    c.save(); c.globalAlpha = 0.12; c.fillStyle = "#fef9c3";
+    for (const x of [150, 250, 330]) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 24, 0); c.lineTo(x + 90, 165); c.lineTo(x + 50, 165); c.closePath(); c.fill(); }
+    c.restore();
+    floor(c, "#4d5b1f", "#1f2a0c", "#3a4518", true);
+  });
+  return {
+    draw(ctx, t) {
+      ctx.drawImage(back, 0, 0);
+      for (let i = 0; i < 16; i++) {
+        const x = (rnd(i) * W + Math.sin(t * 0.02 + i) * 20 + W) % W, y = (rnd(i + 40) * H + t * 0.45) % H;
+        ctx.fillStyle = i % 2 ? "#a3e635" : "#65a30d"; ctx.fillRect(Math.round(x), Math.round(y), 3, 1); ctx.fillRect(Math.round(x) + 1, Math.round(y) + 1, 2, 1);
+      }
+    },
+  };
+}
+
+/** 6.ª Porta · Salão do Trono: castelo, estandartes, trono e velas. */
+function trono(): Stage {
+  const back = layer((c) => {
+    c.fillStyle = grad(c, 0, 165, [[0, "#2a0606"], [1, "#5c0f0f"]]); c.fillRect(0, 0, W, 165);
+    for (const x of [40, 140, 330, 430]) { rect(c, x - 12, 0, 24, 165, "#3b0a0a"); rect(c, x - 14, 0, 28, 8, "#facc15"); rect(c, x - 14, 157, 28, 8, "#a16207"); }
+    // Trono
+    rect(c, 214, 70, 52, 70, "#7c2d12"); rect(c, 208, 64, 64, 10, "#facc15"); rect(c, 222, 50, 36, 16, "#facc15");
+    rect(c, 226, 92, 28, 30, "#b91c1c"); rect(c, 206, 118, 68, 22, "#a16207"); rect(c, 236, 44, 8, 8, "#fef08a");
+    // Escadas
+    for (let i = 0; i < 3; i++) rect(c, 180 - i * 16, 140 + i * 8, 120 + i * 32, 8, i % 2 ? "#57534e" : "#44403c");
+    floor(c, "#44403c", "#1c1917", "#292524", false);
+    // Tapete vermelho
+    c.fillStyle = "#991b1b"; c.beginPath(); c.moveTo(200, 164); c.lineTo(280, 164); c.lineTo(320, H); c.lineTo(160, H); c.closePath(); c.fill();
+    rect(c, 200, 164, 80, 2, "#facc15");
+  });
+  const banner = (ctx: C2D, x: number, t: number, ph: number) => {
+    for (let y = 0; y < 70; y += 2) { const off = Math.round(Math.sin(t * 0.04 + y * 0.08 + ph) * 1.5); ctx.fillStyle = y < 6 ? "#facc15" : "#991b1b"; ctx.fillRect(x - 12 + off, 12 + y, 24, 2); }
+    ctx.fillStyle = "#facc15"; ctx.fillRect(x - 4 + Math.round(Math.sin(t * 0.04 + 40 * 0.08 + ph) * 1.5), 40, 8, 8);
+  };
+  const candle = (ctx: C2D, x: number, y: number, t: number, ph: number) => {
+    ctx.fillStyle = "#f5f5f4"; ctx.fillRect(x - 2, y, 4, 12);
+    const f = Math.sin(t * 0.25 + ph); glow(ctx, x, y - 3, 10 + f, "#fde04722");
+    ctx.fillStyle = "#fbbf24"; ctx.fillRect(x - 1, y - 5 - Math.round(f), 2, 4 + Math.round(f));
+  };
+  return {
+    draw(ctx, t) {
+      ctx.drawImage(back, 0, 0);
+      [90, 190, 290, 390].forEach((x, i) => banner(ctx, x, t, i));
+      [[170, 128], [310, 128], [190, 136], [290, 136]].forEach(([x, y], i) => candle(ctx, x, y, t, i));
+    },
+  };
+}
+
+/** 7.ª Porta · A Forja: bigornas, lava e faíscas. */
+function forja(): Stage {
+  const back = layer((c) => {
+    c.fillStyle = grad(c, 0, 165, [[0, "#0c0a09"], [1, "#3a1608"]]); c.fillRect(0, 0, W, 165);
+    for (let y = 30, r = 0; y < 165; y += 12, r++) for (let x = (r % 2) * -12; x < W; x += 24) rect(c, x + 1, y + 1, 22, 10, "#1c1917");
+    // Forno
+    rect(c, 330, 50, 120, 115, "#292524"); c.fillStyle = "#1c1917"; c.beginPath(); c.arc(390, 120, 34, Math.PI, 0); c.fill(); rect(c, 356, 120, 68, 45, "#1c1917");
+    rect(c, 370, 0, 40, 50, "#292524");
+    // Bigornas e ferramentas
+    const anvil = (x: number) => { rect(c, x, 140, 44, 10, "#3f3f46"); rect(c, x + 12, 150, 20, 10, "#27272a"); rect(c, x + 6, 160, 32, 5, "#3f3f46"); rect(c, x - 8, 142, 10, 4, "#3f3f46"); };
+    anvil(40); anvil(170);
+    for (const [x, len] of [[110, 40], [120, 34], [130, 44]] as const) { rect(c, x, 60, 3, len, "#78350f"); rect(c, x - 4, 60, 11, 6, "#52525b"); }
+    floor(c, "#44403c", "#0c0a09", "#292524", false);
+  });
+  return {
+    draw(ctx, t) {
+      ctx.drawImage(back, 0, 0);
+      const pulse = 0.5 + Math.sin(t * 0.06) * 0.15;
+      ctx.fillStyle = `rgba(249,115,22,${pulse})`; ctx.beginPath(); ctx.arc(390, 130, 26, Math.PI, 0); ctx.fill(); ctx.fillRect(364, 130, 52, 30);
+      ctx.fillStyle = `rgba(253,224,71,${pulse})`; ctx.fillRect(374, 136, 32, 20);
+      glow(ctx, 390, 135, 70, `rgba(249,115,22,${0.08 + pulse * 0.05})`);
+      // Faíscas da bigorna
+      for (let i = 0; i < 12; i++) {
+        const age = (t + i * 13) % 60, x = 62 + (rnd(i + Math.floor((t + i * 13) / 60)) - 0.5) * 3 * age, y = 138 - age * 1.4 + age * age * 0.03;
+        if (age < 40) { ctx.fillStyle = age < 20 ? "#fde047" : "#f97316"; ctx.fillRect(Math.round(x), Math.round(y), 2, 2); }
+      }
+    },
+  };
+}
+
+/** 8.ª Porta · Templo nas Nuvens: ao luar, acima das nuvens. */
+function nuvens(): Stage {
+  const back = layer((c) => {
+    c.fillStyle = grad(c, 0, 165, [[0, "#020617"], [0.7, "#1e1b4b"], [1, "#4c1d95"]]); c.fillRect(0, 0, W, 165);
+    stars(c, 90, 140);
+    c.fillStyle = "#fef9c3"; c.beginPath(); c.arc(240, 70, 46, 0, Math.PI * 2); c.fill();
+    c.fillStyle = "#fde68a55"; c.beginPath(); c.arc(226, 60, 10, 0, Math.PI * 2); c.fill(); c.beginPath(); c.arc(254, 84, 7, 0, Math.PI * 2); c.fill();
+    // Torii à esquerda e templo à direita
+    const red = "#b91c1c";
+    rect(c, 40, 80, 8, 85, red); rect(c, 104, 80, 8, 85, red); rect(c, 28, 76, 96, 8, red); rect(c, 34, 92, 84, 5, red); rect(c, 24, 72, 104, 4, "#0a0a0a");
+    pagoda(c, 410, 165, 80, 3, "#1e1b4b", "#fde68a");
+    floor(c, "#e2e8f0", "#94a3b8", "#cbd5e1", false);
+  });
+  return {
+    draw(ctx, t) {
+      ctx.drawImage(back, 0, 0);
+      // Dragão a cruzar o céu (silhueta ondulante)
+      const dx = ((t * 0.6) % (W + 300)) - 150;
+      ctx.fillStyle = "#0f172a";
+      for (let i = 0; i < 26; i++) ctx.fillRect(Math.round(dx - i * 6), Math.round(40 + Math.sin(t * 0.05 - i * 0.4) * 8), 7, 5 - Math.floor(i / 9));
+      ctx.fillRect(Math.round(dx + 4), Math.round(37 + Math.sin(t * 0.05) * 8), 9, 7);
+      // Nuvens baixas a passar à frente
+      ctx.fillStyle = "#e2e8f0cc";
+      for (let i = 0; i < 4; i++) { const x = ((t * (0.2 + i * 0.06) + i * 150) % (W + 160)) - 160; ctx.fillRect(Math.round(x), 146 + (i % 2) * 6, 120, 10); ctx.fillRect(Math.round(x) + 20, 140 + (i % 2) * 6, 60, 8); }
+    },
+  };
 }

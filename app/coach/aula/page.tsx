@@ -1,6 +1,8 @@
 import { getSchoolScope, scopedSchoolIds, filterSchools } from "@/lib/school-scope";
+import { canSeeStory } from "@/lib/fighter/arena/story-access.server";
 import { loadPhysicalLogsOn, loadPhysicalStudentInfo, loadSchoolExercises } from "@/lib/physical-training/logs.server";
 import type { CustomExercise } from "@/lib/physical-training/exercises";
+import { loadPendingChallenges } from "@/lib/fighter/arena/story.server";
 import Link from "next/link";
 import { QrCode } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -93,6 +95,7 @@ export default async function CoachAulaPage({
   const timerLocale = (locale === "en" ? "en" : "pt") as Locale;
 
   let rosterStudents: Awaited<ReturnType<typeof loadCoachLessonRoster>>["students"] = [];
+  let storyPending: Awaited<ReturnType<typeof loadPendingChallenges>> = [];
   let physical: { students: { studentId: string; name: string; age: number | null; sex: "M" | "F" | null }[]; existing: { studentId: string; exercise: string; value: number }[]; custom: CustomExercise[] } = { students: [], existing: [], custom: [] };
   let lessonFocus: LessonFocus[] = [];
   let crossModalityCandidates: Awaited<ReturnType<typeof loadCrossModalityCandidates>> = [];
@@ -149,6 +152,7 @@ export default async function CoachAulaPage({
     if (present.length > 0) {
       const ids = present.map((s) => s.studentId);
       const [info, existing, custom] = await Promise.all([loadPhysicalStudentInfo(ids, adminSupabase), loadPhysicalLogsOn(ids, occurrenceYmd, adminSupabase), loadSchoolExercises(selectedLesson.schoolId, adminSupabase)]);
+      storyPending = (await canSeeStory()) ? await loadPendingChallenges({ schoolIds: null, studentIds: ids }).catch(() => []) : [];
       physical = {
         students: present.map((s) => ({ studentId: s.studentId, name: s.name ?? s.email, age: info[s.studentId]?.age ?? null, sex: info[s.studentId]?.sex ?? null })),
         existing,
@@ -508,6 +512,7 @@ export default async function CoachAulaPage({
                 evaluationConfig={evaluationConfig}
                 canEvaluate={canEvaluateLesson}
                 physical={physical}
+                story={storyPending}
               />
             </section>
           )}

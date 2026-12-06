@@ -324,7 +324,11 @@ const SUBMISSIONS: { word: string; pose: PoseName }[] = [
   { word: "CHAVE DE PÉ!", pose: "submitLeg" },
 ];
 export type ArenaResult = { won: boolean; roundsWon: number; roundsLost: number; durationSec: number; stats: FighterStats; /** Modalidade com que o jogador lutou. */ modality?: ArenaModality };
-export type ArenaEngineOpts = { training?: boolean; /** Reinos: arma em foco (+50% de dano). */ focus?: ArenaWeapon | null };
+export type ArenaEngineOpts = {
+  training?: boolean;
+  /** Reinos: arma em foco (+50% de dano). */ focus?: ArenaWeapon | null;
+  /** Modo História: o mestre fica furioso a partir do segundo round (mais rápido e agressivo). */ rage?: boolean;
+};
 export type ArenaHooks = {
   message?: (title: string, sub: string) => void;
   buzz?: (pattern: number | number[]) => void;
@@ -368,6 +372,8 @@ export class ArenaEngine {
   bag = { a: 0, v: 0, hits: 0, best: 0 };
   /** Reinos: arma em foco. */
   readonly focus: ArenaWeapon | null;
+  /** Modo História: mestre furioso no segundo round. */
+  readonly rage: boolean;
 
   constructor(
     private player: ArenaFighterSetup,
@@ -377,6 +383,7 @@ export class ArenaEngine {
   ) {
     this.training = !!opts.training;
     this.focus = opts.focus ?? null;
+    this.rage = !!opts.rage;
     this.resetRound(true);
   }
 
@@ -407,6 +414,7 @@ export class ArenaEngine {
     this.c = this.makeFighter("c", this.opponent, first ? undefined : this.c.stats);
     this.phase = "intro"; this.t = 0; this.timer = 45 * 60; this.fx = []; this.buf = null; this.clinch = null;
     if (this.training) this.c.x = BAG_X;
+    if (this.rage && !first && this.round >= 2) this.float(this.c.x, 96, "FÚRIA!", "#f87171", 14);
   }
 
   // ---------- entrada
@@ -685,7 +693,9 @@ export class ArenaEngine {
   }
 
   private cpuInput(): Input {
-    const c = this.c, p = this.p, D = this.opponent.ai, ai = this.ai;
+    const c = this.c, p = this.p, ai = this.ai;
+    const base = this.opponent.ai;
+    const D = this.rage && this.round >= 2 ? { ...base, react: Math.max(5, Math.round(base.react * 0.7)), aggr: Math.min(0.95, base.aggr + 0.12) } : base;
     const inp: Input = {};
     const dist = Math.abs(p.x - c.x);
     const toward = p.x > c.x ? "right" : "left", away = toward === "right" ? "left" : "right";

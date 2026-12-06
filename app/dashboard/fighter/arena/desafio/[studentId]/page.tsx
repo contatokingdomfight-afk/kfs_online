@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { loadUnlockedStoryStages } from "@/lib/fighter/arena/story.server";
 import { getCurrentStudentId } from "@/lib/auth/get-current-student";
 import { requirePlan } from "@/lib/require-plan";
 import { ArenaGame } from "@/components/fighter/arena/ArenaGame";
@@ -18,7 +19,7 @@ export default async function ArenaDesafioPage({ params }: Props) {
   const opponentId = (await params).studentId;
   if (!(await canChallenge(studentId, opponentId))) redirect("/dashboard/fighter/arena");
 
-  const [me, op] = await Promise.all([loadArenaFighter(studentId), loadArenaFighter(opponentId)]);
+  const [me, op, extraStages] = await Promise.all([loadArenaFighter(studentId), loadArenaFighter(opponentId), loadUnlockedStoryStages(studentId).catch(() => [])]);
   if (!me || !op) redirect("/dashboard/fighter/arena");
   // Uma Lenda controlada pela CPU muda de golpe especial em cada combate.
   const opSpecial = op.legend ? randomSpecial() : op.special;
@@ -26,6 +27,7 @@ export default async function ArenaDesafioPage({ params }: Props) {
   return (
     <div className="max-w-[min(1040px,100%)] mx-auto pb-6">
       <ArenaGame
+        extraStages={extraStages}
         player={{ name: me.name, level: me.level, look: me.look, attrs: me.attrs, special: me.special, legend: me.legend, techniques: me.techniques }}
         opponent={{ name: op.name, level: op.level, look: op.look, attrs: op.attrs, special: opSpecial, legend: op.legend, techniques: op.techniques, ai: opponentAi(op) }}
         opponentNote={op.legend ? `⭐ ${op.name} é uma LENDA da escola: atributos no máximo e bónus de Lenda. Hoje luta com o ${opSpecial.label}. Vencê-lo é o desafio máximo da Arena.` : `Desafio: o Fighter de ${op.name} luta sozinho, com os atributos e o golpe especial (${opSpecial.label}) dele. ${op.name} vai saber o resultado.`}

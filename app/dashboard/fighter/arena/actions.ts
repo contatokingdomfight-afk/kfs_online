@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { canSeeStory } from "@/lib/fighter/arena/story-access.server";
 import { getCurrentStudentId } from "@/lib/auth/get-current-student";
 import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { createInAppNotification } from "@/lib/notifications/in-app";
@@ -12,8 +13,11 @@ import type { ArenaResult } from "@/lib/fighter/arena/engine";
 import { getReino, reinoPoints, type ReinoId } from "@/lib/fighter/arena/reinos";
 import { currentReinosMonth, loadMyReinos } from "@/lib/fighter/arena/reinos.server";
 import type { ArenaFinishResponse } from "@/components/fighter/arena/ArenaGame";
+import { getChapter, stepOpen, storyPoints } from "@/lib/fighter/arena/story";
+import { loadStoryProgress } from "@/lib/fighter/arena/story.server";
+import { stageInfo } from "@/lib/fighter/arena/stages";
 
-export type ArenaMatchContext = { mode: "CPU"; cpuTier: number } | { mode: "DESAFIO"; opponentId: string } | { mode: "REINO"; realm: string; foe: number };
+export type ArenaMatchContext = { mode: "CPU"; cpuTier: number } | { mode: "DESAFIO"; opponentId: string } | { mode: "REINO"; realm: string; foe: number } | { mode: "HISTORIA"; chapter: number; step: number };
 
 const int = (v: unknown, max: number) => Math.max(0, Math.min(max, Math.round(Number(v) || 0)));
 
@@ -44,7 +48,19 @@ export async function recordArenaMatch(ctx: ArenaMatchContext, result: ArenaResu
   let ladder: Awaited<ReturnType<typeof loadCpuLadder>> | null = null;
   // Reinos: só no mês do torneio, e o guardião só depois de vencer os outros três.
   let realm: ReinoId | null = null, realmFoe: number | null = null, reinoBefore = false;
-  if (ctx.mode === "REINO") {
+  // Modo História: o passo tem de estar aberto (capítulo aberto e passos anteriores vencidos).
+  let storyChapter: number | null = null, storyStep: number | null = null, storyBossFirst = false;
+  if (ctx.mode === "HISTORIA") {
+    if (!(await canSeeStory())) return { points: 0, error: "O Modo História ainda não está aberto." };
+    const ch = getChapter(int(ctx.chapter, 99));
+    const step = int(ctx.step, 9);
+    const foe = ch?.foes.find((f) => f.step === step);
+    if (!ch || !foe) return { points: 0, error: "Capítulo desconhecido." };
+    const { states } = await loadStoryProgress(studentId);
+    if (!stepOpen(states, ch.n, step)) return { points: 0, error: "Este combate ainda está fechado." };
+    storyChapter = ch.n; storyStep = step;
+    storyBossFirst = !!foe.boss && !states.find((s) => s.n === ch.n)?.beaten;
+  } else if (ctx.mode === "REINO") {
     const r = getReino(String(ctx.realm));
     realmFoe = int(ctx.foe, 4);
     if (!r || realmFoe < 1 || !currentReinosMonth()) return { points: 0, error: "Os Reinos não estão abertos." };
@@ -62,13 +78,13 @@ export async function recordArenaMatch(ctx: ArenaMatchContext, result: ArenaResu
   }
 
   // Modalidade com que o aluno lutou (CPU: a do sparring; Desafio: a que escolheu).
-  const tierMod = cpuTier ? getCpuTier(cpuTier)?.modality ?? "muaythai" : realm ? "muaythai" : null;
+  const tierMod = cpuTier ? getCpuTier(cpuTier)?.modality ?? "muaythai" : realm ? "muaythai" : storyChapter != null ? getChapter(storyChapter)!.modality : null;
   const modality: ArenaModality = tierMod ?? (ARENA_MODALITIES.some((m) => m.id === result?.modality) ? (result.modality as ArenaModality) : "muaythai");
   // Revanche: vingar uma derrota do meu Fighter contra este colega (até 7 dias) dá +50%.
   const rematchOf = ctx.mode === "DESAFIO" && opponentId ? await findOpenRematch(studentId, opponentId) : null;
 
   const scoredToday = await countScoredToday(studentId);
-  const base = scoredToday >= ARENA_DAILY_SCORED_MATCHES ? 0 : ctx.mode === "REINO" ? reinoPoints(won, realmFoe ?? 1) : arenaPoints(ctx.mode, won, cpuTier);
+  const base = scoredToday >= ARENA_DAILY_SCORED_MATCHES ? 0 : ctx.mode === "REINO" ? reinoPoints(won, realmFoe ?? 1) : ctx.mode === "HISTORIA" ? storyPoints(won, storyChapter ?? 0, !!getChapter(storyChapter ?? 0)?.foes.find((f) => f.step === storyStep)?.boss) : arenaPoints(ctx.mode, won, cpuTier);
   const points = rematchOf && won ? Math.round(base * 1.5) : base;
   const st = result?.stats ?? ({} as ArenaResult["stats"]);
   const stats = {
@@ -83,6 +99,7 @@ export async function recordArenaMatch(ctx: ArenaMatchContext, result: ArenaResu
     studentId, schoolId: (me as { schoolId?: string | null } | null)?.schoolId ?? null, mode: ctx.mode, cpuTier, opponentStudentId: opponentId,
     won, roundsWon: rw, roundsLost: rl, durationSec: duration, stats, points, modality, rematchOf,
     ...(realm ? { realm, realmFoe } : {}),
+    ...(storyChapter != null ? { storyChapter, storyStep } : {}),
   });
   if (error) {
     console.error("[arena] recordArenaMatch:", error.message);
@@ -126,6 +143,19 @@ export async function recordArenaMatch(ctx: ArenaMatchContext, result: ArenaResu
     else if (!after.open && after.winsHave < after.winsNeeded) progress = `Mais ${after.winsNeeded - after.winsHave} ${after.winsNeeded - after.winsHave === 1 ? "vitória" : "vitórias"} contra o ${getCpuTier(cpuTier)!.name} para desbloquear o ${next.name}.`;
     else if (!after.open && !after.levelOk) progress = `Para lutar com o ${next.name} precisas do nível ${after.levelNeeded} (treina para subir).`;
     if (progress) note = note ? `${note} ${progress}` : progress;
+  }
+  // Modo História: mestre vencido pela primeira vez → fala final, cenário aberto e o desafio seguinte.
+  if (storyChapter != null) {
+    revalidatePath("/dashboard/fighter/arena/historia");
+    const ch = getChapter(storyChapter)!;
+    // Ganhou: o combate seguinte do capítulo abre (o botão «Próximo combate» aparece).
+    nextOpen = won;
+    if (won && storyBossFirst) {
+      const outro = ch.outro.map((l) => `${l.who}: «${l.text}»`).join(" ");
+      const stage = stageInfo(ch.stage)?.name;
+      const next = ch.challenge ? ` Para abrir a próxima porta: ${ch.challenge.title}.` : "";
+      note = `${outro} 🎁 O cenário «${stage}» abriu na Arena.${next}`;
+    }
   }
   // Reinos: progresso e conquista.
   if (realm) {

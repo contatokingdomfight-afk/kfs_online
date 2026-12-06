@@ -8,6 +8,7 @@ import { AttendanceRow } from "./AttendanceRow";
 import { CoachClassRpeBulk } from "./CoachClassRpeBulk";
 import { CoachClassPhysicalLog } from "./CoachClassPhysicalLog";
 import type { CustomExercise } from "@/lib/physical-training/exercises";
+import { StoryChallengeConfirm, type PendingForUi } from "@/components/story/StoryChallengeConfirm";
 import { CoachClassLoadSummary } from "./CoachClassLoadSummary";
 import { CoachClassMindSummary } from "./CoachClassMindSummary";
 import { CoachLessonFocusPicker } from "./CoachLessonFocusPicker";
@@ -24,6 +25,8 @@ type Props = {
   canEvaluate: boolean;
   focus?: LessonFocus[];
   /** Registo físico: presentes (com idade e sexo) e registos já feitos hoje. */
+  /** Modo História: desafios que os presentes têm por fazer. */
+  story?: PendingForUi[];
   physical?: { students: { studentId: string; name: string; age: number | null; sex: "M" | "F" | null }[]; existing: { studentId: string; exercise: string; value: number }[]; custom: CustomExercise[] };
 };
 
@@ -36,6 +39,7 @@ export function CoachAulaRosterPanel({
   canEvaluate,
   focus = [],
   physical,
+  story = [],
 }: Props) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<RosterFilter>("all");
@@ -111,6 +115,14 @@ export function CoachAulaRosterPanel({
 
       {physical && physical.students.length > 0 ? (
         <CoachClassPhysicalLog lessonId={lessonId} occurrenceDate={occurrenceDate} students={physical.students} existing={physical.existing} custom={physical.custom} />
+      ) : null}
+
+      {story.length > 0 && physical ? (
+        <section style={{ border: "1px solid var(--border)", borderRadius: "var(--radius-lg, 12px)", background: "var(--surface)", padding: 12, marginBottom: 12 }}>
+          <h3 style={{ margin: "0 0 4px", fontSize: 15, fontWeight: 700 }}>📖 Desafios da história</h3>
+          <p style={{ margin: "0 0 10px", fontSize: 12, color: "var(--text-secondary)" }}>Presentes que precisam de um desafio feito na escola para avançar no Modo História.</p>
+          <StoryChallengeConfirm pending={story} partners={physical.students.map((s) => ({ studentId: s.studentId, name: s.name }))} lessonId={lessonId} today={occurrenceDate} compact />
+        </section>
       ) : null}
 
       <label style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 12 }}>

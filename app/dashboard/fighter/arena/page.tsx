@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { canSeeStory } from "@/lib/fighter/arena/story-access.server";
+import { loadStoryProgress } from "@/lib/fighter/arena/story.server";
+import { STORY, STORY_TITLE } from "@/lib/fighter/arena/story";
 import { loadReinosPage, upcomingReinosMonth } from "@/lib/fighter/arena/reinos.server";
 import { redirect } from "next/navigation";
 import { getCurrentStudentId } from "@/lib/auth/get-current-student";
@@ -51,6 +54,10 @@ export default async function ArenaPage({ searchParams }: PageProps) {
   // Os 5 Reinos (torneio de janeiro): em curso, ou a começar dentro de 7 dias.
   const reinos = await loadReinosPage(studentId).catch(() => null);
   const reinosSoon = reinos ? null : upcomingReinosMonth();
+  const story = (await canSeeStory()) ? await loadStoryProgress(studentId).catch(() => null) : null;
+  const storyBeaten = story?.states.filter((s) => s.beaten).length ?? 0;
+  const storyNow = story?.states.find((s) => s.open && !s.beaten);
+  const storyNowCh = storyNow ? STORY.find((c) => c.n === storyNow.n) : null;
   // Ranking do mês na modalidade escolhida (escola e escalão do aluno).
   const ranking = ctx
     ? await loadMonthlyRanking({ studentId, schoolId: ctx.schoolId, modality, ageGroup: ctx.ageGroup, y: today.y, m0: today.m0 }).catch(() => null)
@@ -135,6 +142,17 @@ export default async function ArenaPage({ searchParams }: PageProps) {
           <p className="m-0 font-mono text-[11px] font-bold uppercase tracking-wider text-[#eab308]">Começa a 1 de {reinosSoon.label}</p>
           <h2 className="m-0 text-lg font-extrabold text-[var(--text-primary)]">🏯 Os 5 Reinos</h2>
           <p className="m-0 mt-0.5 text-sm text-[var(--text-secondary)]">Socos, chutes, cotovelos, joelhos e clinch. Sem inscrição: quem joga, entra. Ver os reinos ›</p>
+        </Link>
+      )}
+      {story && (
+        <Link href="/dashboard/fighter/arena/historia" className="flex items-center gap-3 rounded-[var(--radius-lg)] border border-[var(--border)] p-4 no-underline" style={{ background: "radial-gradient(ellipse at 0% 0%, #3b1d4f 0%, var(--surface) 70%)" }}>
+          <span className="text-4xl" aria-hidden>🐉</span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-mono text-[11px] font-bold uppercase tracking-wider text-[#eab308]">Modo História · {storyBeaten} de {STORY.length} capítulos</span>
+            <span className="block text-lg font-extrabold text-[var(--text-primary)]">{STORY_TITLE}</span>
+            <span className="block text-sm text-[var(--text-secondary)]">{storyBeaten === STORY.length ? "És Cavaleiro do Dragão. Repete os combates quando quiseres." : storyNowCh ? `Próximo: ${storyNowCh.master}, em ${storyNowCh.place}.` : "Tens um desafio para fazer na escola antes da próxima porta."}</span>
+          </span>
+          <span className="shrink-0 rounded-[var(--radius-md)] bg-[#f97316] px-3 py-2 text-xs font-bold text-[#111]">{storyBeaten === 0 ? "Começar" : "Continuar"}</span>
         </Link>
       )}
       {registration && (registration.options.length > 0 || registration.spectator) && <TournamentRegistration state={registration} />}
