@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { canSeeStory } from "@/lib/fighter/arena/story-access.server";
 import { loadUnlockedStoryStages } from "@/lib/fighter/arena/story.server";
 import { getCurrentStudentId } from "@/lib/auth/get-current-student";
 import { requirePlan } from "@/lib/require-plan";
@@ -27,6 +28,7 @@ export default async function ArenaDesafioPage({ params }: Props) {
   return (
     <div className="max-w-[min(1040px,100%)] mx-auto pb-6">
       <ArenaGame
+        newSprites={await canSeeStory()}
         extraStages={extraStages}
         player={{ name: me.name, level: me.level, look: me.look, attrs: me.attrs, special: me.special, legend: me.legend, techniques: me.techniques }}
         opponent={{ name: op.name, level: op.level, look: op.look, attrs: op.attrs, special: opSpecial, legend: op.legend, techniques: op.techniques, ai: opponentAi(op) }}

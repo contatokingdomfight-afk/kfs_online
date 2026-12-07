@@ -24,6 +24,14 @@ export type FighterLook = {
   outfitColor?: string;
   /** Faixa do kimono (Jiu-Jitsu). */
   beltColor?: string;
+  /** Acessórios dos mestres do Modo História (chapéu, máscara, capa…). */
+  extras?: LookExtra[];
+};
+
+/** Acessório desenhado por cima (ou por trás) do lutador. */
+export type LookExtra = {
+  kind: "kasa" | "mask" | "beard" | "shoulder" | "cape" | "apron" | "topknot" | "longhair" | "bow" | "sash";
+  color?: string;
 };
 
 export const FIGHTER_GRID_W = 24;
@@ -240,6 +248,74 @@ export function drawFighter(look: FighterLook): PixelRect[] {
     const lL = legs ? [8, 10] : [9, 10], rL = legs ? [13, 15] : [13, 14];
     for (let y = legTop; y < yF - 1; y++) { row(lL[0], lL[1], y, y % 3 === 0 ? giDark : gi); row(rL[0], rL[1], y, y % 3 === 0 ? giDark : gi); }
     row(lL[0], lL[1], yF - 1, skin); row(rL[0], rL[1], yF - 1, skin);
+  }
+
+  // Acessórios dos mestres (por trás: capa e cabelo comprido; por cima: o resto)
+  const under = (x: number, y: number, c: string) => { if (x >= 0 && y >= 0 && x < FIGHTER_GRID_W && y < H && !grid[y][x]) put(x, y, c); };
+  for (const ex of look.extras ?? []) {
+    const c = ex.color;
+    switch (ex.kind) {
+      case "cape": {
+        const cc = c ?? "#991b1b", cd = shade(cc, -0.25);
+        for (let y = tTop + 1; y < yF - 1; y++) {
+          const spread = Math.min(3, Math.floor((y - tTop) / 3));
+          for (let x = 7 - spread; x <= 16 + spread; x++) under(x, y, x < 9 || x > 14 ? cd : cc);
+        }
+        break;
+      }
+      case "longhair": {
+        const hc2 = c ?? look.hairColor;
+        for (let y = hTop; y <= hTop + 6; y++) { under(8, y, hc2); under(15, y, hc2); }
+        under(7, hTop + 5, hc2); under(16, hTop + 5, hc2);
+        row(9, 14, hTop, hc2); row(10, 13, hTop - 1, hc2);
+        break;
+      }
+      case "topknot":
+        row(11, 12, hTop - 1, c ?? look.hairColor); row(11, 12, hTop - 2, c ?? look.hairColor); put(13, hTop - 2, shade(c ?? look.hairColor, 0.2));
+        break;
+      case "kasa": {
+        const st = c ?? "#d4a24c", sd = shade(st, -0.3);
+        row(11, 12, hTop - 3, st); row(9, 14, hTop - 2, st); row(7, 16, hTop - 1, st); row(6, 17, hTop, sd);
+        put(10, hTop - 2, sd); put(13, hTop - 2, sd);
+        break;
+      }
+      case "mask": {
+        const mc = c ?? "#b91c1c";
+        for (let y = hTop; y <= hTop + 4; y++) row(9, 14, y, mc);
+        put(10, hTop + 2, "#fde047"); put(13, hTop + 2, "#fde047");
+        row(10, 13, hTop + 4, "#111111"); put(10, hTop + 4, "#f5f5f4"); put(12, hTop + 4, "#f5f5f4");
+        put(9, hTop - 1, "#eab308"); put(8, hTop - 2, "#eab308"); put(14, hTop - 1, "#eab308"); put(15, hTop - 2, "#eab308");
+        break;
+      }
+      case "beard": {
+        const bc = c ?? "#d1d5db";
+        row(9, 14, hTop + 3, bc); row(9, 14, hTop + 4, bc); row(10, 13, hTop + 5, bc);
+        put(11, hTop + 3, shade(bc, -0.35)); put(12, hTop + 3, shade(bc, -0.35));
+        break;
+      }
+      case "shoulder": {
+        const sc = c ?? "#10b981";
+        row(14, 17, tTop, sc); row(15, 17, tTop + 1, shade(sc, -0.3));
+        break;
+      }
+      case "apron": {
+        const ac = c ?? "#b45309";
+        for (let y = tTop + 2; y <= sTop + 2; y++) row(9, 14, y, ac);
+        put(9, tTop, shade(ac, -0.35)); put(9, tTop + 1, shade(ac, -0.35)); put(14, tTop, shade(ac, -0.35)); put(14, tTop + 1, shade(ac, -0.35));
+        row(11, 12, tTop + 4, shade(ac, -0.35));
+        break;
+      }
+      case "bow": {
+        const bw = c ?? "#6b3f1d";
+        for (let i = 0; i < 9; i++) put(8 + i, tTop - 1 + i, bw);
+        break;
+      }
+      case "sash": {
+        const sh = c ?? "#ea580c";
+        for (let i = 0; i < 6; i++) { put(9 + i, tTop + i, sh); put(10 + i, tTop + i, sh); }
+        break;
+      }
+    }
   }
 
   // Aura: só no contorno exterior (sem encher o espaço entre pernas e braços) + faúlhas por cima

@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { canSeeStory } from "@/lib/fighter/arena/story-access.server";
 import { getCurrentStudentId } from "@/lib/auth/get-current-student";
 import { requirePlan } from "@/lib/require-plan";
 import { ArenaGame } from "@/components/fighter/arena/ArenaGame";
@@ -34,6 +35,7 @@ export default async function ReinoFightPage({ params }: Props) {
   return (
     <div className="max-w-[min(1040px,100%)] mx-auto pb-6">
       <ArenaGame
+        newSprites={await canSeeStory()}
         player={{ name: me.name, level: me.level, look: me.look, attrs: me.attrs, special: me.special, legend: me.legend, techniques: me.techniques }}
         defaultModality="muaythai"
         focus={r.id}

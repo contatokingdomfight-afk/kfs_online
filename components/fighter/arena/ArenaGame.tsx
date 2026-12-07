@@ -20,6 +20,7 @@ import {
 } from "@/lib/fighter/arena/engine";
 import { ARENA_MODALITIES, modalityLook, modalitySpecial, type ArenaAiProfile, type ArenaFighterSetup, type ArenaModality, type ArenaMoveName, type ArenaSpecial } from "@/lib/fighter/arena/config";
 import { STAGES, STORY_STAGES, createStage, type StageId } from "@/lib/fighter/arena/stages";
+import { SK_CX, SK_FOOT, SK_H, SK_SCALE, SK_W, buildSkeletonPoses } from "@/lib/fighter/arena/skeleton";
 import { ArenaAudio } from "@/lib/fighter/arena/sound";
 import { engineTechLevels } from "@/lib/fighter/arena/techniques";
 import { BRAND_EMBLEM_HEADER } from "@/lib/brand";
@@ -58,6 +59,8 @@ type Props = {
   story?: boolean;
   /** Modo História: o mestre fica furioso no segundo round. */
   rage?: boolean;
+  /** Boneco novo (desenhado por esqueleto); por agora só para admins. */
+  newSprites?: boolean;
 };
 
 const S = 4; // pixels de jogo por pixel do sprite
@@ -68,18 +71,26 @@ const KEYMAP: Record<string, ArenaMoveName | "left" | "right" | "block" | "jump"
   s: "block", S: "block", ArrowDown: "block",
 };
 
-function poseCanvases(look: ArenaFighterSetup["look"]): Record<PoseName, HTMLCanvasElement> {
-  const grids = buildPoses(look);
+/**
+ * Poses do lutador. Boneco novo (por esqueleto, ver skeleton.ts: grelha 64×50 a ×2) ou o boneco de
+ * sempre (grelha 32×25 a ×4). Por agora o novo só aparece aos admins (em teste com o Modo História).
+ */
+function poseCanvases(look: ArenaFighterSetup["look"], skeleton: boolean): Record<PoseName, HTMLCanvasElement> {
+  const grids = skeleton ? buildSkeletonPoses(look) : buildPoses(look);
   const out = {} as Record<PoseName, HTMLCanvasElement>;
   for (const [name, g] of Object.entries(grids) as [PoseName, (string | null)[][]][]) {
     const c = document.createElement("canvas");
-    c.width = POSE_W; c.height = POSE_H;
+    c.width = skeleton ? SK_W : POSE_W; c.height = skeleton ? SK_H : POSE_H;
     const x = c.getContext("2d")!;
     g.forEach((row, y) => row.forEach((col, i) => { if (col) { x.fillStyle = col; x.fillRect(i, y, 1, 1); } }));
     out[name] = c;
   }
   return out;
 }
+/** Onde se desenha a pose: o centro do corpo em x do lutador e os pés no chão. */
+const poseGeometry = (skeleton: boolean) => skeleton
+  ? { PX: -SK_CX * SK_SCALE, PW: SK_W * SK_SCALE, PH: SK_H * SK_SCALE, FOOT: SK_FOOT * SK_SCALE }
+  : { PX: -12 * S, PW: POSE_W * S, PH: POSE_H * S, FOOT: (POSE_H - 1) * S };
 
 /** Emblema da escola para os cenários (carregado uma vez; os cenários desenham-no assim que estiver pronto). */
 let emblemImg: HTMLImageElement | null = null;
@@ -173,7 +184,7 @@ function coachTip(st: ArenaResult["stats"]): string {
   return "boa gestão do combate! Usa mais o teu golpe especial para afastar o adversário quando ele pressiona.";
 }
 
-export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish, exitHref, nextHref, nextLabel, defaultStage = "kingdom", specialChoices: allChoices, defaultModality = "muaythai", training = false, focus = null, extraStages = [], story = false, rage = false }: Props) {
+export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish, exitHref, nextHref, nextLabel, defaultStage = "kingdom", specialChoices: allChoices, defaultModality = "muaythai", training = false, focus = null, extraStages = [], story = false, rage = false, newSprites = false }: Props) {
   // Cada lutador na sua modalidade: o aluno escolhe a dele, independente da do adversário.
   const [playerMod, setPlayerMod] = useState<ArenaModality>(defaultModality);
   const fighter: ArenaFighterSetup = {
@@ -328,7 +339,8 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
       else if (engine.phase !== "victory" && engine.phase !== "end") audioRef.current?.startMusic();
     };
     document.addEventListener("visibilitychange", onVisibility);
-    const poses = { p: poseCanvases(fighter.look), c: poseCanvases(opponent.look) };
+    const poses = { p: poseCanvases(fighter.look, newSprites), c: poseCanvases(opponent.look, newSprites) };
+    const { PX, PW, PH, FOOT } = poseGeometry(newSprites);
     const stage = createStage(stageId, schoolName, getEmblem());
     const ctx = canvasRef.current!.getContext("2d")!;
     ctx.imageSmoothingEnabled = false;
@@ -376,11 +388,11 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
         // KO: cai e fica; queda: cai, fica no chão e levanta-se no fim.
         const lying = f.state === "ko" ? Math.min(1, f.t / 18) : f.t < 10 ? f.t / 10 : Math.max(0, Math.min(1, (f.stunFor - f.t) / 14));
         ctx.translate(f.x, ARENA_FLOOR - 6 - f.h); ctx.rotate(-f.face * lying * Math.PI / 2);
-        ctx.scale(f.face, 1); ctx.drawImage(img, -12 * S, -(POSE_H - 1) * S, POSE_W * S, POSE_H * S);
+        ctx.scale(f.face, 1); ctx.drawImage(img, PX, -FOOT, PW, PH);
       } else {
-        ctx.translate(f.x, ARENA_FLOOR - (POSE_H - 1) * S + bob - Math.round(f.h)); ctx.scale(f.face, 1);
-        ctx.drawImage(img, -12 * S, 0, POSE_W * S, POSE_H * S);
-        if (f.flash > 0) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.5; ctx.drawImage(img, -12 * S, 0, POSE_W * S, POSE_H * S); }
+        ctx.translate(f.x, ARENA_FLOOR + bob - Math.round(f.h)); ctx.scale(f.face, 1);
+        ctx.drawImage(img, PX, -FOOT, PW, PH);
+        if (f.flash > 0) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.5; ctx.drawImage(img, PX, -FOOT, PW, PH); }
       }
       ctx.restore();
     };
