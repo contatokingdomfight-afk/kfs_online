@@ -27,7 +27,12 @@ export const metadata: Metadata = publicPageMetadata({
   path: "/aula-experimental",
 });
 
-type SearchParams = Promise<{ sucesso?: string; data?: string; hora?: string; ref?: string; plano?: string; planoNome?: string; escola?: string }>;
+type SearchParams = Promise<{ sucesso?: string; data?: string; hora?: string; ref?: string; plano?: string; planoNome?: string; escola?: string; modalidade?: string }>;
+
+/** «Jiu-Jitsu», «jiu_jitsu», «BJJ» → «jiujitsu» / «bjj»: compara códigos e nomes sem acentos nem separadores. */
+function normalizeModalityKey(v: string): string {
+  return v.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
 
 function ymdToPtDate(ymd: string): string {
   const [y, m, d] = ymd.split("-");
@@ -119,6 +124,12 @@ export default async function AulaExperimentalPage({ searchParams }: { searchPar
   const cancellations = await fetchLessonCancellations(supabase, lessonIds);
 
   const modalityOptions = (modalities ?? []).map((m) => ({ value: m.code, label: m.name }));
+  // Link de anúncio: /aula-experimental?modalidade=jiu-jitsu (código ou nome) → abre já nessa modalidade.
+  const wantedModality = params.modalidade?.trim() ? normalizeModalityKey(params.modalidade) : null;
+  const initialModality = wantedModality
+    ? (modalityOptions.find((m) => normalizeModalityKey(m.value) === wantedModality || normalizeModalityKey(m.label ?? "") === wantedModality)
+        ?.value ?? null)
+    : null;
 
   /** schoolId -> modality code -> slots */
   const lessonsBySchoolId: Record<string, Record<string, LessonSlot[]>> = {};
@@ -202,6 +213,7 @@ export default async function AulaExperimentalPage({ searchParams }: { searchPar
           schools={schools.map((s) => ({ id: s.id, name: s.name ?? "" }))}
           defaultSchoolId={defaultSchoolId}
           modalityOptions={modalityOptions}
+          initialModality={initialModality}
           lessonsBySchoolId={lessonsBySchoolId}
           referrerStudentId={referrerStudentId}
           interestedPlanName={interestedPlanName}

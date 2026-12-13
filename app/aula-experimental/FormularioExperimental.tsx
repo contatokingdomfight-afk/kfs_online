@@ -92,6 +92,7 @@ export function FormularioExperimental({
   schools,
   defaultSchoolId,
   modalityOptions,
+  initialModality,
   lessonsBySchoolId,
   referrerStudentId,
   interestedPlanName,
@@ -102,6 +103,8 @@ export function FormularioExperimental({
   schools: { id: string; name: string }[];
   defaultSchoolId?: string;
   modalityOptions: ModalityOption[];
+  /** Modalidade vinda do link (`?modalidade=`): se a escola tiver horários, abre já no passo do dia. */
+  initialModality?: string | null;
   lessonsBySchoolId: Record<string, Record<string, LessonSlot[]>>;
   /** Aluno que partilhou o link de indicação (`?ref=`), se aplicável. */
   referrerStudentId?: string | null;
@@ -114,10 +117,13 @@ export function FormularioExperimental({
   const t = getTranslations(locale);
   const en = locale === "en";
   const [state, formAction] = useActionState(submitTrialRequest, null as SubmitTrialResult | null);
-  const [step, setStep] = useState<Step>(1);
-  const [schoolId, setSchoolId] = useState(defaultSchoolId || schools[0]?.id || "");
-  const [modality, setModality] = useState("");
-  const [day, setDay] = useState("");
+  const initialSchoolId = defaultSchoolId || schools[0]?.id || "";
+  const initialSlots = initialModality ? (lessonsBySchoolId[initialSchoolId]?.[initialModality] ?? []) : [];
+  const preselected = initialSlots.length > 0;
+  const [step, setStep] = useState<Step>(preselected ? 2 : 1);
+  const [schoolId, setSchoolId] = useState(initialSchoolId);
+  const [modality, setModality] = useState(preselected ? (initialModality as string) : "");
+  const [day, setDay] = useState(preselected ? initialSlots[0].occurrenceDate : "");
   const [slotKey, setSlotKey] = useState("");
   // Anti-spam: tempo desde que o formulário abriu (preenchido no envio).
   const openedAt = useRef(0);
