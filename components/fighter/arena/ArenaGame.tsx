@@ -20,7 +20,7 @@ import {
 } from "@/lib/fighter/arena/engine";
 import { ARENA_MODALITIES, modalityLook, modalitySpecial, type ArenaAiProfile, type ArenaFighterSetup, type ArenaModality, type ArenaMoveName, type ArenaSpecial } from "@/lib/fighter/arena/config";
 import { STAGES, STORY_STAGES, createStage, type StageId } from "@/lib/fighter/arena/stages";
-import { SK_CX, SK_FOOT, SK_H, SK_SCALE, SK_W, buildSkeletonPoses } from "@/lib/fighter/arena/skeleton";
+import { SK_CX, SK_FOOT, SK_H, SK_HD_R, SK_HD_SCALE, SK_SCALE, SK_W, buildSkeletonPoses } from "@/lib/fighter/arena/skeleton";
 import { ArenaAudio } from "@/lib/fighter/arena/sound";
 import { engineTechLevels } from "@/lib/fighter/arena/techniques";
 import { BRAND_EMBLEM_HEADER } from "@/lib/brand";
@@ -75,12 +75,13 @@ const KEYMAP: Record<string, ArenaMoveName | "left" | "right" | "block" | "jump"
  * Poses do lutador. Boneco novo (por esqueleto, ver skeleton.ts: grelha 64×50 a ×2) ou o boneco de
  * sempre (grelha 32×25 a ×4). Por agora o novo só aparece aos admins (em teste com o Modo História).
  */
-function poseCanvases(look: ArenaFighterSetup["look"], skeleton: boolean): Record<PoseName, HTMLCanvasElement> {
-  const grids = skeleton ? buildSkeletonPoses(look) : buildPoses(look);
+type SpriteKind = "old" | "skeleton" | "hd";
+function poseCanvases(look: ArenaFighterSetup["look"], kind: SpriteKind): Record<PoseName, HTMLCanvasElement> {
+  const grids = kind === "old" ? buildPoses(look) : buildSkeletonPoses(look, kind === "hd" ? SK_HD_R : 1);
   const out = {} as Record<PoseName, HTMLCanvasElement>;
   for (const [name, g] of Object.entries(grids) as [PoseName, (string | null)[][]][]) {
     const c = document.createElement("canvas");
-    c.width = skeleton ? SK_W : POSE_W; c.height = skeleton ? SK_H : POSE_H;
+    c.width = g[0].length; c.height = g.length;
     const x = c.getContext("2d")!;
     g.forEach((row, y) => row.forEach((col, i) => { if (col) { x.fillStyle = col; x.fillRect(i, y, 1, 1); } }));
     out[name] = c;
@@ -88,9 +89,12 @@ function poseCanvases(look: ArenaFighterSetup["look"], skeleton: boolean): Recor
   return out;
 }
 /** Onde se desenha a pose: o centro do corpo em x do lutador e os pés no chão. */
-const poseGeometry = (skeleton: boolean) => skeleton
-  ? { PX: -SK_CX * SK_SCALE, PW: SK_W * SK_SCALE, PH: SK_H * SK_SCALE, FOOT: SK_FOOT * SK_SCALE }
-  : { PX: -12 * S, PW: POSE_W * S, PH: POSE_H * S, FOOT: (POSE_H - 1) * S };
+const poseGeometry = (kind: SpriteKind) => {
+  if (kind === "old") return { PX: -12 * S, PW: POSE_W * S, PH: POSE_H * S, FOOT: (POSE_H - 1) * S };
+  // HD (Modo História): grelha 2× mais fina e 1,5× maior no ecrã (as distâncias do motor já servem este tamanho).
+  const k = kind === "hd" ? SK_HD_SCALE : SK_SCALE;
+  return { PX: -SK_CX * k, PW: SK_W * k, PH: SK_H * k, FOOT: SK_FOOT * k };
+};
 
 /** Emblema da escola para os cenários (carregado uma vez; os cenários desenham-no assim que estiver pronto). */
 let emblemImg: HTMLImageElement | null = null;
@@ -316,7 +320,8 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
     if (screen !== "play") return;
     const buzz = (ms: number | number[]) => { try { navigator.vibrate?.(ms); } catch { /* opcional */ } };
     const engine = new ArenaEngine({ ...fighter, special }, opponent, {
-      message: (t, sub) => { if (msgRef.current) msgRef.current.innerHTML = t ? `${t}${sub ? `<small>${sub}</small>` : ""}` : ""; },
+      // No boneco HD o «KO!» é desenhado grande no ecrã (K.O. de arcada); aqui fica só a legenda.
+      message: (t, sub) => { if (!msgRef.current) return; const title = newSprites && story && t === "KO!" ? "" : t; msgRef.current.innerHTML = t ? `${title}${sub ? `<small>${sub}</small>` : ""}` : ""; },
       buzz,
       sfx: (n) => audioRef.current?.sfx(n),
       end: (r) => {
@@ -339,8 +344,10 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
       else if (engine.phase !== "victory" && engine.phase !== "end") audioRef.current?.startMusic();
     };
     document.addEventListener("visibilitychange", onVisibility);
-    const poses = { p: poseCanvases(fighter.look, newSprites), c: poseCanvases(opponent.look, newSprites) };
-    const { PX, PW, PH, FOOT } = poseGeometry(newSprites);
+    // Boneco HD só no Modo História (e, por agora, só para quem vê o boneco novo: admins).
+    const kind: SpriteKind = !newSprites ? "old" : story ? "hd" : "skeleton";
+    const poses = { p: poseCanvases(fighter.look, kind), c: poseCanvases(opponent.look, kind) };
+    const { PX, PW, PH, FOOT } = poseGeometry(kind);
     const stage = createStage(stageId, schoolName, getEmblem());
     const ctx = canvasRef.current!.getContext("2d")!;
     ctx.imageSmoothingEnabled = false;
@@ -422,6 +429,18 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
       }
       for (const e of engine.fx) {
         if (e.kind === "spark") { ctx.fillStyle = e.color; ctx.globalAlpha = 1 - e.t / 26; ctx.fillRect(Math.round(e.x), Math.round(e.y), 3, 3); ctx.globalAlpha = 1; }
+        else if (e.kind === "star") {
+          // Faísca em estrela (estilo arcada): núcleo branco e raios amarelos; depois um anel que se abre.
+          if (kind !== "hd") continue;
+          const x = Math.round(e.x), y = Math.round(e.y), k = e.t;
+          if (k < 3) {
+            ctx.fillStyle = "#ffffff"; ctx.fillRect(x - 6, y - 6, 12, 12); ctx.fillStyle = "#ffe14a";
+            for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; for (let r = 9; r < (e.big ? 30 : 20); r += 4) ctx.fillRect(x + Math.round(Math.cos(a) * r) - 2, y + Math.round(Math.sin(a) * r) - 2, 4, 4); }
+          } else {
+            ctx.fillStyle = k < 7 ? "#ffb02e" : "#ff6a3d";
+            for (let i = 0; i < 10; i++) { const a = (i * Math.PI) / 5 + 0.3, r = 9 + k * (e.big ? 3.5 : 2.5); ctx.fillRect(x + Math.round(Math.cos(a) * r) - 2, y + Math.round(Math.sin(a) * r) - 2, 4, 4); }
+          }
+        }
         else if (e.kind === "confetti") { ctx.fillStyle = e.color; const flip = Math.floor((e.t + e.x) / 6) % 2; ctx.fillRect(Math.round(e.x), Math.round(e.y), flip ? 3 : 2, flip ? 2 : 3); }
         else {
           ctx.globalAlpha = 1 - Math.max(0, e.t - 30) / 20; ctx.font = `${e.size}px ${pixelFamily}`; ctx.textAlign = "center";
@@ -429,6 +448,15 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
         }
       }
       ctx.restore();
+      // K.O. de arcada (boneco HD): letras grandes a piscar entre vermelho e amarelo, com contorno grosso.
+      if (kind === "hd" && engine.phase === "ko" && engine.koType === "KO!" && engine.t < 110) {
+        const a = Math.floor(engine.t / 6) % 2 === 0, size = engine.t < 4 ? 40 + (4 - engine.t) * 10 : 40;
+        ctx.save(); ctx.font = `${size}px ${pixelFamily}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.lineJoin = "miter"; ctx.lineWidth = 10; ctx.strokeStyle = "#140c1c"; ctx.strokeText("K.O.", 240, 104);
+        const g = ctx.createLinearGradient(0, 104 - size / 2, 0, 104 + size / 2);
+        g.addColorStop(0, a ? "#ff3a3a" : "#ffe14a"); g.addColorStop(0.5, a ? "#ff3a3a" : "#ffe14a"); g.addColorStop(0.5, a ? "#b0101c" : "#ff8a2e"); g.addColorStop(1, a ? "#b0101c" : "#ff8a2e");
+        ctx.fillStyle = g; ctx.fillText("K.O.", 240, 104); ctx.restore();
+      }
       // Repetição: guarda uma imagem a cada ~66 ms; pára pouco depois do KO final ganho pelo jogador.
       const rp = replayRef.current;
       if (!rp.frozen && engine.phase !== "intro" && now - rp.lastAt >= 1000 / REPLAY_FPS) {

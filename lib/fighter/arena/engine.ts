@@ -307,7 +307,9 @@ export type Fighter = {
 export type Fx =
   | { kind: "spark"; x: number; y: number; vx: number; vy: number; color: string; t: number }
   | { kind: "text"; x: number; y: number; text: string; color: string; size: number; t: number }
-  | { kind: "confetti"; x: number; y: number; vx: number; vy: number; color: string; t: number };
+  | { kind: "confetti"; x: number; y: number; vx: number; vy: number; color: string; t: number }
+  /** Faísca em estrela no ponto do golpe (só a desenha o boneco HD do Modo História). */
+  | { kind: "star"; x: number; y: number; big: boolean; t: number };
 
 type Input = { left?: boolean; right?: boolean; block?: boolean; want?: ArenaMoveName | null; used?: () => void; jump?: boolean; jumped?: () => void };
 
@@ -361,7 +363,8 @@ export class ArenaEngine {
   private jumpBuf: number | null = null;
   private ai: { cd: number; plan: "left" | "right" | null; blockT: number; sawAttack: boolean; next: ArenaMoveName | null } = { cd: 0, plan: null, blockT: 0, sawAttack: false, next: null };
   private roundWinner: "p" | "c" = "p";
-  private koType = "KO!";
+  /** «KO!» ou «TEMPO!» (o boneco HD desenha o K.O. grande no ecrã). */
+  koType = "KO!";
   private fightFrames = 0;
   private lastMsg = "";
   /** Clinch em curso (os dois lutadores agarrados). */
@@ -436,7 +439,8 @@ export class ArenaEngine {
     this.hooks.message?.(title, sub);
   }
   private float(x: number, y: number, text: string, color: string, size = 12) { this.fx.push({ kind: "text", x, y, text, color, size, t: 0 }); }
-  private burst(x: number, y: number, color: string) {
+  private burst(x: number, y: number, color: string, big = false) {
+    this.fx.push({ kind: "star", x, y, big, t: 0 });
     for (let i = 0; i < 6; i++) this.fx.push({ kind: "spark", x, y, vx: (Math.random() - 0.5) * 4, vy: -Math.random() * 3 - 0.5, color, t: 0 });
   }
 
@@ -603,7 +607,7 @@ export class ArenaEngine {
         for (let i = 0; i < 10; i++) this.fx.push({ kind: "spark", x: d.x, y: 214, vx: (Math.random() - 0.5) * 6, vy: -Math.random() * 4 - 1, color: i % 2 ? "#ffffff" : "#e5e7eb", t: 0 });
         this.hooks.sfx?.("crack");
       }
-      this.burst(hx, hy, m.word ? "#fde047" : "#fca5a5");
+      this.burst(hx, hy, m.word ? "#fde047" : "#fca5a5", !!(m.heavy || m.word || m.cost));
       this.float(hx, hy - 18, `-${Math.round(dmg)}`, "#ffffff", 9);
       if (m.word) { this.float(hx, hy - 34, m.word, "#fde047", 14); this.shake = 10; }
       else this.shake = Math.max(this.shake, m.dmg >= 10 ? 6 : m.dmg >= 8 ? 4 : 2);
@@ -746,6 +750,7 @@ export class ArenaEngine {
     this.fx = this.fx.filter((e) => {
       e.t++;
       if (e.kind === "spark") { e.x += e.vx; e.y += e.vy; e.vy += 0.18; return e.t < 26; }
+      if (e.kind === "star") return e.t < 12;
       if (e.kind === "confetti") { e.x += e.vx + Math.sin((e.t + e.x) * 0.15) * 0.6; e.y += e.vy; e.vy = Math.min(1.6, e.vy + 0.03); return e.t < 160; }
       e.y -= 0.5; return e.t < 50;
     });

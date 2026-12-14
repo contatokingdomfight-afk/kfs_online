@@ -79,28 +79,41 @@ const shade = (hex: string, f: number): string => {
   return `#${((1 << 24) | (ch((n >> 16) & 255) << 16) | (ch((n >> 8) & 255) << 8) | ch(n & 255)).toString(16).slice(1)}`;
 };
 
+/**
+ * Pinta numa grelha `R` vezes mais fina que a das poses (R = 1: o boneco de sempre; R = 2: o boneco HD do
+ * Modo História). As coordenadas são sempre as da grelha 64×50: formas (discos, polígonos, membros) ficam
+ * mais lisas, e os píxeis de detalhe (olhos, sobrancelhas, abdominais) passam a blocos R×R.
+ */
 class Painter {
-  g: Grid = Array.from({ length: SK_H }, () => Array<string | null>(SK_W).fill(null));
-  set(x: number, y: number, c: string) { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < SK_W && y < SK_H) this.g[y][x] = c; }
-  get(x: number, y: number) { return x >= 0 && y >= 0 && x < SK_W && y < SK_H ? this.g[y][x] : null; }
+  readonly w: number; readonly h: number; g: Grid;
+  constructor(readonly R = 1) { this.w = SK_W * R; this.h = SK_H * R; this.g = Array.from({ length: this.h }, () => Array<string | null>(this.w).fill(null)); }
+  private fine(x: number, y: number, c: string) { if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.g[y][x] = c; }
+  set(x: number, y: number, c: string) { x = Math.round(x) * this.R; y = Math.round(y) * this.R; for (let dy = 0; dy < this.R; dy++) for (let dx = 0; dx < this.R; dx++) this.fine(x + dx, y + dy, c); }
+  get(x: number, y: number) { x = Math.round(x) * this.R; y = Math.round(y) * this.R; return x >= 0 && y >= 0 && x < this.w && y < this.h ? this.g[y][x] : null; }
+  /** Centro de um píxel fino, em coordenadas da grelha das poses. */
+  private at(f: number) { return (f + 0.5) / this.R - 0.5; }
   disc(cx: number, cy: number, r: number, c: string) {
-    for (let y = Math.floor(cy - r); y <= Math.ceil(cy + r); y++) for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) if ((x - cx) ** 2 + (y - cy) ** 2 <= r * r) this.set(x, y, c);
+    const R = this.R;
+    for (let fy = Math.floor((cy - r) * R); fy <= Math.ceil((cy + r + 1) * R); fy++) for (let fx = Math.floor((cx - r) * R); fx <= Math.ceil((cx + r + 1) * R); fx++) {
+      const x = this.at(fx), y = this.at(fy);
+      if ((x - cx) ** 2 + (y - cy) ** 2 <= r * r) this.fine(fx, fy, c);
+    }
   }
   poly(pts: Pt[], c: string) {
-    const ys = pts.map((p) => p[1]);
-    for (let y = Math.floor(Math.min(...ys)); y <= Math.ceil(Math.max(...ys)); y++) {
-      const xs: number[] = [];
+    const R = this.R, ys = pts.map((p) => p[1]);
+    for (let fy = Math.floor(Math.min(...ys) * R); fy <= Math.ceil((Math.max(...ys) + 1) * R); fy++) {
+      const y = (fy + 0.5) / R, xs: number[] = [];
       for (let i = 0; i < pts.length; i++) {
         const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % pts.length];
-        if ((ay <= y + 0.5 && by > y + 0.5) || (by <= y + 0.5 && ay > y + 0.5)) xs.push(ax + ((y + 0.5 - ay) * (bx - ax)) / (by - ay));
+        if ((ay <= y && by > y) || (by <= y && ay > y)) xs.push(ax + ((y - ay) * (bx - ax)) / (by - ay));
       }
       xs.sort((a, b) => a - b);
-      for (let i = 0; i + 1 < xs.length; i += 2) for (let x = Math.ceil(xs[i] - 0.5); x <= Math.floor(xs[i + 1] - 0.5); x++) this.set(x, y, c);
+      for (let i = 0; i + 1 < xs.length; i += 2) for (let fx = Math.ceil(xs[i] * R - 0.5); fx <= Math.floor(xs[i + 1] * R - 0.5); fx++) this.fine(fx, fy, c);
     }
   }
   /** Membro arredondado: sombra em baixo/à direita, cor, brilho em cima/à esquerda. */
   limb(a: Pt, z: Pt, r: number, c: string) {
-    const n = Math.ceil(Math.hypot(z[0] - a[0], z[1] - a[1]) * 2) + 1;
+    const n = Math.ceil(Math.hypot(z[0] - a[0], z[1] - a[1]) * 2 * this.R) + 1;
     const pass = (dx: number, dy: number, rr: number, col: string) => { for (let i = 0; i <= n; i++) { const t = i / n; this.disc(a[0] + (z[0] - a[0]) * t + dx, a[1] + (z[1] - a[1]) * t + dy, rr, col); } };
     pass(0.6, 0.6, r, shade(c, -0.32));
     pass(0, 0, r - 0.6, c);
@@ -113,7 +126,8 @@ class Painter {
   }
   outline(): Grid {
     const o = this.g.map((r) => [...r]);
-    for (let y = 0; y < SK_H; y++) for (let x = 0; x < SK_W; x++) if (!this.g[y][x] && (this.get(x + 1, y) || this.get(x - 1, y) || this.get(x, y + 1) || this.get(x, y - 1))) o[y][x] = "#0b0b12";
+    const has = (x: number, y: number) => x >= 0 && y >= 0 && x < this.w && y < this.h && !!this.g[y][x];
+    for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) if (!this.g[y][x] && (has(x + 1, y) || has(x - 1, y) || has(x, y + 1) || has(x, y - 1))) o[y][x] = "#0b0b12";
     return o;
   }
 }
@@ -126,8 +140,8 @@ function withHeight(p: Joints, h: number): Joints {
 }
 
 /** Desenha um lutador numa pose. */
-export function drawSkeletonFighter(look: FighterLook, pose: Joints): PoseGrid {
-  const b = new Painter();
+export function drawSkeletonFighter(look: FighterLook, pose: Joints, R = 1): PoseGrid {
+  const b = new Painter(R);
   const p = withHeight(pose, look.morph.height);
   const skin = look.skin, skinB = shade(skin, -0.12);
   const gi = look.outfit === "gi", boxe = look.outfit === "boxe";
@@ -262,10 +276,14 @@ export function drawSkeletonFighter(look: FighterLook, pose: Joints): PoseGrid {
   return b.outline();
 }
 
-/** Todas as poses de um lutador (para o jogo). */
-export function buildSkeletonPoses(look: FighterLook): Record<PoseName, PoseGrid> {
+/** Boneco HD do Modo História (2026-12-13): grelha 2× mais fina, desenhada 1,5× maior que o boneco de esqueleto. */
+export const SK_HD_R = 2;
+export const SK_HD_SCALE = 3;
+
+/** Todas as poses de um lutador (para o jogo). `R` = finura da grelha (1 normal, SK_HD_R no HD). */
+export function buildSkeletonPoses(look: FighterLook, R = 1): Record<PoseName, PoseGrid> {
   const clean: FighterLook = { ...look, aura: null, limbs: [] };
   const out = {} as Record<PoseName, PoseGrid>;
-  for (const name of Object.keys(POSES) as PoseName[]) out[name] = drawSkeletonFighter(clean, POSES[name]);
+  for (const name of Object.keys(POSES) as PoseName[]) out[name] = drawSkeletonFighter(clean, POSES[name], R);
   return out;
 }
