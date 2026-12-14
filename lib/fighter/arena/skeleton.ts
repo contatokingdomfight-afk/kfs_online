@@ -92,6 +92,21 @@ class Painter {
   get(x: number, y: number) { x = Math.round(x) * this.R; y = Math.round(y) * this.R; return x >= 0 && y >= 0 && x < this.w && y < this.h ? this.g[y][x] : null; }
   /** Centro de um píxel fino, em coordenadas da grelha das poses. */
   private at(f: number) { return (f + 0.5) / this.R - 0.5; }
+  /** Traço fino de uma só cor (músculos, bainhas, madeixas no HD). */
+  line(a: Pt, z: Pt, r: number, c: string) {
+    const n = Math.ceil(Math.hypot(z[0] - a[0], z[1] - a[1]) * 2 * this.R) + 1;
+    for (let i = 0; i <= n; i++) { const t = i / n; this.disc(a[0] + (z[0] - a[0]) * t, a[1] + (z[1] - a[1]) * t, r, c); }
+  }
+  /** Um píxel fino (detalhes do boneco HD: olhos, sobrancelhas, boca). */
+  fineSet(fx: number, fy: number, c: string) { this.fine(Math.round(fx), Math.round(fy), c); }
+  /** Pinta os píxeis finos da caixa (coordenadas da grelha) que passam no teste; liso no HD. */
+  fill(x0: number, y0: number, x1: number, y1: number, test: (x: number, y: number) => boolean, c: (x: number, y: number) => string) {
+    const R = this.R;
+    for (let fy = Math.floor(y0 * R); fy < Math.ceil((y1 + 1) * R); fy++) for (let fx = Math.floor(x0 * R); fx < Math.ceil((x1 + 1) * R); fx++) {
+      const x = this.at(fx), y = this.at(fy);
+      if (test(x, y)) this.fine(fx, fy, c(x, y));
+    }
+  }
   disc(cx: number, cy: number, r: number, c: string) {
     const R = this.R;
     for (let fy = Math.floor((cy - r) * R); fy <= Math.ceil((cy + r + 1) * R); fy++) for (let fx = Math.floor((cx - r) * R); fx <= Math.ceil((cx + r + 1) * R); fx++) {
@@ -140,7 +155,8 @@ function withHeight(p: Joints, h: number): Joints {
 }
 
 /** Desenha um lutador numa pose. */
-export function drawSkeletonFighter(look: FighterLook, pose: Joints, R = 1): PoseGrid {
+export type Expr = "calm" | "fight" | "hurt";
+export function drawSkeletonFighter(look: FighterLook, pose: Joints, R = 1, expr: Expr = "calm"): PoseGrid {
   const b = new Painter(R);
   const p = withHeight(pose, look.morph.height);
   const skin = look.skin, skinB = shade(skin, -0.12);
@@ -177,11 +193,31 @@ export function drawSkeletonFighter(look: FighterLook, pose: Joints, R = 1): Pos
 
   // Tronco
   const tw = 1 + wide;
-  const torso: Pt[] = [[p.sB[0] - 1 - tw, p.sB[1] - 1], [p.sF[0] + 1 + tw, p.sF[1] - 1], [p.hip[0] + 4 + tw, p.hip[1]], [p.hip[0] - 4 - tw, p.hip[1]]];
   const top = gi || boxe ? outfit : null;
+  const cx = (p.sB[0] + p.sF[0]) / 2, cy = p.sB[1] + 4;
+  if (b.R > 1) {
+    // HD: ombros largos, peito, cintura estreita e anca (V do lutador), com sombra do lado da frente.
+    const [hx0, hy0] = p.hip, wy = hy0 - 5;
+    const torso: Pt[] = [[p.sB[0] - 2 - tw, p.sB[1] - 0.5], [p.sB[0] + 1, p.sB[1] - 1.6], [p.sF[0] - 1, p.sF[1] - 1.6], [p.sF[0] + 2.2 + tw, p.sF[1] - 0.5],
+      [p.sF[0] + 2 + tw * 0.8, p.sF[1] + 4.5], [hx0 + 3 + tw * 0.4, wy], [hx0 + 4.2 + tw, hy0], [hx0 - 4.2 - tw, hy0], [hx0 - 3.2 - tw * 0.4, wy], [p.sB[0] - 1.6 - tw, p.sB[1] + 5]];
+    b.poly(torso, shade(top ?? skin, -0.3));
+    b.poly(torso.map(([x, y], i): Pt => [x - (i >= 3 && i <= 6 ? 1.4 : 0), y]), top ?? skin);
+    // deltoides
+    b.disc(p.sF[0] + 0.4, p.sF[1] + 0.6, 2.9, shade(top ?? skin, -0.25)); b.disc(p.sF[0], p.sF[1] + 0.2, 2.5, top ?? skin);
+    if (!top) {
+      const mus = shade(skin, -0.2), lit = shade(skin, 0.22);
+      b.disc(cx - 1.8, cy - 0.6, 2.2, lit);                                              // brilho do peito
+      b.line([cx - 3.4, cy + 1.6], [cx + 3.4, cy + 1.2], 0.35, mus);                     // linha do peitoral
+      b.line([cx + 0.2, cy + 2.6], [p.hip[0] + 0.6, p.hip[1] - 3], 0.3, mus);            // linha alba
+      for (let i = 0; i < 3; i++) { const yy = cy + 4.4 + i * 2.6; b.line([cx - 2, yy], [cx + 2.4, yy - 0.2], 0.28, shade(skin, -0.14)); }
+      b.line([cx + 3.6, cy + 3], [p.hip[0] + 3, p.hip[1] - 2], 0.3, shade(skin, -0.24)); // oblíquo
+    } else if (gi) {
+      for (let i = 0; i < 6; i++) { b.set(cx - 2 + i * 0.5, p.sB[1] + i, skin); b.set(cx + 2 - i * 0.5, p.sF[1] + i, shade(outfit, -0.22)); }
+    } else { b.set(cx - 2, p.sB[1], skin); b.set(cx + 2, p.sF[1], skin); }
+  } else {
+  const torso: Pt[] = [[p.sB[0] - 1 - tw, p.sB[1] - 1], [p.sF[0] + 1 + tw, p.sF[1] - 1], [p.hip[0] + 4 + tw, p.hip[1]], [p.hip[0] - 4 - tw, p.hip[1]]];
   b.poly(torso, shade(top ?? skin, -0.28));
   b.poly(torso.map(([x, y], i): Pt => [x - (i === 1 || i === 2 ? 1.5 : 0), y]), top ?? skin);
-  const cx = (p.sB[0] + p.sF[0]) / 2, cy = p.sB[1] + 4;
   if (!top) {
     for (let i = 0; i < 3; i++) { b.set(cx - 1, cy + 3 + i * 3, shade(skin, -0.18)); b.set(cx + 1, cy + 3 + i * 3, shade(skin, -0.18)); }
     for (let x = -3; x <= 3; x++) if (x !== 0) b.set(cx + x, cy, shade(skin, -0.15));
@@ -190,6 +226,7 @@ export function drawSkeletonFighter(look: FighterLook, pose: Joints, R = 1): Pos
     for (let i = 0; i < 6; i++) { b.set(cx - 2 + i * 0.5, p.sB[1] + i, skin); b.set(cx + 2 - i * 0.5, p.sF[1] + i, shade(outfit, -0.22)); }
   } else { // alças da camisola de boxe
     b.set(cx - 2, p.sB[1], skin); b.set(cx + 2, p.sF[1], skin);
+  }
   }
   const sash = extras.get("sash");
   if (sash) for (let i = 0; i < 12; i++) { b.set(p.sB[0] + i * 0.8, p.sB[1] + i, sash.color ?? "#ea580c"); b.set(p.sB[0] + 1 + i * 0.8, p.sB[1] + i, sash.color ?? "#ea580c"); }
@@ -207,8 +244,22 @@ export function drawSkeletonFighter(look: FighterLook, pose: Joints, R = 1): Pos
     for (let x = hx - 6 - wide; x <= hx + 6 + wide; x++) { b.set(x, hy - 2, look.beltColor ?? "#f4f4f5"); b.set(x, hy - 1, look.beltColor ?? "#f4f4f5"); }
     b.set(hx + 5, hy, look.beltColor ?? "#f4f4f5"); b.set(hx + 6, hy + 1, look.beltColor ?? "#f4f4f5");
   } else {
-    const k = boxe ? 0.75 : 0.5;
+    const k = boxe ? 0.75 : b.R > 1 ? 0.56 : 0.5;
     const tF: Pt = [hx + (p.kF[0] - hx) * k, hy + (p.kF[1] - hy) * k], tB: Pt = [hx + (p.kB[0] - hx) * k, hy + (p.kB[1] - hy) * k];
+    if (b.R > 1) {
+      // HD: assento + duas pernas largas separadas (abertas em baixo no Muay Thai), bainha na cor do cós.
+      const fl = boxe ? 0 : 1.3;
+      b.poly([[hx - 6 - wide, hy - 2], [hx + 6 + wide, hy - 2], [hx + 5.4 + wide, hy + 2.4], [hx - 5.4 - wide, hy + 2.4]], look.shorts);
+      const legPiece = (t: Pt, side: 1 | -1, col: string) => {
+        const c0: Pt = [hx + side * 2.2, hy + 1], dx = t[0] - c0[0], dy = t[1] - c0[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+        const wTop = 3.6 + wide * 0.4, wBot = 4 + fl;
+        b.poly([[c0[0] + nx * wTop, c0[1] + ny * wTop], [t[0] + nx * wBot, t[1] + ny * wBot], [t[0] - nx * wBot, t[1] - ny * wBot], [c0[0] - nx * wTop, c0[1] - ny * wTop]], col);
+        b.line([c0[0] + nx * (wTop - 0.6), c0[1] + ny * (wTop - 0.6)], [t[0] + nx * (wBot - 0.6), t[1] + ny * (wBot - 0.6)], 0.3, shade(col, 0.2));
+        b.line([t[0] + nx * wBot, t[1] + ny * wBot], [t[0] - nx * wBot, t[1] - ny * wBot], 0.6, look.shortsTrim);
+      };
+      legPiece(tB, -1, shade(look.shorts, -0.18));
+      legPiece(tF, 1, look.shorts);
+    } else
     b.poly([[hx - 6 - wide, hy - 2], [hx + 6 + wide, hy - 2], [tF[0] + 4, tF[1] + 1], [tF[0] - 3, tF[1] + 2], [hx, hy + 2], [tB[0] + 3, tB[1] + 2], [tB[0] - 4, tB[1] + 1]], look.shorts);
     for (let x = hx - 6 - wide; x <= hx + 6 + wide; x++) { b.set(x, hy - 2, look.shortsTrim); b.set(x, hy - 1, look.shortsTrim); }
     for (let x = hx - 5; x <= hx + 5; x++) if (b.get(x, hy + 2) === look.shorts) b.set(x, hy + 2, shade(look.shorts, 0.18));
@@ -222,14 +273,36 @@ export function drawSkeletonFighter(look: FighterLook, pose: Joints, R = 1): Pos
   b.disc(hcx - 1.6, hcy - 1.6, 1.6, shade(skin, 0.18));
   // Cara
   const brow = shade(look.hairColor, -0.1);
-  b.set(hcx + 3, hcy, "#111111"); b.set(hcx + 3, hcy + 1, "#111111"); b.set(hcx + 2, hcy, "#f5f5f4");
-  b.set(hcx + 2, hcy - 2, brow); b.set(hcx + 3, hcy - 2, brow); b.set(hcx + 4, hcy - 1, brow);
-  b.set(hcx + 5, hcy + 2, shade(skin, -0.25)); b.set(hcx + 3, hcy + 4, shade(skin, -0.35)); b.set(hcx + 4, hcy + 4, shade(skin, -0.35));
-  b.set(hcx - 1, hcy + 1, shade(skin, -0.3)); b.set(hcx - 1, hcy + 2, shade(skin, -0.3));
+  if (b.R === 1) {
+    b.set(hcx + 3, hcy, "#111111"); b.set(hcx + 3, hcy + 1, "#111111"); b.set(hcx + 2, hcy, "#f5f5f4");
+    b.set(hcx + 2, hcy - 2, brow); b.set(hcx + 3, hcy - 2, brow); b.set(hcx + 4, hcy - 1, brow);
+    b.set(hcx + 5, hcy + 2, shade(skin, -0.25)); b.set(hcx + 3, hcy + 4, shade(skin, -0.35)); b.set(hcx + 4, hcy + 4, shade(skin, -0.35));
+    b.set(hcx - 1, hcy + 1, shade(skin, -0.3)); b.set(hcx - 1, hcy + 2, shade(skin, -0.3));
+  } else {
+    // Cara do boneco HD em píxeis finos (2 por ponto da grelha): olho, sobrancelha, nariz, boca e orelha.
+    const k = b.R / 2, ox = Math.round(hcx * b.R), oy = Math.round(hcy * b.R);
+    const f = (dx: number, dy: number, c: string) => b.fineSet(ox + dx * k, oy + dy * k, c);
+    // Expressão: calmo (guarda), a lutar (sobrancelha franzida, dentes cerrados), a sofrer (olho fechado, boca aberta).
+    if (expr === "hurt") {
+      for (let dx = 5; dx <= 8; dx++) f(dx, 1, "#111111");
+      for (let dx = 4; dx <= 7; dx++) f(dx, -4, brow);
+      for (const [dx, dy] of [[7, 7], [8, 7], [7, 8], [8, 8], [7, 9]]) f(dx, dy, "#3b0d0d");
+    } else {
+      for (const [dx, dy] of [[7, 0], [7, 1], [7, 2], [6, 1], [6, 2]]) f(dx, dy, "#111111");
+      f(6, 0, "#f5f5f4");
+      if (expr === "fight") { f(4, -4, brow); f(5, -4, brow); f(6, -3, brow); f(7, -3, brow); f(8, -2, brow); f(9, -1, brow); }
+      else { for (let dx = 4; dx <= 7; dx++) f(dx, -3, brow); f(8, -2, brow); f(9, -2, brow); }
+      if (expr === "fight") { for (let dx = 6; dx <= 8; dx++) { f(dx, 8, "#f5f5f4"); f(dx, 9, shade(skin, -0.4)); } f(9, 8, shade(skin, -0.4)); }
+      else for (let dx = 6; dx <= 8; dx++) f(dx, 8, shade(skin, -0.35));
+    }
+    f(10, 4, shade(skin, -0.25)); f(10, 5, shade(skin, -0.25));
+    for (const [dx, dy] of [[-2, 2], [-2, 3], [-2, 4], [-3, 3], [-3, 4]]) f(dx, dy, shade(skin, -0.3));
+  }
   // Cabelo
   const hc = look.hairColor;
   const cap = (yMax: number) => {
-    for (let y = hcy - 6; y <= yMax; y++) for (let x = hcx - 6; x <= hcx + 5; x++) if ((x - hcx) ** 2 + (y - hcy) ** 2 <= 30 && y <= yMax + (x < hcx - 2 ? 3 : 0)) b.set(x, y, x > hcx + 2 ? shade(hc, -0.2) : hc);
+    // Calote do cabelo: no HD sai com o contorno liso (mesma forma).
+    b.fill(hcx - 6, hcy - 6, hcx + 5, yMax + 3, (x, y) => (x - hcx) ** 2 + (y - hcy) ** 2 <= 30 && y >= hcy - 6.5 && y <= yMax + 0.5 + (x < hcx - 2 ? 3 : 0), (x) => (x > hcx + 2 ? shade(hc, -0.2) : hc));
     b.set(hcx - 3, hcy - 5, shade(hc, 0.3)); b.set(hcx - 2, hcy - 5, shade(hc, 0.3));
   };
   switch (look.hairStyle) {
@@ -241,6 +314,17 @@ export function drawSkeletonFighter(look: FighterLook, pose: Joints, R = 1): Pos
     case "afro": b.disc(hcx - 0.5, hcy - 3, 6.8, hc); b.disc(hcx - 2, hcy - 5, 1.5, shade(hc, 0.25)); break;
   }
   if (lh) cap(hcy - 2);
+  // HD: madeixas com pontas por cima da calote (cabelo curto / rabo de cavalo), com brilho.
+  if (b.R > 1 && (look.hairStyle === "curto" || look.hairStyle === "rabo" || lh)) {
+    for (let i = 0; i < 4; i++) {
+      const x0 = hcx - 5.6 + i * 2.5, up = i % 2 ? 1.2 : 2.2;
+      b.poly([[x0, hcy - 4.4], [x0 + 1.4 - (i === 0 ? 1.6 : 0), hcy - 5.8 - up], [x0 + 2.8, hcy - 4.6]], hc);
+    }
+    b.poly([[hcx + 1.4, hcy - 5], [hcx + 5.6, hcy - 3.2], [hcx + 2.6, hcy - 2.6]], hc);     // franja para a frente
+    b.poly([[hcx - 5.6, hcy - 2], [hcx - 8, hcy + 0.6], [hcx - 5, hcy + 1.2]], hc);         // ponta na nuca
+    b.line([hcx - 3.4, hcy - 5.6], [hcx + 0.6, hcy - 6.2], 0.35, shade(hc, 0.35));
+    b.line([hcx - 0.6, hcy - 4.4], [hcx + 2.6, hcy - 4.8], 0.3, shade(hc, -0.25));
+  }
   const tk = extras.get("topknot");
   if (tk) b.disc(hcx - 1, hcy - 7, 2, tk.color ?? hc);
   // Fitas da cabeça
@@ -276,6 +360,33 @@ export function drawSkeletonFighter(look: FighterLook, pose: Joints, R = 1): Pos
   return b.outline();
 }
 
+/** Poses do boneco HD: golpes com mais peso (corpo a entrar no soco, anca a rodar no pontapé, braço de trás a equilibrar). */
+export const HD_POSES: Record<PoseName, Joints> = {
+  ...POSES,
+  jab: j({ head: [36, 11], neck: [35, 17], sB: [30, 19], sF: [39, 19.5], eB: [30, 25], hB: [39, 15], eF: [47, 18], hF: [55, 17], hip: [32, 31], kB: [26, 39], fB: [21, 47], kF: [38, 39], fF: [42, 47] }),
+  cross: j({ head: [38, 11], neck: [36, 17.5], sB: [32, 19], sF: [40, 19.5], eB: [45, 18], hB: [56, 16], eF: [38, 24], hF: [39, 14], hip: [33, 31], kB: [27, 40], fB: [22, 46], kF: [39, 39], fF: [43, 47] }),
+  kickMid: j({ head: [23, 12], neck: [25, 18], sB: [20, 20], sF: [29, 20], eB: [16, 26], hB: [12, 31], eF: [35, 24], hF: [36, 15], hip: [30, 31], kB: [28, 40], fB: [26, 47], kF: [43, 27], fF: [56, 24] }),
+  kickHigh: j({ head: [21, 14], neck: [23, 20], sB: [18, 22], sF: [27, 22], eB: [14, 28], hB: [10, 33], eF: [33, 26], hF: [34, 17], hip: [30, 31], kB: [28, 40], fB: [26, 47], kF: [42, 20], fF: [52, 8] }),
+  kickLow: j({ head: [27, 12], neck: [27, 18.5], sB: [22, 20.5], sF: [31, 20.5], eB: [18, 27], hB: [15, 32], hip: [30, 31], kB: [27, 40], fB: [24, 47], kF: [42, 36], fF: [53, 42] }),
+};
+/** Guarda a «respirar»: peito e ombros sobem, joelhos fletem (alterna com a guarda). */
+export const HD_IDLE_B: Joints = (() => {
+  const up = (pt: Pt, d: number): Pt => [pt[0], pt[1] - d];
+  const p = POSES.idle;
+  return { ...p, head: up(p.head, 0.9), neck: up(p.neck, 0.9), sB: up(p.sB, 0.9), sF: up(p.sF, 0.9), eB: up(p.eB, 0.6), eF: up(p.eF, 0.6), hB: up(p.hB, 1.1), hF: up(p.hF, 1.3),
+    hip: [p.hip[0], p.hip[1] + 0.4], kB: [p.kB[0] + 0.5, p.kB[1] + 0.3], kF: [p.kF[0] + 0.5, p.kF[1] + 0.3] };
+})();
+const FIGHT_POSES = new Set<PoseName>(["jab", "cross", "hook", "upper", "elbow", "kickF", "kickLow", "kickMid", "kickHigh", "teep", "knee", "jumpKnee", "jumpElbow", "jumpKick", "sweep", "shoot", "throw", "submit", "submitLeg", "submitChoke", "grip"]);
+/** Expressão da cara em cada pose (boneco HD). */
+export const exprOf = (name: PoseName): Expr => (name === "hit" ? "hurt" : FIGHT_POSES.has(name) ? "fight" : "calm");
+
+/** Pose intermédia entre duas poses (quadros extra dos golpes no boneco HD). */
+export function lerpJoints(a: Joints, z: Joints, t: number): Joints {
+  const o = {} as Joints;
+  for (const k of Object.keys(a) as (keyof Joints)[]) o[k] = [a[k][0] + (z[k][0] - a[k][0]) * t, a[k][1] + (z[k][1] - a[k][1]) * t];
+  return o;
+}
+
 /** Boneco HD do Modo História (2026-12-13): grelha 2× mais fina, desenhada 1,5× maior que o boneco de esqueleto. */
 export const SK_HD_R = 2;
 export const SK_HD_SCALE = 3;
@@ -284,6 +395,6 @@ export const SK_HD_SCALE = 3;
 export function buildSkeletonPoses(look: FighterLook, R = 1): Record<PoseName, PoseGrid> {
   const clean: FighterLook = { ...look, aura: null, limbs: [] };
   const out = {} as Record<PoseName, PoseGrid>;
-  for (const name of Object.keys(POSES) as PoseName[]) out[name] = drawSkeletonFighter(clean, POSES[name], R);
+  for (const name of Object.keys(POSES) as PoseName[]) out[name] = R > 1 ? drawSkeletonFighter(clean, HD_POSES[name], R, exprOf(name)) : drawSkeletonFighter(clean, POSES[name], R);
   return out;
 }

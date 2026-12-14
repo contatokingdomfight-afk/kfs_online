@@ -165,3 +165,16 @@
 
 /* Treino no saco: o saco não tem energia, especial nem rounds. */
 .training .right .st, .training .right .sp, .training .rd, .training .dots { visibility: hidden; }
+
+/* Modo História com o boneco HD: barras e mensagens de arcada (2026-12-14). */
+.arcade .hp { height: 2.4cqw; background: #5a1020; border: .35cqw solid #140c1c; box-shadow: 0 0 0 .2cqw #fff3a0; }
+.arcade .hp b { background: #ff4a3a; }
+.arcade .hp i { background: linear-gradient(180deg, #fff3a0 0 25%, #ffd84a 25% 100%); }
+.arcade .timer { font-size: 4.6cqw; border: none; background: none; padding: 0 .4cqw; color: transparent;
+  background-image: linear-gradient(180deg, #fff3a0 0 50%, #ffb02e 50% 100%); -webkit-background-clip: text; background-clip: text;
+  filter: drop-shadow(.3cqw 0 0 #140c1c) drop-shadow(-.3cqw 0 0 #140c1c) drop-shadow(0 .3cqw 0 #140c1c) drop-shadow(0 -.3cqw 0 #140c1c); text-shadow: none; }
+.arcade .msg { font-size: 7cqw; color: transparent;
+  background-image: linear-gradient(180deg, #fff3a0 0 50%, #ffb02e 50% 100%); -webkit-background-clip: text; background-clip: text;
+  filter: drop-shadow(.4cqw 0 0 #140c1c) drop-shadow(-.4cqw 0 0 #140c1c) drop-shadow(0 .4cqw 0 #140c1c) drop-shadow(0 -.4cqw 0 #140c1c); text-shadow: none; animation: arcadePop .25s ease-out; }
+.arcade .msg small { -webkit-text-fill-color: #ffffff; color: #ffffff;  font-size: 1.8cqw; }
+@keyframes arcadePop { from { transform: scale(1.6); } to { transform: scale(1); } }

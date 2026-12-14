@@ -20,7 +20,7 @@ import {
 } from "@/lib/fighter/arena/engine";
 import { ARENA_MODALITIES, modalityLook, modalitySpecial, type ArenaAiProfile, type ArenaFighterSetup, type ArenaModality, type ArenaMoveName, type ArenaSpecial } from "@/lib/fighter/arena/config";
 import { STAGES, STORY_STAGES, createStage, type StageId } from "@/lib/fighter/arena/stages";
-import { SK_CX, SK_FOOT, SK_H, SK_HD_R, SK_HD_SCALE, SK_SCALE, SK_W, buildSkeletonPoses } from "@/lib/fighter/arena/skeleton";
+import { HD_IDLE_B, HD_POSES, SK_CX, SK_FOOT, SK_H, SK_HD_R, SK_HD_SCALE, SK_SCALE, SK_W, buildSkeletonPoses, drawSkeletonFighter, exprOf, lerpJoints } from "@/lib/fighter/arena/skeleton";
 import { ArenaAudio } from "@/lib/fighter/arena/sound";
 import { engineTechLevels } from "@/lib/fighter/arena/techniques";
 import { BRAND_EMBLEM_HEADER } from "@/lib/brand";
@@ -79,14 +79,37 @@ type SpriteKind = "old" | "skeleton" | "hd";
 function poseCanvases(look: ArenaFighterSetup["look"], kind: SpriteKind): Record<PoseName, HTMLCanvasElement> {
   const grids = kind === "old" ? buildPoses(look) : buildSkeletonPoses(look, kind === "hd" ? SK_HD_R : 1);
   const out = {} as Record<PoseName, HTMLCanvasElement>;
-  for (const [name, g] of Object.entries(grids) as [PoseName, (string | null)[][]][]) {
-    const c = document.createElement("canvas");
-    c.width = g[0].length; c.height = g.length;
-    const x = c.getContext("2d")!;
-    g.forEach((row, y) => row.forEach((col, i) => { if (col) { x.fillStyle = col; x.fillRect(i, y, 1, 1); } }));
-    out[name] = c;
-  }
+  for (const [name, g] of Object.entries(grids) as [PoseName, (string | null)[][]][]) out[name] = gridCanvas(g);
   return out;
+}
+function gridCanvas(g: (string | null)[][]): HTMLCanvasElement {
+  const c = document.createElement("canvas");
+  c.width = g[0].length; c.height = g.length;
+  const x = c.getContext("2d")!;
+  g.forEach((row, y) => row.forEach((col, i) => { if (col) { x.fillStyle = col; x.fillRect(i, y, 1, 1); } }));
+  return c;
+}
+/** Silhueta preta da pose (sombra do boneco HD). */
+const blackCache = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>();
+function blackOf(img: HTMLCanvasElement): HTMLCanvasElement {
+  let w = blackCache.get(img);
+  if (!w) {
+    w = document.createElement("canvas"); w.width = img.width; w.height = img.height;
+    const x = w.getContext("2d")!; x.drawImage(img, 0, 0); x.globalCompositeOperation = "source-in"; x.fillStyle = "#0b0716"; x.fillRect(0, 0, w.width, w.height);
+    blackCache.set(img, w);
+  }
+  return w;
+}
+/** Silhueta branca da pose (boneco HD: quem leva o golpe fica todo branco uns quadros). */
+const whiteCache = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>();
+function whiteOf(img: HTMLCanvasElement): HTMLCanvasElement {
+  let w = whiteCache.get(img);
+  if (!w) {
+    w = document.createElement("canvas"); w.width = img.width; w.height = img.height;
+    const x = w.getContext("2d")!; x.drawImage(img, 0, 0); x.globalCompositeOperation = "source-in"; x.fillStyle = "#ffffff"; x.fillRect(0, 0, w.width, w.height);
+    whiteCache.set(img, w);
+  }
+  return w;
 }
 /** Onde se desenha a pose: o centro do corpo em x do lutador e os pés no chão. */
 const poseGeometry = (kind: SpriteKind) => {
@@ -321,7 +344,11 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
     const buzz = (ms: number | number[]) => { try { navigator.vibrate?.(ms); } catch { /* opcional */ } };
     const engine = new ArenaEngine({ ...fighter, special }, opponent, {
       // No boneco HD o «KO!» é desenhado grande no ecrã (K.O. de arcada); aqui fica só a legenda.
-      message: (t, sub) => { if (!msgRef.current) return; const title = newSprites && story && t === "KO!" ? "" : t; msgRef.current.innerHTML = t ? `${title}${sub ? `<small>${sub}</small>` : ""}` : ""; },
+      message: (t, sub) => { if (!msgRef.current) return; const title = newSprites && story && t === "KO!" ? "" : t; const html = t ? `${title}${sub ? `<small>${sub}</small>` : ""}` : "";
+        msgRef.current.innerHTML = html;
+        // Arcada: cada mensagem nova entra com um «salto» (reinicia a animação).
+        if (newSprites && story && title) { const el = msgRef.current; el.style.animation = "none"; void el.offsetWidth; el.style.animation = ""; }
+      },
       buzz,
       sfx: (n) => audioRef.current?.sfx(n),
       end: (r) => {
@@ -348,6 +375,34 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
     const kind: SpriteKind = !newSprites ? "old" : story ? "hd" : "skeleton";
     const poses = { p: poseCanvases(fighter.look, kind), c: poseCanvases(opponent.look, kind) };
     const { PX, PW, PH, FOOT } = poseGeometry(kind);
+    // Boneco HD: quadros intermédios nos golpes (meio caminho entre guarda, preparação e golpe), desenhados quando precisos.
+    const looks = { p: { ...fighter.look, aura: null, limbs: [] }, c: { ...opponent.look, aura: null, limbs: [] } };
+    const tweens = { p: new Map<string, HTMLCanvasElement>(), c: new Map<string, HTMLCanvasElement>() };
+    const tween = (side: "p" | "c", a: PoseName, z: PoseName) => {
+      const key = `${a}>${z}`;
+      let img = tweens[side].get(key);
+      if (!img) { img = gridCanvas(drawSkeletonFighter(looks[side], lerpJoints(HD_POSES[a], HD_POSES[z], 0.5), SK_HD_R, exprOf(z))); tweens[side].set(key, img); }
+      return img;
+    };
+    // Guarda a respirar: guarda → meio → peito em cima → meio (ciclo de ~1,3 s, desencontrado entre os dois).
+    const breath = (side: "p" | "c", k: 0.5 | 1) => {
+      const key = `breath${k}`;
+      let img = tweens[side].get(key);
+      if (!img) { img = gridCanvas(drawSkeletonFighter(looks[side], lerpJoints(HD_POSES.idle, HD_IDLE_B, k), SK_HD_R)); tweens[side].set(key, img); }
+      return img;
+    };
+    const hdFrame = (f: Fighter): HTMLCanvasElement | null => {
+      if (kind === "hd" && f.state === "idle") {
+        const ph = Math.floor((engine.t + (f.side === "c" ? 40 : 0)) / 20) % 4;
+        return ph === 0 ? null : ph === 2 ? breath(f.side, 1) : breath(f.side, 0.5);
+      }
+      if (kind !== "hd" || f.state !== "attack" || !f.move) return null;
+      const { s: st, a, r, wind, pose } = f.move, t = f.t;
+      if (t <= st) return t < st * 0.35 ? tween(f.side, "idle", wind) : t > st * 0.7 ? tween(f.side, wind, pose) : null;
+      if (t <= st + a + 3) return null;
+      const rt = t - (st + a + 3), rr = Math.max(1, r - 3);
+      return rt < rr * 0.35 ? tween(f.side, pose, wind) : rt > rr * 0.75 ? tween(f.side, wind, "idle") : null;
+    };
     const stage = createStage(stageId, schoolName, getEmblem());
     const ctx = canvasRef.current!.getContext("2d")!;
     ctx.imageSmoothingEnabled = false;
@@ -379,8 +434,9 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
     };
     const drawFighter = (f: Fighter) => {
       if (training && f.side === "c") { drawBag(f); return; }
-      const img = poses[f.side][engine.poseOf(f)];
-      const bob = f.state === "idle" ? Math.floor(engine.t / 20) % 2 : f.state === "win" ? -Math.round(Math.abs(Math.sin(engine.t * 0.12)) * 10) : 0;
+      const img = hdFrame(f) ?? poses[f.side][engine.poseOf(f)];
+      const bob = kind === "hd" ? (f.state === "idle" ? -Math.round(Math.abs(Math.sin((engine.t + (f.side === "c" ? 40 : 0)) * 0.08)) * 2) : f.state === "win" ? -Math.round(Math.abs(Math.sin(engine.t * 0.12)) * 10) : 0)
+        : f.state === "idle" ? Math.floor(engine.t / 20) % 2 : f.state === "win" ? -Math.round(Math.abs(Math.sin(engine.t * 0.12)) * 10) : 0;
       ctx.save();
       // Riscos de velocidade atrás de quem vai a voar
       if ((f.state === "down" || f.state === "ko") && f.h > 0 && Math.abs(f.vx) > 3) {
@@ -390,7 +446,12 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
           ctx.fillRect(Math.round(f.x - dir * (34 + i * 10) - (dir > 0 ? 26 : 0)), Math.round(ARENA_FLOOR - 34 - f.h - i * 13), 26, 2);
         }
       }
-      ctx.fillStyle = "#0006"; ctx.beginPath(); ctx.ellipse(f.x, ARENA_FLOOR + 2, Math.max(14, 30 - f.h * 0.35), 4, 0, 0, Math.PI * 2); ctx.fill();
+      if (kind === "hd" && f.state !== "ko" && f.state !== "down") {
+        // Sombra com a forma do boneco: a silhueta deitada no chão, inclinada para a direita (mais clara no ar).
+        ctx.save(); ctx.globalAlpha = Math.max(0.12, 0.34 - f.h * 0.004);
+        ctx.translate(f.x, ARENA_FLOOR + 1); ctx.transform(1, 0, -0.35, -0.16, 0, 0); ctx.scale(f.face, 1);
+        ctx.drawImage(blackOf(img), PX, -FOOT, PW, PH); ctx.restore();
+      } else { ctx.fillStyle = "#0006"; ctx.beginPath(); ctx.ellipse(f.x, ARENA_FLOOR + 2, Math.max(14, 30 - f.h * 0.35), 4, 0, 0, Math.PI * 2); ctx.fill(); }
       if (f.state === "ko" || f.state === "down") {
         // KO: cai e fica; queda: cai, fica no chão e levanta-se no fim.
         const lying = f.state === "ko" ? Math.min(1, f.t / 18) : f.t < 10 ? f.t / 10 : Math.max(0, Math.min(1, (f.stunFor - f.t) / 14));
@@ -398,8 +459,11 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
         ctx.scale(f.face, 1); ctx.drawImage(img, PX, -FOOT, PW, PH);
       } else {
         ctx.translate(f.x, ARENA_FLOOR + bob - Math.round(f.h)); ctx.scale(f.face, 1);
-        ctx.drawImage(img, PX, -FOOT, PW, PH);
-        if (f.flash > 0) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.5; ctx.drawImage(img, PX, -FOOT, PW, PH); }
+        if (kind === "hd" && f.flash > 0) ctx.drawImage(whiteOf(img), PX, -FOOT, PW, PH);
+        else {
+          ctx.drawImage(img, PX, -FOOT, PW, PH);
+          if (f.flash > 0) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.5; ctx.drawImage(img, PX, -FOOT, PW, PH); }
+        }
       }
       ctx.restore();
     };
@@ -594,7 +658,7 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
     setTimeout(() => URL.revokeObjectURL(url), 5000);
   };
 
-  const wrapCls = [s.wrap, pixel.variable, fs ? s.fs : "", touch ? s.touchMode : "", rotated ? s.rotated : "", training ? s.training : ""].join(" ");
+  const wrapCls = [s.wrap, pixel.variable, fs ? s.fs : "", touch ? s.touchMode : "", rotated ? s.rotated : "", training ? s.training : "", newSprites && story ? s.arcade : ""].join(" ");
   const st = result?.stats;
   const acc = st && st.thrown ? Math.round((st.landed / st.thrown) * 100) : 0;
 
