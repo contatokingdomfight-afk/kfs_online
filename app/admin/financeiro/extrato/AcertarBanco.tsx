@@ -1,12 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { formatEur } from "@/lib/finance/format";
+import { useState, useTransition } from "react";
+import { saveBankReconciliation } from "./actions";
 
-const eur = (n: number) => `${n.toLocaleString("pt-PT", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+const eur = formatEur;
 
 /** Mete o saldo que a Revolut mostra e vê logo se bate com a conta registada na plataforma. */
-export function AcertarBanco({ bankTotal }: { bankTotal: number }) {
+export function AcertarBanco({ bankTotal, lastAt }: { bankTotal: number; lastAt: string | null }) {
   const [open, setOpen] = useState(false);
+  const [saved, setSaved] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
   const [value, setValue] = useState("");
   const real = parseFloat(value.replace(/\s/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", "."));
   const diff = Number.isFinite(real) ? Math.round((real - bankTotal) * 100) / 100 : null;
@@ -26,7 +30,10 @@ export function AcertarBanco({ bankTotal }: { bankTotal: number }) {
     >
       <div style={{ flex: "1 1 220px", minWidth: 0 }}>
         <strong style={{ display: "block" }}>Acertar com o banco</strong>
-        <span style={{ fontSize: 12.5, color: "var(--text-secondary)" }}>Mete o saldo que a Revolut mostra; a plataforma diz se bate com a conta registada.</span>
+        <span style={{ fontSize: 12.5, color: "var(--text-secondary)" }}>
+          Mete o saldo que a Revolut mostra; a plataforma diz se bate com a conta registada.
+          {lastAt ? ` Último acerto: ${new Date(lastAt).toLocaleDateString("pt-PT", { day: "2-digit", month: "2-digit", year: "numeric" })}.` : " Ainda sem acertos guardados."}
+        </span>
       </div>
       {!open ? (
         <button type="button" className="btn btn-secondary" onClick={() => setOpen(true)}>
@@ -62,6 +69,23 @@ export function AcertarBanco({ bankTotal }: { bankTotal: number }) {
                 )}
               </span>
             ))}
+          {diff !== null && !saved && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={pending}
+              style={{ fontSize: 13, padding: "5px 12px" }}
+              onClick={() =>
+                startTransition(async () => {
+                  const r = await saveBankReconciliation(real);
+                  setSaved(r.error ? `⚠ ${r.error}` : "✓ Acerto guardado.");
+                })
+              }
+            >
+              {pending ? "A guardar…" : "Guardar acerto"}
+            </button>
+          )}
+          {saved && <span style={{ fontSize: 13, color: saved.startsWith("✓") ? "var(--success)" : "var(--danger)" }}>{saved}</span>}
         </div>
       )}
     </div>

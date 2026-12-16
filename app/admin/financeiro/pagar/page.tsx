@@ -13,23 +13,15 @@ import { FinanceiroModals } from "../_components/FinanceiroModals";
 import { financeiroModalLabels } from "../_lib/modal-labels";
 import { QuickExpensePanel, type ExpenseTemplate } from "../_components/QuickExpensePanel";
 import { getTreasuryBalances } from "@/lib/cash-balance";
-import { CoachPayoutsSection, loadCoachPayouts, ym } from "../coaches/CoachPayoutsSection";
+import { formatEur } from "@/lib/finance/format";
+import { FinanceKpi, FinanceKpis, FinanceSection } from "../_components/FinanceUi";
+import { CoachPayoutsSection, loadCoachPayouts } from "../coaches/CoachPayoutsSection";
 
 export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<{ expenseError?: string; month?: string }>;
 
-const eur = (n: number) => `${n.toLocaleString("pt-PT", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
-
-function Kpi({ label, value, sub, tone }: { label: string; value: string; sub: string; tone?: "neg" }) {
-  return (
-    <div className="card" style={{ padding: "14px 16px", minWidth: 0 }}>
-      <div style={{ fontSize: 12, color: "var(--text-secondary)", marginBottom: 4 }}>{label}</div>
-      <div style={{ fontSize: "clamp(19px, 4.6vw, 23px)", fontWeight: 700, color: tone === "neg" ? "var(--danger)" : "var(--text-primary)" }}>{value}</div>
-      <div style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 2 }}>{sub}</div>
-    </div>
-  );
-}
+const eur = formatEur;
 
 function prevMonth(ym: string): string {
   const [y, m] = ym.split("-").map(Number);
@@ -49,11 +41,11 @@ export default async function AdminFinanceiroPagarPage({ searchParams }: { searc
   if (!result.client) return <AdminConfigMissing errorType={result.error} />;
   const supabase = result.client;
 
-  const currentMonth = currentReferenceMonthLisbon(new Date());
+  // Mês do cabeçalho (despesas desse mês); os professores são do mês anterior, já fechado.
+  const nowMonth = currentReferenceMonthLisbon(new Date());
+  const currentMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(params.month ?? "") && params.month! <= nowMonth ? params.month! : nowMonth;
   const schoolIds = scopedSchoolIds(scope);
-  const now = new Date();
-  const lastClosed = ym(new Date(now.getFullYear(), now.getMonth() - 1, 1));
-  const coachMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(params.month ?? "") ? params.month! : lastClosed;
+  const coachMonth = prevMonth(currentMonth);
   const [locale, overview, treasury] = await Promise.all([
     getLocaleFromCookies() as Promise<"pt" | "en">,
     getFinanceiroOverview(supabase, currentMonth, schoolIds),
@@ -90,19 +82,18 @@ export default async function AdminFinanceiroPagarPage({ searchParams }: { searc
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))", gap: 10 }}>
-        <Kpi
+      <FinanceKpis>
+        <FinanceKpi
           label={`Professores por pagar · ${monthLabelPt(coachMonth)}`}
           value={eur(coaches.totals.toPay)}
           sub={coaches.totals.pendingCount === 0 ? "Tudo pago" : `${coaches.totals.pendingCount} ${coaches.totals.pendingCount === 1 ? "professor" : "professores"}`}
+          dot="warn"
         />
-        <Kpi label={`Saídas de ${monthLabelPt(currentMonth)}`} value={eur(monthTotal)} sub="despesas e professores lançados" tone="neg" />
-        <Kpi label="Em espécie (por depositar)" value={eur(treasury.physicalCashOnHand)} sub="na secretaria" />
-      </div>
+        <FinanceKpi label={`Saiu em ${monthLabelPt(currentMonth)}`} value={eur(monthTotal)} sub="despesas, professores e taxas" dot="neg" valueTone="neg" />
+        <FinanceKpi label="Em espécie" value={eur(treasury.physicalCashOnHand)} sub="na secretaria, por depositar" />
+      </FinanceKpis>
       <CoachPayoutsSection data={coaches} />
-      <h2 style={{ margin: "8px 0 -6px", fontSize: 14, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--text-secondary)" }}>
-        Despesas
-      </h2>
+      <FinanceSection title={`Despesas de ${monthLabelPt(currentMonth)}`} />
       {feesThisMonth.length > 0 && (
         <p style={{ margin: 0, fontSize: 13, color: "var(--text-secondary)" }}>
           Taxas da Revolut em {monthLabelPt(currentMonth)}: <strong style={{ color: "var(--text-primary)" }}>{eur(feesTotal)}</strong> ({feesThisMonth.length}{" "}

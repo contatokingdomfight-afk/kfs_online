@@ -1,9 +1,12 @@
 "use client";
 
+import { formatEur } from "@/lib/finance/format";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Check, MessageCircle } from "lucide-react";
-import { quickReceivePayment } from "../actions";
+import { useRouter } from "next/navigation";
+import { quickReceivePayment, undoQuickReceive } from "../actions";
+import { useFinanceToast } from "./FinanceToast";
 import { FINANCE_PAYMENT_METHODS, type FinancePaymentMethod } from "@/lib/finance-payment-method";
 import { buildPaymentReceiptMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
 
@@ -33,7 +36,7 @@ const FILTERS = [
 ] as const;
 type FilterId = (typeof FILTERS)[number]["id"];
 
-const eur = (n: number) => n.toLocaleString("pt-PT", { style: "currency", currency: "EUR" });
+const eur = formatEur;
 
 type Done = { item: PorReceberItem; amount: number; method: FinancePaymentMethod };
 
@@ -52,6 +55,25 @@ export function PorReceberList({
   emptyText?: string;
 }) {
   const [done, setDone] = useState<Done[]>([]);
+  const toast = useFinanceToast();
+  const router = useRouter();
+  const onDone = (it: PorReceberItem, amount: number, method: FinancePaymentMethod) => {
+    setDone((d) => [{ item: it, amount, method }, ...d]);
+    const who = it.name.split(/\s+/)[0] || it.name;
+    // Só mensalidades se desfazem aqui (seguros e encomendas têm efeitos que não se revertem sozinhos).
+    const undoable = it.kind === "TUITION" && !it.orderId;
+    toast.show(
+      `${who} · ${eur(amount)} recebido`,
+      undoable
+        ? async () => {
+            const r = await undoQuickReceive({ paymentId: it.paymentId, studentId: it.studentId, referenceMonth: it.referenceMonth, previousAmount: it.amount });
+            if (r.error) return r.error;
+            setDone((d) => d.filter((x) => x.item.key !== it.key));
+            router.refresh();
+          }
+        : undefined
+    );
+  };
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [filter, setFilter] = useState<FilterId>("all");
   const doneKeys = new Set(done.map((d) => d.item.key));
@@ -118,7 +140,7 @@ export function PorReceberList({
                 {groupTitles?.[g] ?? GROUP_TITLE[g]} · {rows.length} · {eur(groupTotal)}
               </div>
               {shown.map((it) => (
-                <PendingRow key={it.key} item={it} onDone={(amount, method) => setDone((d) => [{ item: it, amount, method }, ...d])} />
+                <PendingRow key={it.key} item={it} onDone={(amount, method) => onDone(it, amount, method)} />
               ))}
               {collapsible ? (
                 <button
@@ -203,7 +225,7 @@ function PendingRow({ item, onDone }: { item: PorReceberItem; onDone: (amount: n
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
         {step === "idle" ? (
           <>
-            <button type="button" className="btn btn-primary" onClick={() => setStep("method")} style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 38 }}>
+            <button type="button" className="btn btn-primary" onClick={() => setStep("method")} style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 44 }}>
               <Check size={16} aria-hidden /> Recebido
             </button>
             {item.kind !== "ORDER" ? (
@@ -244,7 +266,7 @@ function PendingRow({ item, onDone }: { item: PorReceberItem; onDone: (amount: n
           <>
             <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>Como pagou?</span>
             {FINANCE_PAYMENT_METHODS.map((m) => (
-              <button key={m} type="button" className="btn btn-secondary" disabled={pending} onClick={() => receive(m)} style={{ minHeight: 36, padding: "6px 12px", fontSize: 13 }}>
+              <button key={m} type="button" className="btn btn-secondary" disabled={pending} onClick={() => receive(m)} style={{ minHeight: 44, padding: "6px 12px", fontSize: 13 }}>
                 {METHOD_SHORT[m]}
               </button>
             ))}

@@ -3,13 +3,14 @@ import { IntentLink as Link } from "@/components/IntentLink";
 import { getCurrentDbUser } from "@/lib/auth/get-current-user";
 import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { AdminConfigMissing } from "@/components/AdminConfigMissing";
-import { getSchoolScope, scopedSchoolIds } from "@/lib/school-scope";
+import { filterSchools, getSchoolScope, scopedSchoolIds } from "@/lib/school-scope";
 import { currentReferenceMonthLisbon } from "@/lib/lisbon-payment-dates";
 import { getTreasuryBalances } from "@/lib/cash-balance";
 import { loadExtrato, type ExtratoEntry } from "@/lib/finance/extrato";
 import { monthLabelPt } from "@/lib/admin-student-ficha";
-import { MonthSelector } from "../_components/MonthSelector";
 import { AcertarBanco } from "./AcertarBanco";
+import { formatEur, formatEurSigned } from "@/lib/finance/format";
+import { FinanceKpi, FinanceKpis } from "../_components/FinanceUi";
 import { SyncFeesButton } from "./SyncFeesButton";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +24,7 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: "especie", label: "Espécie" },
 ];
 
-const eur = (n: number) => `${n.toLocaleString("pt-PT", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+const eur = formatEur;
 
 function keep(e: ExtratoEntry, f: Filter): boolean {
   if (f === "entradas") return e.kind === "in";
@@ -37,24 +38,6 @@ function dayLabel(date: string, today: string): string {
   const d = new Date(`${date}T12:00:00`);
   const s = d.toLocaleDateString("pt-PT", { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, "");
   return date === today ? `Hoje · ${s}` : s.charAt(0).toUpperCase() + s.slice(1);
-}
-
-function Kpi({ label, value, sub, tone }: { label: string; value: string; sub: string; tone?: "pos" | "neg" }) {
-  return (
-    <div className="card" style={{ padding: "14px 16px", minWidth: 0 }}>
-      <div style={{ fontSize: 12, color: "var(--text-secondary)", marginBottom: 4 }}>{label}</div>
-      <div
-        style={{
-          fontSize: "clamp(19px, 4.6vw, 23px)",
-          fontWeight: 700,
-          color: tone === "pos" ? "var(--success)" : tone === "neg" ? "var(--danger)" : "var(--text-primary)",
-        }}
-      >
-        {value}
-      </div>
-      <div style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 2 }}>{sub}</div>
-    </div>
-  );
 }
 
 const ICON: Record<ExtratoEntry["kind"], { sym: string; color: string; bg: string }> = {
@@ -78,6 +61,7 @@ export default async function AdminFinanceiroExtratoPage({ searchParams }: { sea
   const schoolIds = scopedSchoolIds(await getSchoolScope());
 
   const treasury = await getTreasuryBalances(supabase, month, schoolIds);
+  const { data: lastRec } = await filterSchools(supabase.from("BankReconciliation").select("createdAt"), schoolIds).order("createdAt", { ascending: false }).limit(1).maybeSingle();
   const extrato = await loadExtrato(supabase, month, treasury.caixaBankTotal + treasury.physicalCashOnHand, schoolIds);
   const result_ = extrato.inTotal - extrato.outTotal;
   const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Lisbon" });
@@ -86,25 +70,22 @@ export default async function AdminFinanceiroExtratoPage({ searchParams }: { sea
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, justifyContent: "space-between" }}>
-        <h2 style={{ margin: 0, fontSize: "clamp(17px, 4.2vw, 19px)", fontWeight: 600 }}>{monthLabelPt(month)}</h2>
-        <MonthSelector currentMonth={month} label="Mês" />
-      </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))", gap: 10 }}>
-        <Kpi label="Na conta" value={eur(treasury.caixaBankTotal)} sub="transferências, MBWay e depósitos" />
-        <Kpi label="Em espécie (por depositar)" value={eur(treasury.physicalCashOnHand)} sub="na secretaria" />
-        <Kpi
+      <FinanceKpis>
+        <FinanceKpi label="Na conta" value={eur(treasury.caixaBankTotal)} sub="transferências, MBWay e depósitos" dot="info" />
+        <FinanceKpi label="Em espécie" value={eur(treasury.physicalCashOnHand)} sub="na secretaria, por depositar" />
+        <FinanceKpi
           label={`Resultado de ${monthLabelPt(month)}`}
-          value={`${result_ >= 0 ? "+" : "−"}${eur(Math.abs(result_))}`}
+          value={formatEurSigned(result_)}
           sub={`entrou ${eur(extrato.inTotal)} · saiu ${eur(extrato.outTotal)}`}
-          tone={result_ >= 0 ? "pos" : "neg"}
+          dot={result_ >= 0 ? "pos" : "neg"}
+          valueTone={result_ >= 0 ? "pos" : "neg"}
         />
-      </div>
+      </FinanceKpis>
 
       {treasury.treasuryError && <p style={{ margin: 0, color: "var(--warning)", fontSize: 13 }}>{treasury.treasuryError}</p>}
 
-      <AcertarBanco bankTotal={treasury.caixaBankTotal} />
+      <AcertarBanco bankTotal={treasury.caixaBankTotal} lastAt={(lastRec?.createdAt as string | undefined) ?? null} />
 
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
         {FILTERS.map((f) => (

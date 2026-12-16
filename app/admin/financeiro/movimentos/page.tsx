@@ -1,5 +1,4 @@
 import { getSchoolScope, scopedSchoolIds, filterSchools } from "@/lib/school-scope";
-import { Suspense } from "react";
 import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { AdminConfigMissing } from "@/components/AdminConfigMissing";
 import { getCurrentDbUser } from "@/lib/auth/get-current-user";
@@ -15,7 +14,6 @@ import { InlineInfoTip } from "@/components/ui/InlineInfoTip";
 import { FinanceiroModals, type PaymentListRow } from "../_components/FinanceiroModals";
 import { RevenueBreakdownListRow } from "../_components/RevenueBreakdownList";
 import { ExportCsvButton } from "@/components/admin/ExportCsvButton";
-import { MonthSelector } from "../_components/MonthSelector";
 import { FINANCE_PAYMENT_METHODS, FINANCE_PAYMENT_METHOD_LABELS_PT } from "@/lib/finance-payment-method";
 import { KINGDOM_PLAN_FAMILIA_MONTHLY_PER_PERSON } from "@/lib/kingdom-plans-constants";
 import { financeiroModalLabels } from "../_lib/modal-labels";
@@ -295,9 +293,6 @@ export default async function AdminFinanceiroMovimentosPage({ searchParams }: { 
           >
             {t("adminFinanceOverviewTitle")} — {periodLabel}
           </h2>
-          <Suspense fallback={null}>
-            <MonthSelector currentMonth={referenceMonth} label={t("adminFinanceMonthSelector")} />
-          </Suspense>
           <InlineInfoTip
             detail={t("adminFinancePeriodHint")}
             ariaLabel={t("adminFinancePeriodInfoAria")}

@@ -1,9 +1,12 @@
 "use client";
 
+import { formatEur } from "@/lib/finance/format";
 import { useActionState, useEffect, useState } from "react";
 import { markCoachPayoutPaid, undoCoachPayout, type CoachPayoutResult } from "./actions";
 import { paymentMethodLabelPt } from "@/lib/finance-payment-method";
 import styles from "./PayCoachDialog.module.css";
+import { useRouter } from "next/navigation";
+import { useFinanceToast } from "../_components/FinanceToast";
 
 export type CoachPayoutRowView = {
   coachId: string;
@@ -24,7 +27,7 @@ export type CoachPayoutRowView = {
   paid: { at: string; by: string; amount: number; method: string | null } | null;
 };
 
-const eur = (n: number) => `${n.toLocaleString("pt-PT", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+const eur = formatEur;
 
 const METHODS: { id: string; label: string; hint: (cash: number) => string }[] = [
   { id: "TRANSFER", label: "Transferência", hint: () => "sai da conta" },
@@ -48,8 +51,22 @@ export function CoachPayoutRow({ row, first = false }: { row: CoachPayoutRowView
   const [undoState, undoAction, undoing] = useActionState<CoachPayoutResult | null, FormData>(undoCoachPayout, null);
   const error = markState?.error ?? undoState?.error;
 
+  const toast = useFinanceToast();
+  const router = useRouter();
   useEffect(() => {
-    if (markState?.ok) setOpen(false);
+    if (!markState?.ok) return;
+    setOpen(false);
+    toast.show(`${row.name} · ${eur(row.received)} pago`, async () => {
+      const fd = new FormData();
+      fd.set("coachId", row.coachId);
+      fd.set("schoolId", row.schoolId);
+      fd.set("month", row.month);
+      const r = await undoCoachPayout(null, fd);
+      if (r.error) return r.error;
+      router.refresh();
+    });
+    // Só quando o pagamento acaba de ser confirmado.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [markState]);
   useEffect(() => {
     if (!open) return;

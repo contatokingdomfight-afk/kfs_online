@@ -1,7 +1,7 @@
 "use client";
 
 import { IntentLink as Link } from "@/components/IntentLink";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Settings } from "lucide-react";
 import styles from "./FinanceiroTabs.module.css";
@@ -30,6 +30,9 @@ function isActive(pathname: string, tab: { href: string; exact?: boolean; paths?
 /** Separadores do financeiro: Receber · Pagar · Extrato · Relatórios + ⚙ ferramentas. */
 export function FinanceiroTabs() {
   const pathname = usePathname();
+  const month = useSearchParams().get("month");
+  // O mês escolhido acompanha a mudança de separador.
+  const withMonth = (href: string) => (month ? `${href}?month=${encodeURIComponent(month)}` : href);
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const toolActive = TOOLS.some((t) => isActive(pathname, t));
@@ -55,7 +58,7 @@ export function FinanceiroTabs() {
         {TABS.map((tab) => {
           const active = isActive(pathname, tab);
           return (
-            <Link key={tab.href} href={tab.href} className={`${styles.tab} ${active ? styles.tabActive : ""}`} aria-current={active ? "page" : undefined}>
+            <Link key={tab.href} href={withMonth(tab.href)} className={`${styles.tab} ${active ? styles.tabActive : ""}`} aria-current={active ? "page" : undefined}>
               {tab.label}
             </Link>
           );
@@ -74,7 +77,7 @@ export function FinanceiroTabs() {
         {open && (
           <div className={styles.menu} role="menu">
             {TOOLS.map((t) => (
-              <Link key={t.href} href={t.href} role="menuitem" className={`${styles.menuItem} ${isActive(pathname, t) ? styles.menuItemActive : ""}`}>
+              <Link key={t.href} href={withMonth(t.href)} role="menuitem" className={`${styles.menuItem} ${isActive(pathname, t) ? styles.menuItemActive : ""}`}>
                 <span>{t.label}</span>
                 <small>{t.hint}</small>
               </Link>

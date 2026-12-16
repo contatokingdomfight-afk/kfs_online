@@ -97,6 +97,18 @@
   background: var(--bg);
 }
 
+/* Telemóvel: os separadores ficam visíveis ao fazer scroll. */
+@media (max-width: 1023.98px) {
+  .wrapper {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: var(--bg);
+    padding: 6px 0;
+    margin-top: -6px;
+  }
+}
+
 @media (max-width: 480px) {
   .tab {
     font-size: 13px;

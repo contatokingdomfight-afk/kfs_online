@@ -1024,3 +1024,55 @@ export async function deleteCashDeposit(formData: FormData) {
   }
   revalidatePath("/admin/financeiro", "layout");
 }
+
+export type UndoQuickReceiveResult = { error?: string; success?: boolean };
+
+/**
+ * «Desfazer» logo a seguir a «Recebido» (só mensalidades): volta a pôr a mensalidade em atraso com o valor que tinha.
+ * Só aceita pagamentos marcados há menos de 10 minutos, sem Stripe nem Revolut.
+ */
+export async function undoQuickReceive(input: {
+  paymentId?: string | null;
+  studentId: string;
+  referenceMonth?: string | null;
+  previousAmount: number;
+}): Promise<UndoQuickReceiveResult> {
+  const dbUser = await getCurrentDbUser();
+  if (!dbUser || dbUser.role !== "ADMIN") return { error: "Não autorizado." };
+  const permErr = await adminPermissionError("admin:financeiro:write");
+  if (permErr) return { error: permErr };
+  const schoolErr = await schoolAccessErrorForStudent(input.studentId);
+  if (schoolErr) return { error: schoolErr };
+
+  const supabase = createAdminClient();
+  const since = new Date(Date.now() - 10 * 60_000).toISOString();
+  let query = supabase
+    .from("Payment")
+    .select("id, studentId, status, paymentType, paidAt, stripeInvoiceId, revolutOrderId")
+    .eq("status", "PAID")
+    .eq("paymentType", "TUITION")
+    .gte("paidAt", since);
+  if (input.paymentId) query = query.eq("id", input.paymentId);
+  else if (input.referenceMonth && /^\d{4}-\d{2}$/.test(input.referenceMonth)) {
+    query = query.eq("studentId", input.studentId).like("referenceMonth", `${input.referenceMonth}%`);
+  } else return { error: "Pagamento inválido." };
+  const { data: rows, error } = await query.order("paidAt", { ascending: false }).limit(1);
+  if (error) return { error: error.message };
+  const row = rows?.[0] as { id: string; studentId: string; stripeInvoiceId: string | null; revolutOrderId: string | null } | undefined;
+  if (!row) return { error: "Já não dá para desfazer (passaram mais de 10 minutos). Usa Pagamentos e receitas." };
+  if (row.stripeInvoiceId || row.revolutOrderId) return { error: "Pagamento online: não se desfaz aqui." };
+
+  const prev = Number(input.previousAmount);
+  const { error: updErr } = await supabase
+    .from("Payment")
+    .update({ status: "LATE", paymentMethod: null, ...(Number.isFinite(prev) && prev >= 0 ? { amount: prev.toFixed(2) } : {}) })
+    .eq("id", row.id);
+  if (updErr) return { error: updErr.message };
+  await syncStudentPaymentStatus(supabase, row.studentId);
+
+  revalidatePath("/admin/financeiro", "layout");
+  revalidatePath("/admin");
+  revalidatePath("/dashboard/financeiro");
+  revalidatePath(`/admin/alunos/${row.studentId}`);
+  return { success: true };
+}

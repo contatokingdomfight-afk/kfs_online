@@ -5,6 +5,7 @@ import { formatInTimeZone } from "date-fns-tz";
 import { LISBON_TZ } from "@/lib/lisbon-payment-dates";
 import { getMerchantOrder, revolutMerchantEnv, type MerchantAccount } from "@/lib/revolut/merchant";
 import { resolveMerchantAccount } from "@/lib/revolut/merchant-accounts";
+import { filterSchools } from "@/lib/school-scope-rules";
 
 /**
  * Antes disto a Caixa foi acertada à mão com o extrato (30/10/2026): só se registam taxas de pagamentos posteriores,
@@ -110,4 +111,21 @@ export async function syncRevolutFees(admin: SupabaseClient): Promise<RevolutFee
   }
   result.total = Math.round(result.total * 100) / 100;
   return result;
+}
+
+/** Quantos pagamentos online ainda não têm a taxa registada (sem perguntar à Revolut): para o aviso do Receber. */
+export async function countPendingRevolutFees(admin: SupabaseClient, schoolIds?: string[] | null): Promise<number> {
+  const since = new Date(Math.max(Date.parse(FEES_SINCE), Date.now() - RETRY_DAYS * 86_400_000)).toISOString();
+  const [{ data: a }, { data: b }] = await Promise.all([
+    filterSchools(admin.from("PaymentCheckout").select("revolutOrderId"), schoolIds)
+      .eq("state", "PAID")
+      .eq("environment", revolutMerchantEnv)
+      .not("revolutOrderId", "is", null)
+      .gte("paidAt", since),
+    filterSchools(admin.from("Payment").select("revolutOrderId"), schoolIds).eq("status", "PAID").not("revolutOrderId", "is", null).gte("paidAt", since),
+  ]);
+  const ids = [...new Set([...(a ?? []), ...(b ?? [])].map((r) => r.revolutOrderId as string))];
+  if (ids.length === 0) return 0;
+  const { data: done } = await admin.from("FinancialExpense").select("revolutOrderId").in("revolutOrderId", ids);
+  return ids.length - (done ?? []).length;
 }

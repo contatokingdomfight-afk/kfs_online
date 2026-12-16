@@ -1,4 +1,5 @@
-import { IntentLink as Link } from "@/components/IntentLink";
+import { formatEur } from "@/lib/finance/format";
+import { FinanceSection } from "../_components/FinanceUi";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SchoolScope } from "@/lib/school-scope-rules";
 import { scopedSchoolIds } from "@/lib/school-scope";
@@ -6,7 +7,7 @@ import { DEMO_SCHOOL_ID } from "@/lib/demo";
 import { loadSchoolCoachMonth } from "@/lib/coach-revenue.server";
 import { CoachPayoutRow, type CoachPayoutRowView } from "./CoachPayoutRow";
 
-const eur = (n: number) => `${n.toLocaleString("pt-PT", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+const eur = formatEur;
 
 export function ym(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
@@ -25,7 +26,6 @@ export type CoachPayoutsTotals = { toPay: number; paid: number; pendingCount: nu
 export async function loadCoachPayouts(db: SupabaseClient, scope: Exclude<SchoolScope, { kind: "none" }>, month: string, cashOnHand: number, today: string) {
   const now = new Date();
   const current = ym(now);
-  const monthOptions = Array.from({ length: 6 }, (_, i) => ym(new Date(now.getFullYear(), now.getMonth() - 1 - i, 1)));
 
   const scoped = scopedSchoolIds(scope);
   const schoolIds = (scoped ?? scope.schools.map((s) => s.id)).filter((id) => id !== DEMO_SCHOOL_ID);
@@ -97,45 +97,22 @@ export async function loadCoachPayouts(db: SupabaseClient, scope: Exclude<School
     paid: allRows.filter((r) => r.paid).reduce((a, r) => a + (r.paid?.amount ?? 0), 0),
     pendingCount: allRows.filter((r) => !r.paid && r.received > 0).length,
   };
-  return { month, current, monthOptions, sections, totals };
+  return { month, current, sections, totals };
 }
 
 export type CoachPayoutsData = Awaited<ReturnType<typeof loadCoachPayouts>>;
 
 /** Professores do mês fechado: valor pelas regras do contrato e «Pagar» com forma de pagamento. */
 export function CoachPayoutsSection({ data }: { data: CoachPayoutsData }) {
-  const { month, current, monthOptions, sections } = data;
+  const { month, current, sections } = data;
   const multi = sections.length > 1;
 
   return (
     <section style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-        <h2 style={{ margin: 0, fontSize: 14, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--text-secondary)", flex: 1 }}>
-          Professores · {monthLabel(month)}
-        </h2>
-        <div style={{ display: "flex", gap: 6, overflowX: "auto" }}>
-          {monthOptions.map((m) => (
-            <Link
-              key={m}
-              href={`/admin/financeiro/pagar?month=${m}`}
-              className="btn"
-              style={{
-                textDecoration: "none",
-                fontSize: 12.5,
-                padding: "3px 10px",
-                whiteSpace: "nowrap",
-                backgroundColor: m === month ? "var(--text-primary)" : "var(--bg-secondary)",
-                color: m === month ? "var(--bg)" : "var(--text-secondary)",
-              }}
-            >
-              {monthLabel(m, "short")}
-            </Link>
-          ))}
-        </div>
-      </div>
+      <FinanceSection title={`Professores · ${monthLabel(month)}`} right={data.totals.toPay > 0 ? `por pagar ${eur(data.totals.toPay)}` : undefined} />
       <p style={{ margin: 0, fontSize: 12.5, color: "var(--text-secondary)" }}>
         {month < current
-          ? "Mês fechado · pagamento até dia 10 do mês seguinte. Ao pagar, a saída entra logo no Extrato."
+          ? "Mês fechado · pagar até dia 10. Ao pagar, a saída entra logo no Extrato."
           : "Mês a decorrer · os valores ainda podem mudar; só se paga depois de o mês fechar."}
       </p>
       {sections.map((s) => (
