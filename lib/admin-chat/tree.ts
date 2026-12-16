@@ -174,7 +174,7 @@ export const ADMIN_CHAT_TREE: AdminChatNode[] = [
         id: "financeiro-despesa",
         label: "Despesa",
         aliases: ["despesa", "despesas", "gasto", "custo", "nova despesa"],
-        action: { kind: "navigate", href: "/admin/financeiro/despesas" },
+        action: { kind: "navigate", href: "/admin/financeiro/pagar" },
       },
       {
         id: "financeiro-receita-manual",

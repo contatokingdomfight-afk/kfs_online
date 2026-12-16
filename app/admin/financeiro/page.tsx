@@ -1,4 +1,4 @@
-import { getSchoolScope, scopedSchoolIds } from "@/lib/school-scope";
+import { getSchoolScope, scopedSchoolIds, filterSchools } from "@/lib/school-scope";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getAdminClientOrNull } from "@/lib/supabase/admin";
@@ -32,9 +32,17 @@ export default async function AdminFinanceiroReceberPage({ searchParams }: { sea
   if (!result.client) return <AdminConfigMissing errorType={result.error} />;
   const supabase = result.client;
 
-  const overview = await getFinanceiroOverview(supabase, referenceMonth, schoolIds);
-
-  const items = await loadPorReceberItems(supabase, referenceMonth, schoolIds);
+  const [overview, items, autoPay] = await Promise.all([
+    getFinanceiroOverview(supabase, referenceMonth, schoolIds),
+    loadPorReceberItems(supabase, referenceMonth, schoolIds, { includePreviousMonthMissing: true }),
+    filterSchools(supabase.from("AutoPay").select("state, amount"), schoolIds).in("state", ["ACTIVE", "OVERDUE"]),
+  ]);
+  // Pagamento automático (Subscrições Revolut): ficam pagas sozinhas no dia de cobrança.
+  const autoRows = autoPay.error ? [] : ((autoPay.data ?? []) as { state: string; amount: number | string }[]);
+  const autoActive = autoRows.filter((r) => r.state === "ACTIVE");
+  const autoOverdue = autoRows.filter((r) => r.state === "OVERDUE").length;
+  const autoMonthly = autoActive.reduce((t, r) => t + Number(r.amount), 0);
+  const lateTotal = items.filter((i) => i.group === "older").reduce((a, i) => a + i.amount, 0);
 
   const toReceive = items.reduce((a, i) => a + i.amount, 0);
   const periodRaw = new Date(referenceMonth + "-15T12:00:00Z").toLocaleDateString("pt-PT", { month: "long", year: "numeric" });
@@ -57,11 +65,18 @@ export default async function AdminFinanceiroReceberPage({ searchParams }: { sea
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 12 }}>
-        {kpi("Recebido no mês", eur(overview.revenueCurrentMonth))}
-        {kpi("Por receber", eur(toReceive), toReceive > 0 ? "var(--danger)" : undefined)}
-        {kpi("Despesas do mês", eur(overview.expensesCurrentMonth))}
-        {kpi("Saldo do mês", eur(overview.balanceCurrentMonth), overview.balanceCurrentMonth < 0 ? "var(--danger)" : undefined)}
+        {kpi("Por receber", eur(toReceive))}
+        {kpi("Em atraso (meses anteriores)", eur(lateTotal), lateTotal > 0 ? "var(--danger)" : undefined)}
+        {kpi("Recebido no mês", eur(overview.revenueCurrentMonth), "var(--success)")}
       </div>
+
+      {autoActive.length || autoOverdue ? (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 14px", alignItems: "center", padding: "10px 14px", borderRadius: 12, border: "1px solid var(--border)", background: "var(--bg-secondary)", fontSize: 13.5 }}>
+          <strong>⚡ {autoActive.length} em pagamento automático</strong>
+          <span style={{ color: "var(--text-secondary)" }}>{eur(autoMonthly)}/mês cobrados sozinhos — ficam pagos no dia de cobrança</span>
+          {autoOverdue ? <strong style={{ color: "var(--danger)" }}>{autoOverdue} cobrança{autoOverdue === 1 ? "" : "s"} falhada{autoOverdue === 1 ? "" : "s"}</strong> : null}
+        </div>
+      ) : null}
 
       <section className="card" style={{ padding: "clamp(16px, 4vw, 22px)", display: "flex", flexDirection: "column", gap: 12 }}>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
@@ -70,7 +85,7 @@ export default async function AdminFinanceiroReceberPage({ searchParams }: { sea
           </h3>
           <FindStudentToPay referenceMonth={referenceMonth} />
         </div>
-        <PorReceberList items={items} />
+        <PorReceberList items={items} groupTitles={{ older: "Em atraso", month: "Mensalidades deste mês" }} />
         <p style={{ margin: 0, fontSize: 12, color: "var(--text-secondary)" }}>
           «Recebido» regista o valor indicado com a forma de pagamento escolhida (nas encomendas, confirma o pagamento como em Loja → Encomendas). Para outro valor, usa «Outro valor»; para vários meses de uma vez, «Vários meses».
         </p>

@@ -106,7 +106,7 @@ export function PorReceberList({
           {filter === "all" ? emptyText : "Nada por receber neste tipo."}
         </p>
       ) : (
-        (["month", "older", "fees", "orders"] as const).map((g) => {
+        (["older", "month", "fees", "orders"] as const).map((g) => {
           const rows = visible.filter((i) => i.group === g);
           if (!rows.length) return null;
           const collapsible = g !== "month" && rows.length > COLLAPSE_AFTER + 2;

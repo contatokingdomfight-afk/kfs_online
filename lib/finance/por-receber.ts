@@ -50,9 +50,14 @@ type LateRow = {
 export async function loadPorReceberItems(
   supabase: SupabaseClient,
   referenceMonth: string,
-  schoolIds?: string[] | null
+  schoolIds?: string[] | null,
+  /** Também quem ficou sem pagar o mês anterior e nem tem a mensalidade gerada (antigo separador «Mensalidades»). */
+  opts: { includePreviousMonthMissing?: boolean } = {}
 ): Promise<PorReceberItem[]> {
-  const [renewals, lateRows, pendingOrders] = await Promise.all([
+  const [py, pm] = referenceMonth.split("-").map(Number);
+  const prevDate = new Date(Date.UTC(py, pm - 2, 15));
+  const previousMonth = `${prevDate.getUTCFullYear()}-${String(prevDate.getUTCMonth() + 1).padStart(2, "0")}`;
+  const [renewals, lateRows, pendingOrders, renewalsPrev] = await Promise.all([
     getRenewalsPending(supabase, referenceMonth, { schoolIds }),
     fetchAllPages<LateRow>((from, to) =>
       filterSchools(supabase
@@ -65,6 +70,7 @@ export async function loadPorReceberItems(
         .range(from, to)
     ),
     loadOrders(supabase, { statuses: ["PENDING_PAYMENT"] }),
+    opts.includePreviousMonthMissing ? getRenewalsPending(supabase, previousMonth, { schoolIds }) : Promise.resolve([]),
   ]);
 
   const items: PorReceberItem[] = [];
@@ -91,6 +97,25 @@ export async function loadPorReceberItems(
       amount: late ? Number(late.amount) || 0 : r.priceMonthly,
       paymentId: late?.id ?? null,
       referenceMonth,
+    });
+  }
+
+  // 1b) Mês anterior por pagar sem registo gerado (com registo, entra no passo 2 como atraso).
+  for (const r of renewalsPrev) {
+    if (lateTuitionByKey.has(monthKey(r.studentId, previousMonth))) continue;
+    items.push({
+      key: `new-${r.studentId}-${previousMonth}`,
+      group: "older",
+      kind: "TUITION",
+      orderId: null,
+      studentId: r.studentId,
+      name: r.studentName,
+      phone: null,
+      what: r.familyGroupId ? `Mensalidade família · ${monthLabelPt(previousMonth)}` : `Mensalidade · ${monthLabelPt(previousMonth)}`,
+      detail: r.planName,
+      amount: r.priceMonthly,
+      paymentId: null,
+      referenceMonth: previousMonth,
     });
   }
 
@@ -176,7 +201,7 @@ export async function loadPorReceberItems(
       it.overdue = isPastDueDay(now, it.referenceMonth, day);
     }
   }
-  const order = { month: 0, older: 1, fees: 2, orders: 3 } as const;
+  const order = { older: 0, month: 1, fees: 2, orders: 3 } as const;
   items.sort((a, b) => order[a.group] - order[b.group] || a.name.localeCompare(b.name, "pt", { sensitivity: "base" }));
 
   return items;
