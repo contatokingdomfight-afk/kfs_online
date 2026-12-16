@@ -97,7 +97,7 @@ export async function loadSchoolTuitionCharges(db: SupabaseClient, schoolId: str
   const planById = new Map(((plans ?? []) as PlanRow[]).map((p) => [p.id, toPlanRule(p)]));
 
   const charges: TuitionCharge[] = [];
-  const push = (paymentId: string, studentId: string, planId: string | null | undefined, isPaid: boolean, paidAt: string | null) => {
+  const push = (paymentId: string, studentId: string, planId: string | null | undefined, isPaid: boolean, paidAt: string | null, amountPaid?: number) => {
     const s = studentById.get(studentId);
     const plan = planId ? planById.get(planId) : undefined;
     if (!s || !plan) return;
@@ -110,16 +110,23 @@ export async function loadSchoolTuitionCharges(db: SupabaseClient, schoolId: str
       secondaryModality: s.secondaryModality,
       paid: isPaid,
       paidAt,
+      amountPaid,
     });
   };
   for (const p of payments) {
     const isPaid = p.status === "PAID";
     const groupId = groupByPayer.get(p.studentId);
     const groupMembers = groupId ? membersByGroup.get(groupId) : undefined;
+    const amount = Number(p.amount ?? 0);
     if (groupMembers && groupMembers.length > 0) {
-      for (const m of groupMembers) push(p.id, m.studentId, m.referencePlanId, isPaid, p.paidAt);
+      // O pagamento do grupo divide-se pelos membros em proporção ao preço de cada plano.
+      const priceSum = groupMembers.reduce((a, m) => a + (planById.get(m.referencePlanId ?? "")?.price ?? 0), 0);
+      for (const m of groupMembers) {
+        const price = planById.get(m.referencePlanId ?? "")?.price ?? 0;
+        push(p.id, m.studentId, m.referencePlanId, isPaid, p.paidAt, priceSum > 0 ? (amount * price) / priceSum : amount / groupMembers.length);
+      }
     } else {
-      push(p.id, p.studentId, studentById.get(p.studentId)?.planId, isPaid, p.paidAt);
+      push(p.id, p.studentId, studentById.get(p.studentId)?.planId, isPaid, p.paidAt, amount);
     }
   }
   return charges;

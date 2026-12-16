@@ -1,4 +1,5 @@
-import { getSchoolScope, scopedSchoolIds } from "@/lib/school-scope";
+import { getSchoolScope, hasNoSchool, scopedSchoolIds } from "@/lib/school-scope";
+import { loadPlanMargins, type PlanMarginRow } from "@/lib/finance/plan-margin";
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
@@ -43,7 +44,9 @@ function revenueCategoryLabel(category: string): string {
 
 export default async function AdminFinanceiroRelatorioPage({ searchParams }: { searchParams: SearchParams }) {
   const dbUser = await getCurrentDbUser();
-  const schoolIds = scopedSchoolIds(await getSchoolScope());
+  const scope = await getSchoolScope();
+  const schoolIds = scopedSchoolIds(scope);
+  const marginSchoolIds = hasNoSchool(scope) ? [] : (schoolIds ?? scope.schools.map((s) => s.id));
   if (!dbUser || dbUser.role !== "ADMIN") redirect("/dashboard");
 
   const params = await searchParams;
@@ -54,9 +57,10 @@ export default async function AdminFinanceiroRelatorioPage({ searchParams }: { s
   if (!result.client) return <AdminConfigMissing errorType={result.error} />;
   const supabase = result.client;
 
-  const [report, history] = await Promise.all([
+  const [report, history, margins] = await Promise.all([
     getFinancialReportForMonth(supabase, referenceMonth, schoolIds),
     getFinancialReportHistory(supabase, 6, referenceMonth, schoolIds),
+    loadPlanMargins(supabase, referenceMonth, marginSchoolIds),
   ]);
 
   const periodLabel = new Date(referenceMonth + "-15T12:00:00Z").toLocaleDateString("pt-PT", {
@@ -137,6 +141,8 @@ export default async function AdminFinanceiroRelatorioPage({ searchParams }: { s
 
       <FinancialReportCharts history={history} />
 
+      <PlanMarginSection rows={margins.rows} total={margins.total} />
+
       <div style={{ margin: "20px 0" }}>
         <ExportCsvButton rows={csvRows} filename={`relatorio-financeiro-${referenceMonth}.csv`} />
       </div>
@@ -193,5 +199,59 @@ export default async function AdminFinanceiroRelatorioPage({ searchParams }: { s
         )}
       </section>
     </div>
+  );
+}
+
+/** Cor da margem: vermelho abaixo de 25 %, amarelo abaixo de 40 %, verde a partir daí. */
+function marginColor(pct: number): string {
+  return pct < 0.25 ? "var(--danger)" : pct < 0.4 ? "var(--warning)" : "var(--success)";
+}
+
+const pctLabel = (p: number) => `${Math.round(p * 100)}%`;
+
+function PlanMarginSection({ rows, total }: { rows: PlanMarginRow[]; total: Omit<PlanMarginRow, "planName" | "listPrice"> }) {
+  return (
+    <section className="card" style={{ padding: 16, marginTop: 20 }}>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: "4px 12px", marginBottom: 4 }}>
+        <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>O que fica para a escola, por plano</h2>
+        <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>mensalidades pagas no mês · sem IVA · depois de descontos e professores</span>
+      </div>
+      {rows.length === 0 ? (
+        <p style={{ margin: "10px 0 0", color: "var(--text-secondary)" }}>Sem mensalidades pagas neste mês.</p>
+      ) : (
+        <>
+          <ul style={{ listStyle: "none", margin: "8px 0 0", padding: 0 }}>
+            {rows.map((r) => (
+              <li key={r.planName} style={{ padding: "10px 0", borderTop: "1px solid var(--border)" }}>
+                <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
+                  <strong style={{ flex: 1, minWidth: 0, fontWeight: 600 }}>
+                    {r.planName} <span style={{ color: "var(--text-secondary)", fontWeight: 400, fontSize: 13 }}>· {formatMoney(r.listPrice)}</span>
+                  </strong>
+                  <strong style={{ whiteSpace: "nowrap", color: marginColor(r.schoolPct) }}>
+                    {formatMoney(r.school)} · {pctLabel(r.schoolPct)}
+                  </strong>
+                </div>
+                <div style={{ height: 6, borderRadius: 3, background: "var(--border)", overflow: "hidden", margin: "6px 0 5px" }}>
+                  <div style={{ width: `${Math.max(0, Math.min(100, r.schoolPct * 100))}%`, height: "100%", borderRadius: 3, background: marginColor(r.schoolPct) }} />
+                </div>
+                <div style={{ fontSize: 12.5, color: "var(--text-secondary)" }}>
+                  {r.students} {r.students === 1 ? "aluno" : "alunos"} · recebido {formatMoney(r.received)}
+                  {r.discounts > 0 ? ` (descontos ${formatMoney(r.discounts)})` : ""} · sem IVA {formatMoney(r.net)} · professores {formatMoney(r.coaches)}
+                  {r.students > 0 ? ` · fica ${formatMoney(r.school / r.students)} por aluno` : ""}
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8, paddingTop: 10, borderTop: "1px solid var(--border)", fontSize: 14 }}>
+            <span style={{ color: "var(--text-secondary)" }}>
+              Total · {total.students} alunos · sem IVA {formatMoney(total.net)} · professores {formatMoney(total.coaches)}
+            </span>
+            <strong style={{ color: marginColor(total.schoolPct) }}>
+              {formatMoney(total.school)} · {pctLabel(total.schoolPct)}
+            </strong>
+          </div>
+        </>
+      )}
+    </section>
   );
 }
