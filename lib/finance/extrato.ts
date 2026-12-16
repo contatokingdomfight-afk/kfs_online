@@ -149,13 +149,14 @@ export async function loadExtrato(
       const w = where(e.paymentMethod);
       if (!w) continue;
       const cat = EXPENSE_CATEGORY_LABELS_PT[e.category as ExpenseCategory] ?? "Despesa";
+      const isFee = e.category === "FEES" && String(e.description ?? "").startsWith("Taxa Revolut");
       all.push({
         id: `e:${e.id}`,
         date: String(e.occurredOn).slice(0, 10),
         sortKey: String(e.createdAt),
         kind: "out",
-        title: String(e.description || cat),
-        detail: `${cat} · ${paymentMethodLabelPt((e.paymentMethod as string) ?? "TRANSFER")}`,
+        title: isFee ? "Taxa Revolut" : String(e.description || cat),
+        detail: isFee ? String(e.description).replace(/^Taxa Revolut · /, "pagamento de ") : `${cat} · ${paymentMethodLabelPt((e.paymentMethod as string) ?? "TRANSFER")}`,
         where: w,
         amount: Number(e.amount),
         href: e.coachPayoutId ? "/admin/financeiro/pagar" : undefined,

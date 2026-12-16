@@ -14,7 +14,7 @@ export const PAYMENT_METHODS = FINANCE_PAYMENT_METHODS;
 export type RetailPaymentMethod = FinancePaymentMethod;
 export const PAYMENT_METHOD_LABELS_PT = FINANCE_PAYMENT_METHOD_LABELS_PT;
 
-export const EXPENSE_CATEGORIES = ["RENT", "UTILITIES", "SUPPLIES", "MARKETING", "COACHES", "OTHER"] as const;
+export const EXPENSE_CATEGORIES = ["RENT", "UTILITIES", "SUPPLIES", "MARKETING", "COACHES", "FEES", "OTHER"] as const;
 export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
 
 export const PRODUCT_CATEGORY_LABELS_PT: Record<ProductCategory, string> = {
@@ -30,5 +30,6 @@ export const EXPENSE_CATEGORY_LABELS_PT: Record<ExpenseCategory, string> = {
   SUPPLIES: "Material / fornecimentos",
   MARKETING: "Marketing",
   COACHES: "Professores",
+  FEES: "Taxas bancárias",
   OTHER: "Outro",
 };

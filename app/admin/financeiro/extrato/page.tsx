@@ -10,6 +10,7 @@ import { loadExtrato, type ExtratoEntry } from "@/lib/finance/extrato";
 import { monthLabelPt } from "@/lib/admin-student-ficha";
 import { MonthSelector } from "../_components/MonthSelector";
 import { AcertarBanco } from "./AcertarBanco";
+import { SyncFeesButton } from "./SyncFeesButton";
 
 export const dynamic = "force-dynamic";
 
@@ -193,8 +194,10 @@ export default async function AdminFinanceiroExtratoPage({ searchParams }: { sea
         </div>
       )}
       <p style={{ margin: 0, fontSize: 12, color: "var(--text-secondary)" }}>
-        O saldo é conta + espécie no fim do dia. As taxas da Revolut ainda não entram sozinhas: lança-as como despesa para o saldo bater com o banco.
+        O saldo é conta + espécie no fim do dia. As taxas da Revolut entram sozinhas todos os dias às 7h, quando a Revolut liquida cada pagamento online
+        (normalmente uns dias depois do pagamento).
       </p>
+      <SyncFeesButton />
     </div>
   );
 }

@@ -62,7 +62,10 @@ export default async function AdminFinanceiroPagarPage({ searchParams }: { searc
   const t = getTranslations(locale);
   const todayYmd = formatInTimeZone(new Date(), LISBON_TZ, "yyyy-MM-dd");
   const coaches = await loadCoachPayouts(supabase, scope, coachMonth, treasury.physicalCashOnHand, todayYmd);
-  const expenses = overview.allExpenses;
+  // Taxas da Revolut entram sozinhas (uma por pagamento online): ficam fora da lista para não a encher; veem-se no Extrato.
+  const expenses = overview.allExpenses.filter((e) => e.category !== "FEES");
+  const feesThisMonth = overview.allExpenses.filter((e) => e.category === "FEES" && e.occurredOn.startsWith(currentMonth));
+  const feesTotal = feesThisMonth.reduce((a, e) => a + e.amount, 0);
 
   // Recentes: últimas descrições distintas (para preencher num toque).
   const sorted = [...expenses].sort((a, b) => (b.occurredOn + b.createdAt).localeCompare(a.occurredOn + a.createdAt));
@@ -100,6 +103,12 @@ export default async function AdminFinanceiroPagarPage({ searchParams }: { searc
       <h2 style={{ margin: "8px 0 -6px", fontSize: 14, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--text-secondary)" }}>
         Despesas
       </h2>
+      {feesThisMonth.length > 0 && (
+        <p style={{ margin: 0, fontSize: 13, color: "var(--text-secondary)" }}>
+          Taxas da Revolut em {monthLabelPt(currentMonth)}: <strong style={{ color: "var(--text-primary)" }}>{eur(feesTotal)}</strong> ({feesThisMonth.length}{" "}
+          {feesThisMonth.length === 1 ? "pagamento" : "pagamentos"} online) — lançadas sozinhas, veem-se no Extrato.
+        </p>
+      )}
       <QuickExpensePanel
         defaultDate={todayYmd}
         recent={recent}
