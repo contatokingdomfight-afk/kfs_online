@@ -26,7 +26,16 @@ export type HomeCampaignView = { tag: string; title: string; text: string; textS
 export const HOME_CAMPAIGN_COLUMNS =
   "id, tag, title, text, textShort, ctaLabel, ctaHref, tagEn, titleEn, textEn, textShortEn, ctaLabelEn, startsOn, endsOn, active";
 
-export type HomeCampaignStatus = "LIVE" | "NEXT" | "ENDED" | "OFF";
+/** WAITING = dentro das datas, mas outra campanha ganha a faixa (só se mostra uma de cada vez). */
+export type HomeCampaignStatus = "LIVE" | "WAITING" | "NEXT" | "ENDED" | "OFF";
+
+/** Regra única de desempate entre campanhas no ar: termina primeiro → começou primeiro → id. */
+export function compareLiveCampaigns(
+  a: Pick<HomeCampaignRow, "endsOn" | "startsOn" | "id">,
+  b: Pick<HomeCampaignRow, "endsOn" | "startsOn" | "id">
+): number {
+  return a.endsOn.localeCompare(b.endsOn) || a.startsOn.localeCompare(b.startsOn) || a.id.localeCompare(b.id);
+}
 
 export function homeCampaignStatus(c: Pick<HomeCampaignRow, "startsOn" | "endsOn" | "active">, today: string): HomeCampaignStatus {
   if (!c.active) return "OFF";
@@ -63,7 +72,8 @@ export async function loadActiveHomeCampaign(locale: "pt" | "en", now: Date = ne
     .lte("startsOn", today)
     .gte("endsOn", today)
     .order("endsOn", { ascending: true })
-    .limit(1);
+    .limit(20);
   if (error || !data?.length) return null;
-  return toView(data[0] as HomeCampaignRow, locale);
+  const winner = [...(data as HomeCampaignRow[])].sort(compareLiveCampaigns)[0];
+  return toView(winner, locale);
 }

@@ -7,6 +7,7 @@ import { calendarDateLisbon } from "@/lib/lesson-check-in-window";
 import { getSchoolScope, isNetworkScope } from "@/lib/school-scope";
 import {
   HOME_CAMPAIGN_COLUMNS,
+  compareLiveCampaigns,
   homeCampaignStatus,
   type HomeCampaignRow,
   type HomeCampaignStatus,
@@ -17,11 +18,12 @@ import { DeleteCampaignButton } from "./DeleteCampaignButton";
 
 const STATUS: Record<HomeCampaignStatus, { label: string; bg: string; fg: string }> = {
   LIVE: { label: "No ar agora", bg: "#14532d", fg: "#86efac" },
+  WAITING: { label: "Em espera — está outra no ar", bg: "#713f12", fg: "#fde68a" },
   NEXT: { label: "A seguir", bg: "#1e3a8a", fg: "#bfdbfe" },
   ENDED: { label: "Terminada", bg: "#3f3f46", fg: "#d4d4d8" },
   OFF: { label: "Desligada", bg: "#3f3f46", fg: "#d4d4d8" },
 };
-const STATUS_ORDER: HomeCampaignStatus[] = ["LIVE", "NEXT", "OFF", "ENDED"];
+const STATUS_ORDER: HomeCampaignStatus[] = ["LIVE", "WAITING", "NEXT", "OFF", "ENDED"];
 
 function fmt(ymd: string): string {
   const [y, m, d] = ymd.split("-");
@@ -87,7 +89,12 @@ export default async function HomeCampaignsPage({
     .from("HomeCampaign")
     .select(HOME_CAMPAIGN_COLUMNS)
     .order("startsOn", { ascending: false });
-  const rows = ((data ?? []) as HomeCampaignRow[]).map((c) => ({ ...c, status: homeCampaignStatus(c, today) }));
+  const withStatus = ((data ?? []) as HomeCampaignRow[]).map((c) => ({ ...c, status: homeCampaignStatus(c, today) }));
+  // Só uma vai para o site (mesma regra da home); as outras dentro das datas ficam «Em espera».
+  const liveWinner = withStatus.filter((c) => c.status === "LIVE").sort(compareLiveCampaigns)[0];
+  const rows = withStatus.map((c) =>
+    c.status === "LIVE" && c.id !== liveWinner?.id ? { ...c, status: "WAITING" as HomeCampaignStatus } : c
+  );
   rows.sort((a, b) => {
     const s = STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status);
     if (s !== 0) return s;
@@ -132,8 +139,8 @@ export default async function HomeCampaignsPage({
         ) : null}
       </div>
       <p style={{ margin: "0 0 20px", fontSize: 14, color: "var(--text-secondary)" }}>
-        A faixa vermelha por baixo do topo do site. Aparece uma de cada vez: a que está ativa e dentro das datas (se houver
-        duas, a que termina primeiro). Ao guardar, o site atualiza logo; a troca entre datas acontece até 1 h depois.
+        A faixa vermelha por baixo do topo do site. Aparece uma de cada vez: a que está ativa e dentro das datas. Se houver
+        várias, aparece a que termina primeiro e as outras ficam «Em espera» até essa acabar. Ao guardar, o site atualiza logo; a troca entre datas acontece até 1 h depois.
       </p>
       {!canEdit ? (
         <p style={{ margin: "0 0 16px", fontSize: 14, color: "var(--text-secondary)" }}>
