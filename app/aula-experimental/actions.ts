@@ -4,6 +4,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { weekdayFromYmd } from "@/lib/lesson-occurrences";
+import { sendNewTrialAlertToAdmins, sendTrialFirstClassGuide } from "@/lib/notifications/email";
+import { isTrialBookingBlockedDate } from "@/lib/trial-booking-rules";
+import { SCHOOL_PUBLIC_CONTACT, formatSchoolPhoneForDisplay, getSchoolMapsUrl } from "@/lib/school-contact";
 
 export type SubmitTrialResult = { error?: string };
 
@@ -45,6 +48,9 @@ export async function submitTrialRequest(
   const occurrenceYmd = slotParts[1]?.trim() ?? "";
   if (!lessonId || !occurrenceYmd || !/^\d{4}-\d{2}-\d{2}$/.test(occurrenceYmd)) {
     return { error: "Escolhe a data e hora da aula." };
+  }
+  if (isTrialBookingBlockedDate(occurrenceYmd)) {
+    return { error: "Não há aulas experimentais aos sábados nem em feriados. Escolhe outro dia." };
   }
 
   // Anti-spam: campo escondido preenchido, envio rápido demais ou nome aleatório → finge sucesso
@@ -121,8 +127,56 @@ export async function submitTrialRequest(
 
   if (error) return { error: error.message };
 
-  revalidatePath("/aula-experimental");
   const startTime = (lesson as { startTime?: string | null }).startTime ?? "";
+
+  // Avisa por email os diretores técnicos da escola; sem diretor, o Admin Geral. Uma falha não bloqueia a marcação.
+  try {
+    const [{ data: school }, { data: directors }] = await Promise.all([
+      supabase.from("School").select("name").eq("id", schoolId).maybeSingle(),
+      supabase.from("SchoolDirector").select("userId").eq("schoolId", schoolId),
+    ]);
+    const directorIds = (directors ?? []).map((d) => d.userId as string);
+    const { data: recipients } = directorIds.length
+      ? await supabase.from("User").select("email").in("id", directorIds)
+      : await supabase.from("User").select("email").eq("role", "ADMIN").eq("isNetworkAdmin", true);
+    const res = await sendNewTrialAlertToAdmins({
+      to: (recipients ?? []).map((r) => r.email as string),
+      name,
+      contact,
+      email,
+      modality,
+      lessonDate: occurrenceYmd,
+      startTime,
+      schoolName: (school?.name as string | undefined) ?? "—",
+      interestedPlan,
+    });
+    if (res.error) console.warn("[aula-experimental] aviso ao admin falhou", res.error);
+  } catch (e) {
+    console.warn("[aula-experimental] aviso ao admin falhou", e);
+  }
+
+  // Quem deixou email recebe o guia da primeira aula (o que levar, onde, WhatsApp). Falha não bloqueia.
+  if (email) {
+    try {
+      const phoneDigits = SCHOOL_PUBLIC_CONTACT.phone.replace(/\D/g, "");
+      const res = await sendTrialFirstClassGuide({
+        to: email,
+        name,
+        modality,
+        lessonDate: occurrenceYmd,
+        startTime,
+        address: SCHOOL_PUBLIC_CONTACT.address,
+        mapsUrl: getSchoolMapsUrl(),
+        whatsappDisplay: formatSchoolPhoneForDisplay(SCHOOL_PUBLIC_CONTACT.phone),
+        whatsappUrl: `https://wa.me/${phoneDigits}`,
+      });
+      if (res.error) console.warn("[aula-experimental] guia da 1.ª aula falhou", res.error);
+    } catch (e) {
+      console.warn("[aula-experimental] guia da 1.ª aula falhou", e);
+    }
+  }
+
+  revalidatePath("/aula-experimental");
   // A escola segue para o ecrã de sucesso: o WhatsApp de confirmação vai para o telefone dela.
   const params = new URLSearchParams({ sucesso: "1", data: occurrenceYmd, hora: startTime, escola: schoolId });
   if (interestedPlan) params.set("planoNome", interestedPlan);

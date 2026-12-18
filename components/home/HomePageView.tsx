@@ -1,5 +1,7 @@
 import { getHomeContent } from "@/lib/home-content";
 import { Hero } from "@/components/home/Hero";
+import { JanuaryCampaignBand } from "@/components/home/JanuaryCampaignBand";
+import { WhatsAppFloatingButton } from "@/components/WhatsAppFloatingButton";
 import { HomePwaInstallBand } from "@/components/home/HomePwaInstallBand";
 import { Stats } from "@/components/home/Stats";
 import { About } from "@/components/home/About";
@@ -50,6 +52,8 @@ export async function HomePageView({ locale }: { locale: "pt" | "en" }) {
       />
 
       <Hero content={content} />
+      <JanuaryCampaignBand content={content} />
+      <WhatsAppFloatingButton label={content.whatsappLabel} />
       <HomePwaInstallBand locale={locale} title={content.pwaBandTitle} subtitle={content.pwaBandSub} />
       <Stats content={content} />
       <HowItWorks content={content} />

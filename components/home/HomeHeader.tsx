@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Swords, Timer, Scale, LogIn, X, Menu } from "lucide-react";
+import { Swords, LogIn, X, Menu } from "lucide-react";
 import { BRAND_EMBLEM_HEADER, BRAND_EMBLEM_HEADER_HEIGHT, BRAND_EMBLEM_HEADER_WIDTH } from "@/lib/brand";
 
 type Props = {
   ctaLabel: string;
   modalidadesLabel: string;
-  timerLabel: string;
-  judgingLabel: string;
+  /** Timer e Arbitragem saíram do menu (dez/2026); ficam só no rodapé. */
+  timerLabel?: string;
+  judgingLabel?: string;
   signInLabel: string;
   navHowItWorksLabel: string;
   navPlansLabel: string;
@@ -29,9 +30,7 @@ const mobileLinkClass =
 
 export function HomeHeader({
   ctaLabel,
-  modalidadesLabel,
-  timerLabel,
-  judgingLabel,
+  modalidadesLabel,
   signInLabel,
   navHowItWorksLabel,
   navPlansLabel,
@@ -81,14 +80,6 @@ export function HomeHeader({
             <Swords size={16} aria-hidden />
             <span>{modalidadesLabel}</span>
           </Link>
-          <Link href="/timer" className={navLinkClass}>
-            <Timer size={16} aria-hidden />
-            <span>{timerLabel}</span>
-          </Link>
-          <Link href="/arbitragem" className={navLinkClass}>
-            <Scale size={16} aria-hidden />
-            <span>{judgingLabel}</span>
-          </Link>
           <Link href="/sign-in" className={navLinkClass}>
             <LogIn size={16} aria-hidden />
             <span>{signInLabel}</span>
@@ -131,14 +122,6 @@ export function HomeHeader({
           <Link href="/modalidades" onClick={() => setMenuOpen(false)} className={mobileLinkClass}>
             <Swords size={16} aria-hidden />
             <span>{modalidadesLabel}</span>
-          </Link>
-          <Link href="/timer" onClick={() => setMenuOpen(false)} className={mobileLinkClass}>
-            <Timer size={16} aria-hidden />
-            <span>{timerLabel}</span>
-          </Link>
-          <Link href="/arbitragem" onClick={() => setMenuOpen(false)} className={mobileLinkClass}>
-            <Scale size={16} aria-hidden />
-            <span>{judgingLabel}</span>
           </Link>
           <Link href="/sign-in" onClick={() => setMenuOpen(false)} className={mobileLinkClass}>
             <LogIn size={16} aria-hidden />

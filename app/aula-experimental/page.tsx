@@ -12,6 +12,7 @@ import {
   rowsToLessonDefinitions,
 } from "@/lib/lesson-occurrences";
 import { FormularioExperimental } from "./FormularioExperimental";
+import { isTrialBookingBlockedDate } from "@/lib/trial-booking-rules";
 import { getDefaultOnboardingSchoolId, sortSchoolsForOnboarding } from "@/lib/onboarding-default-school";
 import { SCHOOL_PUBLIC_CONTACT } from "@/lib/school-contact";
 import { SEDE_SCHOOL_ID } from "@/lib/school-payment-rules";
@@ -147,6 +148,7 @@ export default async function AulaExperimentalPage({ searchParams }: { searchPar
     const expanded = expandLessonsForDateRange(defs, cancellations, today, rangeEnd);
     for (const occ of expanded) {
       if (occ.occurrenceDate === today && occ.startTime <= nowHm) continue;
+      if (isTrialBookingBlockedDate(occ.occurrenceDate)) continue;
       const mod = occ.modality ?? "OTHER";
       if (!lessonsBySchoolId[school.id][mod]) lessonsBySchoolId[school.id][mod] = [];
       lessonsBySchoolId[school.id][mod].push({

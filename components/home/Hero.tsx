@@ -1,7 +1,12 @@
 import Link from "next/link";
+import { MapPin, Star } from "lucide-react";
 import { HeroBackgroundVideo } from "./HeroBackgroundVideo";
+import { SCHOOL_GOOGLE_REVIEWS_URL } from "@/lib/school-contact";
 
 type Content = {
+  heroEyebrow: string;
+  heroProofReviews: string;
+  heroProofPlace: string;
   heroHeadline1: string;
   heroHeadline2: string;
   heroSubheadline: string;
@@ -43,9 +48,10 @@ export function Hero({ content }: { content: Content }) {
         aria-hidden="true"
       />
       <div className="mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
+        <p className="mb-4 text-xs font-semibold uppercase tracking-[0.18em] text-gray-300 sm:text-sm">{content.heroEyebrow}</p>
         <h1 className="animate-fade-in text-3xl font-bold tracking-tight text-white sm:text-4xl md:text-5xl lg:text-6xl">
           <span className="block">{content.heroHeadline1}</span>
-          <span className="block">{content.heroHeadline2}</span>
+          <span className="block text-[var(--primary)]">{content.heroHeadline2}</span>
         </h1>
         <p className="mx-auto mt-6 max-w-2xl text-base text-gray-200 sm:text-lg md:text-xl">
           {content.heroSubheadline}
@@ -58,11 +64,25 @@ export function Hero({ content }: { content: Content }) {
             {content.ctaStart}
           </Link>
           <Link
-            href="/sign-in"
+            href="#plans"
             className="btn btn-secondary w-full min-w-[200px] min-h-[48px] px-8 py-3 text-base font-semibold transition-all hover:scale-[1.02] active:scale-[0.98] sm:w-auto"
           >
             {content.ctaViewTrainings}
           </Link>
+        </div>
+        <div className="mt-6 flex flex-col items-center justify-center gap-1 text-sm text-gray-200 sm:flex-row sm:gap-5">
+          <a href={SCHOOL_GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 hover:text-white">
+            <span className="inline-flex text-amber-400" aria-hidden>
+              {[0, 1, 2, 3, 4].map((i) => (
+                <Star key={i} size={14} fill="currentColor" strokeWidth={0} />
+              ))}
+            </span>
+            {content.heroProofReviews}
+          </a>
+          <span className="inline-flex items-center gap-1.5">
+            <MapPin size={14} aria-hidden />
+            {content.heroProofPlace}
+          </span>
         </div>
       </div>
     </section>

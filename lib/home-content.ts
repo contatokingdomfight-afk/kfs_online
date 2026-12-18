@@ -23,11 +23,21 @@ export const homeContent = {
     navAriaLabel: "Navegação principal",
 
     // Hero
-    heroHeadline1: "Treine com Propósito.",
-    heroHeadline2: "Lute com Disciplina.",
-    heroSubheadline: "Transforme o seu corpo e mente através das artes marciais. Metodologia Kingdom — onde cada golpe tem significado.",
-    ctaStart: "Aula Experimental",
-    ctaViewTrainings: "Login",
+    // Versões anteriores do topo: DOCS/HOME_VERSOES.md
+    heroEyebrow: "Treine com Propósito. Lute com Disciplina.",
+    heroHeadline1: "Muay Thai e Jiu-Jitsu",
+    heroHeadline2: "em Mem Martins, Sintra",
+    heroSubheadline: "Primeira aula experimental gratuita, mesmo que nunca tenhas treinado. Turmas para iniciantes e avançados, e aulas Kids. Treino, disciplina e propósito — ao teu ritmo, desde o primeiro dia.",
+    ctaStart: "Marcar aula experimental gratuita",
+    ctaViewTrainings: "Ver planos",
+    heroProofReviews: "5,0 · 38 avaliações no Google",
+    heroProofPlace: "Algueirão-Mem Martins, Sintra",
+    janTag: "Janeiro",
+    janTitle: "Os 10 primeiros ganham luvas de saco",
+    janText: "Nunca treinaste? Inscreve-te em Muay Thai em janeiro e os 10 primeiros iniciantes levam um par de luvas de saco novo.",
+    janTextShort: "Iniciantes em Muay Thai, inscrições em janeiro.",
+    janCta: "Quero um dos 10 pares",
+    whatsappLabel: "Dúvidas? WhatsApp",
 
     // Stats
     statsYears: "20+ anos",
@@ -36,7 +46,7 @@ export const homeContent = {
     statsStudentsLabel: "Comunidade em evolução",
     statsMethod: "Metodologia",
     statsMethodLabel: "estruturada",
-    statsModalities: "Muay Thai, Boxe e mais",
+    statsModalities: "Muay Thai, Jiu-Jitsu e Kids",
 
     // About
     aboutTitle: "Sobre a PM Team",
@@ -50,7 +60,7 @@ export const homeContent = {
     // How it works
     howTitle: "Como Funciona",
     step1: "Escolha o seu plano",
-    step1Desc: "Online, presencial ou combo — o que melhor se adapta a si.",
+    step1Desc: "Muay Thai, Jiu-Jitsu ou os dois — o que melhor se adapta a si.",
     step2: "Aceda à plataforma",
     step2Desc: "Calendário, check-in digital e acompanhamento de evolução.",
     step3: "Siga os treinos",
@@ -173,11 +183,7 @@ export const homeContent = {
       },
       {
         q: "Quais modalidades vocês têm?",
-        a: "Muay Thai, Boxe e mais — presencial ou combinado com o plano digital.",
-      },
-      {
-        q: "Não posso ir presencial — há alternativa?",
-        a: "Sim. O plano Kingdom Digital dá acesso a toda a biblioteca de cursos e trilhas online, sem precisares de vir à escola.",
+        a: "Muay Thai, Jiu-Jitsu e aulas Kids. Não temos boxe, kickboxing nem MMA como turmas próprias.",
       },
       {
         q: "Como funciona o plano família?",
@@ -189,7 +195,7 @@ export const homeContent = {
       },
       {
         q: "Há fidelização ou posso cancelar quando quiser?",
-        a: "Não há fidelização fixa — fala com a secretaria sobre a tua situação e as condições de pagamento e cancelamento.",
+        a: "Não há fidelização obrigatória: podes pagar mês a mês. Quem escolher o compromisso de 6 meses paga menos por mês (por exemplo, 50 € em vez de 55 €), e esse compromisso renova sozinho por mais 6 meses — se não quiseres renovar, avisa-nos antes do fim.",
       },
       {
         q: "Tem aula para crianças?",
@@ -273,11 +279,20 @@ export const homeContent = {
     navMenuClose: "Close menu",
     navAriaLabel: "Main navigation",
 
-    heroHeadline1: "Train with Purpose.",
-    heroHeadline2: "Fight with Discipline.",
-    heroSubheadline: "Transform your body and mind through martial arts. Kingdom methodology — where every strike has meaning.",
-    ctaStart: "Trial Class",
-    ctaViewTrainings: "Log in",
+    heroEyebrow: "Train with Purpose. Fight with Discipline.",
+    heroHeadline1: "Muay Thai and Jiu-Jitsu",
+    heroHeadline2: "in Mem Martins, Sintra",
+    heroSubheadline: "Your first trial class is free, even if you've never trained. Beginner and advanced classes, plus Kids classes. Training, discipline and purpose — at your own pace, from day one.",
+    ctaStart: "Book a free trial class",
+    ctaViewTrainings: "See plans",
+    heroProofReviews: "5.0 · 38 reviews on Google",
+    heroProofPlace: "Algueirão-Mem Martins, Sintra",
+    janTag: "January",
+    janTitle: "The first 10 get bag gloves",
+    janText: "Never trained? Sign up for Muay Thai in January and the first 10 beginners get a brand-new pair of bag gloves.",
+    janTextShort: "Muay Thai beginners, sign-ups in January.",
+    janCta: "I want one of the 10 pairs",
+    whatsappLabel: "Questions? WhatsApp",
 
     statsYears: "20+ years",
     statsYearsLabel: "of experience",
@@ -285,7 +300,7 @@ export const homeContent = {
     statsStudentsLabel: "Community in evolution",
     statsMethod: "Structured",
     statsMethodLabel: "methodology",
-    statsModalities: "Muay Thai, Boxing and more",
+    statsModalities: "Muay Thai, Jiu-Jitsu and Kids",
 
     aboutTitle: "About PM Team",
     missionTitle: "Mission",
@@ -297,7 +312,7 @@ export const homeContent = {
 
     howTitle: "How It Works",
     step1: "Choose your plan",
-    step1Desc: "Online, in-person or combo — whatever suits you best.",
+    step1Desc: "Muay Thai, Jiu-Jitsu or both — whatever suits you best.",
     step2: "Access the platform",
     step2Desc: "Calendar, digital check-in and evolution tracking.",
     step3: "Follow the workouts",
@@ -414,11 +429,7 @@ export const homeContent = {
       },
       {
         q: "What modalities do you offer?",
-        a: "Muay Thai, Boxing and more — in person or combined with the digital plan.",
-      },
-      {
-        q: "I can't train in person — is there an alternative?",
-        a: "Yes. The Kingdom Digital plan gives you access to the full course library and online tracks, no need to come to the school.",
+        a: "Muay Thai, Jiu-Jitsu and Kids classes. We don't run boxing, kickboxing or MMA classes.",
       },
       {
         q: "How does the family plan work?",
@@ -430,7 +441,7 @@ export const homeContent = {
       },
       {
         q: "Is there a minimum commitment, or can I cancel anytime?",
-        a: "There's no fixed lock-in period — talk to our team about your situation and the payment/cancellation terms.",
+        a: "No mandatory commitment: you can pay month to month. If you choose the 6-month commitment you pay less per month (e.g. €50 instead of €55), and it renews automatically for another 6 months — let us know before it ends if you don't want to renew.",
       },
       {
         q: "Do you have classes for kids?",

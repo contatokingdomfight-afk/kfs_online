@@ -559,3 +559,109 @@ export async function sendCoachAccessDecision(info: {
     return { error: e instanceof Error ? e.message : "Erro ao enviar email." };
   }
 }
+
+/** Nova marcação de aula experimental: avisa os diretores técnicos da escola (e o Admin Geral, se não houver). */
+export async function sendNewTrialAlertToAdmins(info: {
+  to: string[];
+  name: string;
+  contact: string;
+  email: string | null;
+  modality: string;
+  lessonDate: string;
+  startTime: string;
+  schoolName: string;
+  interestedPlan?: string | null;
+}): Promise<{ error?: string }> {
+  const apiKey = process.env.RESEND_API_KEY;
+  const to = [...new Set(info.to.filter(Boolean))];
+  if (!apiKey || to.length === 0) return {};
+  try {
+    const { Resend } = await import("resend");
+    const resend = withoutDemoRecipients(new Resend(apiKey));
+    const mod = modalityLabel(info.modality);
+    const [y, m, d] = info.lessonDate.split("-");
+    const when = `${d}/${m}/${y}${info.startTime ? ` às ${info.startTime.slice(0, 5)}` : ""}`;
+    const link = `${appBaseUrl()}/admin/experimentais`;
+    const rows: [string, string][] = [
+      ["Nome", info.name],
+      ["Contacto", info.contact],
+      ...(info.email ? [["Email", info.email] as [string, string]] : []),
+      ["Modalidade", mod],
+      ["Aula", when],
+      ["Escola", info.schoolName],
+      ...(info.interestedPlan ? [["Plano de interesse", info.interestedPlan] as [string, string]] : []),
+    ];
+    const inner = `
+      <p style="margin:0 0 16px;">Nova marcação de <strong>aula experimental</strong>:</p>
+      <ul style="margin:0 0 16px;padding-left:20px;">${rows
+        .map(([k, v]) => `<li style="margin:0 0 8px;">${k}: <strong>${escapeHtml(v)}</strong></li>`)
+        .join("")}</ul>
+      <p style="margin:0;"><a href="${link}" style="color:${BRAND_PRIMARY};font-weight:600;">Ver em Admin › Experimentais</a></p>
+    `.trim();
+    const { error } = await resend.emails.send({
+      from: getFrom(),
+      to,
+      subject: `Nova aula experimental: ${info.name} – ${mod} (${when})`,
+      text: `Nova marcação de aula experimental.\n\n${rows.map(([k, v]) => `${k}: ${v}`).join("\n")}\n\n${link}`,
+      html: wrapTransactionalEmail(inner),
+    });
+    if (error) return { error: String(error.message ?? error) };
+    return {};
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Erro ao enviar email." };
+  }
+}
+
+/** Para quem marcou aula experimental (se deixou email): o que levar e como corre a primeira aula. */
+export async function sendTrialFirstClassGuide(info: {
+  to: string;
+  name: string;
+  modality: string;
+  lessonDate: string;
+  startTime: string;
+  address: string;
+  mapsUrl: string;
+  whatsappDisplay: string;
+  whatsappUrl: string;
+}): Promise<{ error?: string }> {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey || !info.to) return {};
+  try {
+    const { Resend } = await import("resend");
+    const resend = withoutDemoRecipients(new Resend(apiKey));
+    const mod = modalityLabel(info.modality);
+    const [y, m, d] = info.lessonDate.split("-");
+    const when = `${d}/${m}/${y}${info.startTime ? ` às ${info.startTime.slice(0, 5)}` : ""}`;
+    const first = escapeHtml(info.name.split(/\s+/)[0] ?? info.name);
+    const tips: [string, string][] = [
+      ["Roupa", "confortável de treino (t-shirt e calções ou leggings)."],
+      ["Equipamento", "se tiveres luvas, caneleiras ou kimono, traz. Se não tiveres, não há problema: a escola empresta."],
+      ["Leva também", "uma garrafa de água e uma toalha."],
+      ["Chega", "uns 10 minutos antes, para conheceres o professor e começares sem pressa."],
+      ["No treino", "aqueces com a turma e aprendes os movimentos base ao teu ritmo. Ninguém espera que saibas nada."],
+    ];
+    const inner = `
+      <p style="margin:0 0 16px;">Olá, ${first}! A tua <strong>aula experimental de ${escapeHtml(mod)}</strong> está marcada para <strong>${escapeHtml(when)}</strong>.</p>
+      <p style="margin:0 0 12px;">Nunca treinaste? É exatamente para ti. Fica aqui o essencial:</p>
+      <ul style="margin:0 0 16px;padding-left:20px;">${tips
+        .map(([k, v]) => `<li style="margin:0 0 8px;"><strong>${k}:</strong> ${v}</li>`)
+        .join("")}</ul>
+      <p style="margin:0 0 8px;"><strong>Onde:</strong> ${escapeHtml(info.address)} — <a href="${info.mapsUrl}" style="color:${BRAND_PRIMARY};font-weight:600;">ver no mapa</a></p>
+      <p style="margin:0 0 16px;"><strong>Dúvidas ou precisas de remarcar?</strong> Fala connosco no <a href="${info.whatsappUrl}" style="color:${BRAND_PRIMARY};font-weight:600;">WhatsApp ${escapeHtml(info.whatsappDisplay)}</a>.</p>
+      <p style="margin:0;">Até já,<br/>Equipa Kingdom Fight School</p>
+    `.trim();
+    const { error } = await resend.emails.send({
+      from: getFrom(),
+      to: [info.to],
+      subject: `A tua primeira aula de ${mod} — ${when}`,
+      text: `Olá, ${info.name}! A tua aula experimental de ${mod} está marcada para ${when}.\n\n${tips
+        .map(([k, v]) => `- ${k}: ${v}`)
+        .join("\n")}\n\nOnde: ${info.address} (${info.mapsUrl})\nDúvidas ou remarcar: WhatsApp ${info.whatsappDisplay} (${info.whatsappUrl})\n\nAté já,\nEquipa Kingdom Fight School`,
+      html: wrapTransactionalEmail(inner),
+    });
+    if (error) return { error: String(error.message ?? error) };
+    return {};
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Erro ao enviar email." };
+  }
+}
