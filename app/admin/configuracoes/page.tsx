@@ -51,6 +51,18 @@ export default async function AdminConfiguracoesPage() {
 
       <section className="card" style={{ padding: "clamp(20px, 5vw, 24px)", marginBottom: 24 }}>
         <h2 style={{ margin: "0 0 clamp(12px, 3vw, 16px) 0", fontSize: "clamp(16px, 4vw, 18px)", fontWeight: 600, color: "var(--text-primary)" }}>
+          Site · Campanhas da página inicial
+        </h2>
+        <p style={{ margin: "0 0 clamp(12px, 3vw, 16px) 0", fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--text-secondary)" }}>
+          A faixa vermelha por baixo do topo do site: textos, botão e datas de cada campanha.
+        </p>
+        <Link href="/admin/configuracoes/campanhas" style={{ fontSize: 14, fontWeight: 600, color: "var(--primary)", textDecoration: "none" }}>
+          Ver campanhas →
+        </Link>
+      </section>
+
+      <section className="card" style={{ padding: "clamp(20px, 5vw, 24px)", marginBottom: 24 }}>
+        <h2 style={{ margin: "0 0 clamp(12px, 3vw, 16px) 0", fontSize: "clamp(16px, 4vw, 18px)", fontWeight: 600, color: "var(--text-primary)" }}>
           Metas da escola
         </h2>
         <p style={{ margin: "0 0 clamp(12px, 3vw, 16px) 0", fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--text-secondary)" }}>

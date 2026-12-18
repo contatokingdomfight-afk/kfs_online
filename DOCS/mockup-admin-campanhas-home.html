@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8" />
+<title>Mockup — Admin › Campanhas da home</title>
+<style>
+  :root { --red:#c1121f; --bg:#0e0e10; --card:#17171a; --line:#2a2a2e; --muted:#a1a1aa; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:#e9e9ec; padding:28px; }
+  h2.t { font-size:13px; letter-spacing:.12em; text-transform:uppercase; color:#555; margin:0 0 10px; }
+  .row { display:flex; gap:28px; align-items:flex-start; flex-wrap:wrap; }
+  .frame { background:var(--bg); color:#fff; border-radius:14px; overflow:hidden; box-shadow:0 10px 30px rgba(0,0,0,.25); }
+  .desk { width:1000px; } .mob { width:375px; }
+  .top { padding:16px 22px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; }
+  .crumb { font-size:12px; color:var(--muted); }
+  h1 { font-size:22px; font-weight:800; margin-top:2px; }
+  .btn { background:var(--red); color:#fff; padding:9px 14px; border-radius:8px; font-weight:700; font-size:13px; white-space:nowrap; }
+  .btn.g { background:transparent; border:1px solid #3f3f46; }
+  .wrap { padding:18px 22px; display:flex; flex-direction:column; gap:12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; display:flex; gap:14px; align-items:center; }
+  .badge { font-size:11px; font-weight:800; padding:3px 8px; border-radius:999px; white-space:nowrap; }
+  .on { background:#14532d; color:#86efac; } .next { background:#1e3a8a; color:#bfdbfe; } .off { background:#3f3f46; color:#d4d4d8; }
+  .card .info { flex:1; } .card b { font-size:15px; } .card small { display:block; color:var(--muted); font-size:12px; margin-top:3px; }
+  .sec { font-size:12px; font-weight:700; color:var(--muted); letter-spacing:.08em; text-transform:uppercase; margin-top:6px; }
+  .form { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .f label { display:block; font-size:12px; color:var(--muted); margin-bottom:4px; }
+  .f div { background:#0b0b0d; border:1px solid #333; border-radius:8px; padding:9px 10px; font-size:13px; min-height:36px; }
+  .full { grid-column:1/-1; }
+  .prev { grid-column:1/-1; }
+  .band { background:var(--red); border-radius:10px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  .band .tag { background:#fff; color:var(--red); font-size:10px; font-weight:800; padding:3px 7px; border-radius:4px; letter-spacing:.1em; }
+  .band h4 { font-size:16px; font-weight:800; } .band p { font-size:12px; opacity:.92; }
+  .band .b { background:#fff; color:var(--red); font-weight:800; font-size:12px; padding:8px 12px; border-radius:7px; white-space:nowrap; }
+  .tog { display:inline-flex; align-items:center; gap:8px; font-size:13px; }
+  .tog i { width:34px; height:20px; background:#16a34a; border-radius:999px; position:relative; display:inline-block; }
+  .tog i:after { content:""; position:absolute; right:2px; top:2px; width:16px; height:16px; background:#fff; border-radius:50%; }
+  .mob .top { padding:14px 16px; } .mob .wrap { padding:14px 16px; }
+  .mob .card { flex-wrap:wrap; } .mob .form { grid-template-columns:1fr; }
+  .mob .band { flex-direction:column; align-items:flex-start; } .mob .band .b { width:100%; text-align:center; }
+  .notes { margin-top:24px; background:#fff; border-radius:12px; padding:18px 22px; max-width:1403px; font-size:14px; line-height:1.65; }
+  .notes b { color:var(--red); }
+</style>
+</head>
+<body>
+<div class="row">
+  <div>
+    <h2 class="t">Computador — lista + editar</h2>
+    <div class="frame desk">
+      <div class="top"><div><div class="crumb">Admin › Configurações › Site</div><h1>Campanhas da página inicial</h1></div><span class="btn">+ Nova campanha</span></div>
+      <div class="wrap">
+        <div class="card"><span class="badge on">NO AR AGORA</span><div class="info"><b>Natal no Jiu-Jitsu: inscrição grátis</b><small>18/12/2026 → 31/12/2026 · botão abre marcação em Jiu-Jitsu</small></div><span class="btn g">Editar</span></div>
+        <div class="card"><span class="badge next">A SEGUIR</span><div class="info"><b>Os 10 primeiros ganham luvas de saco</b><small>01/01/2027 → 31/01/2027 · botão abre marcação em Muay Thai</small></div><span class="btn g">Editar</span></div>
+        <div class="card"><span class="badge off">TERMINADA</span><div class="info"><b>Black Friday — 1.º mês a metade</b><small>24/11/2026 → 30/11/2026</small></div><span class="btn g">Duplicar</span></div>
+
+        <div class="sec">Editar: Natal no Jiu-Jitsu</div>
+        <div class="form">
+          <div class="f"><label>Etiqueta (pequena, a branco)</label><div>Natal</div></div>
+          <div class="f"><label>Ativa</label><div><span class="tog"><i></i> Sim</span></div></div>
+          <div class="f full"><label>Título</label><div>Natal no Jiu-Jitsu: inscrição grátis</div></div>
+          <div class="f full"><label>Texto (computador)</label><div>Inscreve-te em Jiu-Jitsu até 31 de dezembro e não pagas inscrição. Compra o teu kimono e a 1.ª mensalidade também é grátis. Vagas limitadas.</div></div>
+          <div class="f full"><label>Texto curto (telemóvel) — opcional, senão usa o de cima</label><div>Inscrição grátis até 31/12. Com kimono, a 1.ª mensalidade também.</div></div>
+          <div class="f"><label>Texto do botão</label><div>Garantir a minha vaga</div></div>
+          <div class="f"><label>O botão leva a…</label><div>Aula experimental — Jiu-Jitsu ▾</div></div>
+          <div class="f"><label>Começa</label><div>18/12/2026</div></div>
+          <div class="f"><label>Termina (inclusive)</label><div>31/12/2026</div></div>
+          <div class="prev"><label style="font-size:12px;color:#a1a1aa">Pré-visualização</label>
+            <div class="band" style="margin-top:6px"><div style="display:flex;gap:12px;align-items:center"><span class="tag">NATAL</span><div><h4>Natal no Jiu-Jitsu: inscrição grátis</h4><p>Inscreve-te em Jiu-Jitsu até 31 de dezembro e não pagas inscrição…</p></div></div><span class="b">Garantir a minha vaga →</span></div>
+          </div>
+          <div class="full" style="display:flex;gap:10px;justify-content:flex-end"><span class="btn g">Cancelar</span><span class="btn">Guardar</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <h2 class="t">Telemóvel</h2>
+    <div class="frame mob">
+      <div class="top"><div><div class="crumb">Configurações › Site</div><h1 style="font-size:19px">Campanhas da home</h1></div><span class="btn">+ Nova</span></div>
+      <div class="wrap">
+        <div class="card"><span class="badge on">NO AR</span><div class="info"><b>Natal no Jiu-Jitsu</b><small>18/12 → 31/12</small></div><span class="btn g">Editar</span></div>
+        <div class="card"><span class="badge next">A SEGUIR</span><div class="info"><b>10 luvas de saco</b><small>01/01 → 31/01</small></div><span class="btn g">Editar</span></div>
+        <div class="sec">Pré-visualização no telemóvel</div>
+        <div class="band"><span class="tag">NATAL</span><div><h4>Natal no Jiu-Jitsu: inscrição grátis</h4><p>Inscrição grátis até 31/12. Com kimono, a 1.ª mensalidade também.</p></div><span class="b">Garantir a minha vaga →</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="notes">
+  <b>Como funciona:</b> só aparece uma faixa de cada vez — a que está ativa e dentro das datas; se houver duas ao mesmo tempo, ganha a que termina primeiro.<br/>
+  <b>Guardar</b> atualiza a página inicial na hora; a troca automática entre datas acontece até 1 h depois (a home é estática).<br/>
+  <b>O botão leva a…</b>: aula experimental (com modalidade à escolha), Personal, planos, ou um link à mão.<br/>
+  <b>Inglês:</b> campos EN opcionais (num separador «EN»); se vazios, quem tem o site em inglês vê a versão PT.<br/>
+  <b>Quem pode:</b> Admin Geral e diretores; por escola (a home mostra a da Sede).<br/>
+  <b>Base de dados:</b> precisa de uma tabela nova <code>HomeCampaign</code> — as duas campanhas atuais (Natal e janeiro) passam para lá.
+</div>
+</body>
+</html>
