@@ -1,7 +1,8 @@
 {
   "git": {
     "deploymentEnabled": {
-      "dev": false
+      "dev": false,
+      "exp/cloudflare-bundle-test": false
     }
   },
   "crons": [
