@@ -15,7 +15,7 @@ const CRON_ROUTES: Record<string, string[]> = {
   "30 7 * * *": ["/api/cron/payment-suspension"],
   "0 6 1 * *": ["/api/cron/generate-monthly-payments?force=1"],
   "0 8 * * 1": ["/api/cron/insurance-expiry-check", "/api/cron/financial-weekly-alert"],
-  "0 9 * * *": ["/api/cron/reengagement-check"],
+  "0 9 * * *": ["/api/cron/reengagement-check", "/api/cron/arena-tournament"],
   "0 3 * * *": ["/api/cron/xp-snapshot"],
   "0 7 * * *": ["/api/cron/revolut-sync"],
   "0 10 * * *": ["/api/cron/autopay-daily"],
@@ -25,7 +25,7 @@ export default {
   fetch: handler.fetch,
 
   async scheduled(event: { cron: string }, env: Env, ctx: Ctx) {
-    const origin = env.NEXT_PUBLIC_SITE_URL ?? "https://kfs-online.workers.dev";
+    const origin = env.NEXT_PUBLIC_SITE_URL ?? "https://www.kingdomfight.com";
     for (const path of CRON_ROUTES[event.cron] ?? []) {
       const req = new Request(new URL(path, origin), {
         headers: { authorization: `Bearer ${env.CRON_SECRET ?? ""}`, "user-agent": "cloudflare-cron" },
