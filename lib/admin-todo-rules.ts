@@ -8,30 +8,40 @@ export type AdminTodoKind =
   | "seguros"
   | "encomendas"
   | "vencer"
+  | "pausas"
   | "semana"
   | "risco"
+  | "inativos"
   | "semplano"
   | "carga"
   | "adesao"
   | "fisicas"
+  | "performance"
   | "exame"
   | "confirmar"
   | "experimentais"
   | "aniversarios";
 
-export const ADMIN_TODO_ORDER: AdminTodoKind[] = ["pagamentos", "seguros", "encomendas", "vencer", "semana", "risco", "semplano", "carga", "adesao", "fisicas", "exame", "confirmar", "experimentais", "aniversarios"];
+export const ADMIN_TODO_ORDER: AdminTodoKind[] = ["pagamentos", "seguros", "encomendas", "vencer", "pausas", "semana", "risco", "inativos", "semplano", "carga", "adesao", "fisicas", "performance", "exame", "confirmar", "experimentais", "aniversarios"];
 
-/** Prazo da mensalidade: dia 8 do mês de referência (ver lib/lisbon-payment-dates.ts). */
-export const TUITION_DUE_DAY = 8;
+/** Dia de pagamento por omissão (Student.paymentDueDay; ver lib/lisbon-payment-dates.ts). */
+export const TUITION_DUE_DAY = 5;
 /** «A vencer»: mensalidades do mês por pagar nos últimos N dias antes do prazo. */
 export const DUE_SOON_DAYS = 3;
 /** «Registados sem plano»: contas criadas há pelo menos 1 dia e no máximo N dias. */
 export const NO_PLAN_WINDOW_DAYS = 60;
 
 /** Dias sem treinar a partir dos quais o aluno conta como «em risco de sair». */
-export const RISK_DAYS = 14;
+export const RISK_DAYS = 7;
+/**
+ * «Alunos inativados»: quem passou a INATIVO há no máximo N dias. Tem de ficar abaixo dos 120 dias
+ * de histórico de loadDoneKeys, senão um item «Feito» voltava à lista.
+ */
+export const INACTIVE_FAREWELL_DAYS = 90;
 /** Avaliações físicas que vencem até este nº de dias (ou já venceram) entram no alerta. */
 export const PHYSICAL_DUE_WITHIN_DAYS = 30;
+/** Performance (AthleteEvaluation): alunos a treinar sem avaliação há este nº de dias ou mais. */
+export const PERFORMANCE_STALE_DAYS = 30;
 /** Experimentais feitas há no máximo este nº de dias e ainda não convertidas. */
 export const TRIAL_WINDOW_DAYS = 14;
 /** Experimentais por confirmar: aulas de hoje até daqui a N dias. */
@@ -69,6 +79,13 @@ export function churnRisk(params: { today: string; lastTraining: string | null; 
   return age >= RISK_DAYS ? { daysSince: age, neverTrained: true } : null;
 }
 
+/** Despedida de inativado: mudou de estado há no máximo INACTIVE_FAREWELL_DAYS. Sem data (inativos antigos) não entra. */
+export function inactiveFarewell(today: string, statusChangedAt: string | null): { days: number } | null {
+  if (!statusChangedAt) return null;
+  const days = daysBetween(statusChangedAt.slice(0, 10), today);
+  return days >= 0 && days <= INACTIVE_FAREWELL_DAYS ? { days } : null;
+}
+
 /** Avaliação física a renovar: vence dentro de PHYSICAL_DUE_WITHIN_DAYS dias ou já venceu. */
 export function physicalDue(today: string, nextDueAt: string | null): { daysLeft: number } | null {
   if (!nextDueAt) return null;
@@ -84,18 +101,18 @@ export function trialToConvert(today: string, lessonDate: string | null, convert
 }
 
 /** Data-limite (YYYY-MM-DD) da mensalidade de um mês de referência (YYYY-MM). */
-export function tuitionDueDate(referenceMonth: string): string {
-  return `${referenceMonth.slice(0, 7)}-${String(TUITION_DUE_DAY).padStart(2, "0")}`;
+export function tuitionDueDate(referenceMonth: string, dueDay: number = TUITION_DUE_DAY): string {
+  return `${referenceMonth.slice(0, 7)}-${String(dueDay).padStart(2, "0")}`;
 }
 
-/** Em atraso só depois do prazo (antes do dia 8 a mensalidade do mês ainda não venceu). */
-export function isTuitionOverdue(today: string, referenceMonth: string): boolean {
-  return today > tuitionDueDate(referenceMonth);
+/** Em atraso só depois do dia de pagamento do aluno (por omissão dia 5). */
+export function isTuitionOverdue(today: string, referenceMonth: string, dueDay: number = TUITION_DUE_DAY): boolean {
+  return today > tuitionDueDate(referenceMonth, dueDay);
 }
 
 /** A vencer: ainda dentro do prazo e a no máximo DUE_SOON_DAYS dias dele. */
-export function tuitionDueSoon(today: string, referenceMonth: string): { daysLeft: number } | null {
-  const daysLeft = daysBetween(today, tuitionDueDate(referenceMonth));
+export function tuitionDueSoon(today: string, referenceMonth: string, dueDay: number = TUITION_DUE_DAY): { daysLeft: number } | null {
+  const daysLeft = daysBetween(today, tuitionDueDate(referenceMonth, dueDay));
   return daysLeft >= 0 && daysLeft <= DUE_SOON_DAYS ? { daysLeft } : null;
 }
 
@@ -130,6 +147,7 @@ export function todoDoneKey(kind: AdminTodoKind, parts: { id: string; ref?: stri
     case "aniversarios":
       return `${parts.id}:${parts.today.slice(0, 4)}`;
     case "carga":
+    case "performance":
       return `${parts.id}:${weekKey(parts.today)}`;
     default:
       return `${parts.id}:${parts.ref ?? ""}`;

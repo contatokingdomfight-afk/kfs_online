@@ -1,3 +1,5 @@
+import { STORE_ENABLED } from "@/lib/retail/store-flag";
+import { getSchoolScope, scopedSchoolIds } from "@/lib/school-scope";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronRight } from "lucide-react";
@@ -15,9 +17,9 @@ const LINKS = [
   { href: "/admin/financeiro/primeiro-pagamento", label: "Primeiro pagamento", hint: "Matrícula, seguro e 1.ª mensalidade de um aluno novo" },
   { href: "/admin/financeiro/antecipado", label: "Pagamento antecipado", hint: "Vários meses pagos de uma vez" },
   { href: "/admin/financeiro/compras", label: "Compras e inscrições", hint: "Cursos, eventos e outras compras" },
-  { href: "/admin/financeiro/coaches", label: "Pagamentos a coaches", hint: "Aulas dadas e valores a pagar" },
-  { href: "/admin/loja", label: "Loja presencial", hint: "Vendas, encomendas e stock" },
-] as const;
+  { href: "/admin/financeiro/coaches", label: "Pagamentos a coaches", hint: "Parte dos professores nas mensalidades" },
+  ...(STORE_ENABLED ? [{ href: "/admin/loja", label: "Loja presencial", hint: "Vendas, encomendas e stock" }] : []),
+];
 
 /** Mais: ferramentas do financeiro usadas com menos frequência. */
 export default async function AdminFinanceiroMaisPage() {
@@ -27,7 +29,7 @@ export default async function AdminFinanceiroMaisPage() {
   const result = getAdminClientOrNull();
   if (!result.client) return <AdminConfigMissing errorType={result.error} />;
   const referenceMonth = currentReferenceMonthLisbon(new Date());
-  const pending = await getRenewalsPending(result.client, referenceMonth);
+  const pending = await getRenewalsPending(result.client, referenceMonth, { schoolIds: scopedSchoolIds(await getSchoolScope()) });
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>

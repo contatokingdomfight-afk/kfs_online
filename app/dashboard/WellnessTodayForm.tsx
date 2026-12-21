@@ -28,7 +28,8 @@ export function WellnessTodayForm({
   subtitle,
   locale,
 }: {
-  lessonId: string;
+  /** Aula de hoje a que a resposta fica ligada; null = registo diário sem aula. */
+  lessonId: string | null;
   occurrenceDate: string;
   subtitle: string;
   locale: "pt" | "en";
@@ -53,7 +54,7 @@ export function WellnessTodayForm({
   return (
     <form action={action} style={{ display: "flex", flexDirection: "column", gap: 14, padding: 16, borderRadius: 18, border: "1px solid var(--border)", background: "var(--bg-secondary)" }}>
       <FormLoadingModal message={pt ? "A guardar…" : "Saving…"} />
-      <input type="hidden" name="lessonId" value={lessonId} />
+      <input type="hidden" name="lessonId" value={lessonId ?? ""} />
       <input type="hidden" name="occurrenceDate" value={occurrenceDate} />
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
         <span aria-hidden style={{ width: 40, height: 40, flexShrink: 0, borderRadius: 12, background: "rgba(74,222,128,0.16)", color: "#4ade80", display: "flex", alignItems: "center", justifyContent: "center" }}>

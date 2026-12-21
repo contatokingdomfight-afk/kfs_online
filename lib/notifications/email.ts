@@ -4,6 +4,18 @@
  */
 
 import { MODALITY_LABELS } from "@/lib/lesson-utils";
+import { isDemoEmail } from "@/lib/demo";
+/** Contas demo (só leitura) nunca recebem emails: o envio é ignorado em silêncio. */
+function withoutDemoRecipients<T extends { emails: { send: (...args: any[]) => Promise<any> } }>(resend: T): T {
+  const send = resend.emails.send.bind(resend.emails);
+  resend.emails.send = ((payload: { to?: string | string[] }, ...rest: unknown[]) => {
+    const to = Array.isArray(payload?.to) ? payload.to : [payload?.to];
+    if (to.some((e) => isDemoEmail(e))) return Promise.resolve({ data: null, error: null });
+    return send(payload, ...rest);
+  }) as T["emails"]["send"];
+  return resend;
+}
+
 
 function modalityLabel(code: string): string {
   return MODALITY_LABELS[code] ?? code;
@@ -15,7 +27,7 @@ const BRAND_PRIMARY = "#c1121f";
 function getFrom(): string {
   const from = process.env.RESEND_FROM_EMAIL;
   if (from) return from;
-  return "Kingdom Fight School <onboarding@resend.dev>";
+  return "PM Team <onboarding@resend.dev>";
 }
 
 /**
@@ -27,7 +39,7 @@ function wrapTransactionalEmail(innerHtml: string): string {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Kingdom Fight School</title>
+  <title>PM Team</title>
 </head>
 <body style="margin:0;padding:0;background-color:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;">
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f4f4f5;padding:24px 16px;">
@@ -36,7 +48,7 @@ function wrapTransactionalEmail(innerHtml: string): string {
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background-color:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.08);">
           <tr>
             <td style="background-color:${BRAND_PRIMARY};padding:20px 24px;text-align:center;">
-              <span style="color:#ffffff;font-size:18px;font-weight:700;letter-spacing:0.02em;">Kingdom Fight School</span>
+              <span style="color:#ffffff;font-size:18px;font-weight:700;letter-spacing:0.02em;">PM Team</span>
             </td>
           </tr>
           <tr>
@@ -47,7 +59,7 @@ function wrapTransactionalEmail(innerHtml: string): string {
           <tr>
             <td style="padding:0 24px 24px;border-top:1px solid #e4e4e7;">
               <p style="margin:16px 0 0;color:#71717a;font-size:12px;line-height:1.5;text-align:center;">
-                Este email foi enviado pela plataforma Kingdom Fight School.<br>
+                Este email foi enviado pela plataforma PM Team.<br>
                 Se não esperavas esta mensagem, podes ignorá-la com segurança.
               </p>
             </td>
@@ -83,7 +95,7 @@ export async function sendCheckInConfirmation(
 
   try {
     const { Resend } = await import("resend");
-    const resend = new Resend(apiKey);
+    const resend = withoutDemoRecipients(new Resend(apiKey));
     const modLabel = modalityLabel(lesson.modality);
     const dateFormatted = formatDateForEmail(lesson.date);
     const greeting = studentName ? `Olá ${studentName}` : "Olá";
@@ -96,12 +108,12 @@ export async function sendCheckInConfirmation(
         </p>
         <p style="margin:20px 0 0;">Até lá!</p>
     `.trim();
-    const text = `${greeting},\n\nA tua presença na aula de ${modLabel} foi confirmada.\n${dateFormatted}, ${lesson.startTime} – ${lesson.endTime}.\n\nAté lá!\n\n— Kingdom Fight School`;
+    const text = `${greeting},\n\nA tua presença na aula de ${modLabel} foi confirmada.\n${dateFormatted}, ${lesson.startTime} – ${lesson.endTime}.\n\nAté lá!\n\n— PM Team`;
 
     const { error } = await resend.emails.send({
       from: getFrom(),
       to: [to],
-      subject: "Presença confirmada – Kingdom Fight School",
+      subject: "Presença confirmada – PM Team",
       text,
       html: wrapTransactionalEmail(inner),
     });
@@ -135,7 +147,7 @@ export async function sendLessonReminder(
 
   try {
     const { Resend } = await import("resend");
-    const resend = new Resend(apiKey);
+    const resend = withoutDemoRecipients(new Resend(apiKey));
 
     const listItems = lessons
       .map((l) => {
@@ -162,12 +174,12 @@ export async function sendLessonReminder(
         return `• ${label} – ${formatDateForEmail(l.date)}, ${l.startTime} – ${l.endTime}`;
       })
       .join("\n");
-    const text = `${greeting},\n\nLembrete das aulas de amanhã:\n\n${textLines}\n\nAté lá!\n\n— Kingdom Fight School`;
+    const text = `${greeting},\n\nLembrete das aulas de amanhã:\n\n${textLines}\n\nAté lá!\n\n— PM Team`;
 
     const { error } = await resend.emails.send({
       from: getFrom(),
       to: [to],
-      subject: "Lembrete: aulas de amanhã – Kingdom Fight School",
+      subject: "Lembrete: aulas de amanhã – PM Team",
       text,
       html: wrapTransactionalEmail(inner),
     });
@@ -227,7 +239,7 @@ export async function sendTrialAcceptanceConfirmation(
 
   try {
     const { Resend } = await import("resend");
-    const resend = new Resend(apiKey);
+    const resend = withoutDemoRecipients(new Resend(apiKey));
     const modLabel = modalityLabel(trial.modality);
     const dateFormatted = formatDateForEmail(trial.date);
     const greeting = studentName ? `Olá ${studentName}` : "Olá";
@@ -261,7 +273,7 @@ export async function sendTrialAcceptanceConfirmation(
       "",
       "Até já no tatame!",
       "",
-      "— Kingdom Fight School",
+      "— PM Team",
     ]
       .filter((line) => line !== null)
       .join("\n");
@@ -269,7 +281,7 @@ export async function sendTrialAcceptanceConfirmation(
     const { error } = await resend.emails.send({
       from: getFrom(),
       to: [to],
-      subject: "Aula experimental confirmada – Kingdom Fight School",
+      subject: "Aula experimental confirmada – PM Team",
       text: textParts,
       html: wrapTransactionalEmail(inner),
     });
@@ -300,7 +312,7 @@ export async function sendReengagementEmail(
 
   try {
     const { Resend } = await import("resend");
-    const resend = new Resend(apiKey);
+    const resend = withoutDemoRecipients(new Resend(apiKey));
     const greeting = studentName ? `Olá ${studentName}` : "Olá";
     const inner = `
         <p style="margin:0 0 16px;">${greeting},</p>
@@ -308,12 +320,12 @@ export async function sendReengagementEmail(
         <p style="margin:0 0 16px;">Que tal marcar a próxima aula e voltar ao tatame?</p>
         <p style="margin:20px 0 0;">Até já!</p>
     `.trim();
-    const text = `${greeting},\n\nJá não te vemos nos treinos há uns dias. Sentimos a tua falta!\n\nQue tal marcar a próxima aula e voltar ao tatame?\n\nAté já!\n\n— Kingdom Fight School`;
+    const text = `${greeting},\n\nJá não te vemos nos treinos há uns dias. Sentimos a tua falta!\n\nQue tal marcar a próxima aula e voltar ao tatame?\n\nAté já!\n\n— PM Team`;
 
     const { error } = await resend.emails.send({
       from: getFrom(),
       to: [to],
-      subject: "Sentimos a tua falta – Kingdom Fight School",
+      subject: "Sentimos a tua falta – PM Team",
       text,
       html: wrapTransactionalEmail(inner),
     });
@@ -357,19 +369,60 @@ export async function sendInsuranceExpiryAlertToAdmin(lines: string[]): Promise<
 
   try {
     const { Resend } = await import("resend");
-    const resend = new Resend(apiKey);
+    const resend = withoutDemoRecipients(new Resend(apiKey));
     const listHtml = lines.map((l) => `<li style="margin:0 0 8px;">${l.replace(/</g, "&lt;")}</li>`).join("");
     const inner = `
       <p style="margin:0 0 16px;">Seguros individuais que precisam de renovação:</p>
       <ul style="margin:0;padding-left:20px;">${listHtml}</ul>
       <p style="margin:16px 0 0;font-size:14px;color:#71717a;">Renova em Admin → Alunos → perfil do aluno → Seguro.</p>
     `.trim();
-    const text = `Seguros a renovar:\n\n${lines.join("\n")}\n\n— Kingdom Fight School`;
+    const text = `Seguros a renovar:\n\n${lines.join("\n")}\n\n— PM Team`;
 
     const { error } = await resend.emails.send({
       from: getFrom(),
       to: [adminEmail],
-      subject: `Seguros a renovar (${lines.length}) – Kingdom Fight School`,
+      subject: `Seguros a renovar (${lines.length}) – PM Team`,
+      text,
+      html: wrapTransactionalEmail(inner),
+    });
+    if (error) return { error: String(error.message ?? error) };
+    return {};
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Erro ao enviar email." };
+  }
+}
+
+/** Aviso ao admin quando a Revolut regista um reembolso: o KFS não reverte nada sozinho, o admin acerta o estado. */
+export async function sendRefundAlertToAdmin(info: {
+  orderId: string;
+  amountCents: number;
+  currency: string;
+  reference?: string | null;
+}): Promise<{ error?: string }> {
+  const apiKey = process.env.RESEND_API_KEY;
+  const adminEmail = resolveAdminAlertEmail(process.env.FINANCIAL_ALERT_ADMIN_EMAIL);
+  if (!apiKey || !adminEmail) {
+    console.warn("Reembolso detetado mas sem RESEND_API_KEY/email de admin; aviso não enviado.", info.orderId);
+    return {};
+  }
+  try {
+    const { Resend } = await import("resend");
+    const resend = withoutDemoRecipients(new Resend(apiKey));
+    const amount = `${(info.amountCents / 100).toFixed(2)} ${info.currency}`;
+    const ref = info.reference ? info.reference.replace(/</g, "&lt;") : "sem referência (adesão ou cobrança automática)";
+    const inner = `
+      <p style="margin:0 0 16px;">A Revolut registou um <strong>reembolso de ${amount}</strong>.</p>
+      <ul style="margin:0;padding-left:20px;">
+        <li style="margin:0 0 8px;">Ordem Revolut: ${info.orderId.replace(/</g, "&lt;")}</li>
+        <li style="margin:0 0 8px;">Referência: ${ref}</li>
+      </ul>
+      <p style="margin:16px 0 0;font-size:14px;color:#71717a;">A plataforma não altera nada automaticamente: confirma o estado da mensalidade ou encomenda correspondente.</p>
+    `.trim();
+    const text = `Reembolso de ${amount} registado na Revolut.\nOrdem: ${info.orderId}\nReferência: ${info.reference ?? "—"}\n\nA plataforma não altera nada automaticamente: confirma o estado da mensalidade ou encomenda.\n\n— PM Team`;
+    const { error } = await resend.emails.send({
+      from: getFrom(),
+      to: [adminEmail],
+      subject: `Reembolso registado (${amount}) – PM Team`,
       text,
       html: wrapTransactionalEmail(inner),
     });
@@ -399,20 +452,105 @@ export async function sendFinancialWeeklyAlertToAdmin(
 
   try {
     const { Resend } = await import("resend");
-    const resend = new Resend(apiKey);
+    const resend = withoutDemoRecipients(new Resend(apiKey));
     const listHtml = lines.map((l) => `<li style="margin:0 0 8px;">${l.replace(/</g, "&lt;")}</li>`).join("");
     const inner = `
       <p style="margin:0 0 16px;">Resumo financeiro do mês (${referenceMonth}):</p>
       <ul style="margin:0;padding-left:20px;">${listHtml}</ul>
       <p style="margin:16px 0 0;font-size:14px;color:#71717a;">Detalhe completo em Admin → Financeiro → Relatório.</p>
     `.trim();
-    const text = `Resumo financeiro (${referenceMonth}):\n\n${lines.join("\n")}\n\n— Kingdom Fight School`;
+    const text = `Resumo financeiro (${referenceMonth}):\n\n${lines.join("\n")}\n\n— PM Team`;
 
     const { error } = await resend.emails.send({
       from: getFrom(),
       to: [adminEmail],
-      subject: `Resumo financeiro ${referenceMonth} – Kingdom Fight School`,
+      subject: `Resumo financeiro ${referenceMonth} – PM Team`,
       text,
+      html: wrapTransactionalEmail(inner),
+    });
+    if (error) return { error: String(error.message ?? error) };
+    return {};
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Erro ao enviar email." };
+  }
+}
+
+function escapeHtml(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function appBaseUrl(): string {
+  return (process.env.NEXT_PUBLIC_APP_URL || "https://kingdomfight.com").replace(/\/$/, "");
+}
+
+/** Novo pedido de acesso como professor: avisa os diretores técnicos da escola (e o Admin Geral, se não houver). */
+export async function sendCoachAccessRequestToDirectors(info: {
+  to: string[];
+  coachName: string;
+  coachEmail: string;
+  schoolName: string;
+  modalities: string[];
+}): Promise<{ error?: string }> {
+  const apiKey = process.env.RESEND_API_KEY;
+  const to = [...new Set(info.to.filter(Boolean))];
+  if (!apiKey || to.length === 0) return {};
+  try {
+    const { Resend } = await import("resend");
+    const resend = withoutDemoRecipients(new Resend(apiKey));
+    const mods = info.modalities.map(modalityLabel).join(", ");
+    const link = `${appBaseUrl()}/admin/coaches`;
+    const inner = `
+      <p style="margin:0 0 16px;"><strong>${escapeHtml(info.coachName)}</strong> (${escapeHtml(info.coachEmail)}) pediu acesso como professor na <strong>${escapeHtml(info.schoolName)}</strong>.</p>
+      <p style="margin:0 0 16px;">Modalidades: ${escapeHtml(mods)}</p>
+      <p style="margin:0;"><a href="${link}" style="color:${BRAND_PRIMARY};font-weight:600;">Ver o pedido em Admin › Coaches</a></p>
+    `.trim();
+    const { error } = await resend.emails.send({
+      from: getFrom(),
+      to,
+      subject: `Novo pedido de professor: ${info.coachName}`,
+      text: `${info.coachName} (${info.coachEmail}) pediu acesso como professor na ${info.schoolName}.\nModalidades: ${mods}\n\n${link}`,
+      html: wrapTransactionalEmail(inner),
+    });
+    if (error) return { error: String(error.message ?? error) };
+    return {};
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Erro ao enviar email." };
+  }
+}
+
+/** Resposta ao professor: pedido aprovado (próximo passo: contrato) ou recusado. */
+export async function sendCoachAccessDecision(info: {
+  to: string;
+  coachName: string;
+  schoolName: string;
+  approved: boolean;
+  reason?: string | null;
+}): Promise<{ error?: string }> {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey || !info.to) return {};
+  try {
+    const { Resend } = await import("resend");
+    const resend = withoutDemoRecipients(new Resend(apiKey));
+    const link = `${appBaseUrl()}/coach`;
+    const inner = info.approved
+      ? `
+      <p style="margin:0 0 16px;">Olá ${escapeHtml(info.coachName)},</p>
+      <p style="margin:0 0 16px;">O teu acesso como professor na <strong>${escapeHtml(info.schoolName)}</strong> foi aprovado.</p>
+      <p style="margin:0;"><a href="${link}" style="color:${BRAND_PRIMARY};font-weight:600;">Entrar na plataforma</a></p>
+    `.trim()
+      : `
+      <p style="margin:0 0 16px;">Olá ${escapeHtml(info.coachName)},</p>
+      <p style="margin:0 0 16px;">O teu pedido de acesso como professor na <strong>${escapeHtml(info.schoolName)}</strong> não foi aprovado.</p>
+      ${info.reason ? `<p style="margin:0 0 16px;">Motivo: ${escapeHtml(info.reason)}</p>` : ""}
+      <p style="margin:0;">Se achas que é um engano, fala com o Diretor Técnico da escola.</p>
+    `.trim();
+    const { error } = await resend.emails.send({
+      from: getFrom(),
+      to: [info.to],
+      subject: info.approved ? "Acesso de professor aprovado" : "Pedido de professor não aprovado",
+      text: info.approved
+        ? `O teu acesso como professor na ${info.schoolName} foi aprovado. ${link}`
+        : `O teu pedido de acesso como professor na ${info.schoolName} não foi aprovado.${info.reason ? ` Motivo: ${info.reason}` : ""}`,
       html: wrapTransactionalEmail(inner),
     });
     if (error) return { error: String(error.message ?? error) };

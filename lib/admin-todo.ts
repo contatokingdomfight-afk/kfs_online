@@ -11,6 +11,8 @@ import {
   buildChoosePlanMessage,
   buildDocumentsPendingMessage,
   buildDueSoonMessage,
+  buildPauseCheckInMessage,
+  buildFarewellMessage,
   buildFeesOverdueMessage,
   buildMissYouMessage,
   buildOrderPaymentMessage,
@@ -22,10 +24,13 @@ import {
 } from "@/lib/whatsapp";
 import { computeTrainingLoad } from "@/lib/training-load";
 import { loadTrainingSessions } from "@/lib/training-load.server";
-import { SCHOOL_PAYMENT_DETAILS } from "@/lib/enrollment-form";
+import { NO_SCHOOL_PAYMENT_INFO, loadSchoolsPaymentInfo, orderPaymentSchoolId } from "@/lib/school-payment-methods";
 import { lineLabel, loadOrders, orderReference } from "@/lib/retail/orders";
 import { KINGDOM_WEEK_MONTHLY_CAP } from "@/lib/drop-in-sessions-pricing";
 import { loadModalityReadiness } from "@/lib/graduation/load-modality-readiness";
+import { normalizeDueDay } from "@/lib/lisbon-payment-dates";
+import { filterSchools } from "@/lib/school-scope-rules";
+import { loadPausesByStudent, isPauseActiveOn, PAUSE_FOLLOW_UP_DAYS } from "@/lib/tuition-pause";
 import {
   ADMIN_TODO_ORDER,
   addDaysYmd,
@@ -33,9 +38,12 @@ import {
   churnRisk,
   isTuitionOverdue,
   noPlanLead,
+  PERFORMANCE_STALE_DAYS,
   tuitionDueDate,
   tuitionDueSoon,
+  TUITION_DUE_DAY,
   daysBetween,
+  inactiveFarewell,
   physicalDue,
   todoDoneKey,
   TRIAL_CONFIRM_DAYS,
@@ -111,16 +119,17 @@ export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string |
   const today = calendarDateLisbon(new Date());
   const origin = getPublicOrigin();
 
-  let studentsQuery = supabase.from("Student").select("id, userId, schoolId, status, planId, createdAt, primaryModality");
+  let studentsQuery = supabase.from("Student").select("id, userId, schoolId, status, statusChangedAt, planId, createdAt, primaryModality, paymentDueDay");
   if (schoolId) studentsQuery = studentsQuery.eq("schoolId", schoolId);
   const [{ data: rawStudents }, adminUserIds, done] = await Promise.all([studentsQuery, fetchAdminUserIdSet(supabase), loadDoneKeys(supabase)]);
-  type S = { id: string; userId: string; schoolId: string; status: string; planId: string | null; createdAt: string; primaryModality: string | null };
+  type S = { id: string; userId: string; schoolId: string; status: string; statusChangedAt: string | null; planId: string | null; createdAt: string; primaryModality: string | null; paymentDueDay?: number | null };
   const students = ((rawStudents ?? []) as S[]).filter((s) => !adminUserIds.has(s.userId));
   const withPlan = students.filter((s) => s.planId && (s.status === "ATIVO" || s.status === "INADIMPLENTE"));
   const active = withPlan.filter((s) => s.status === "ATIVO");
   const ids = withPlan.map((s) => s.id);
   const noPlan = students.filter((s) => !s.planId && s.status === "ATIVO" && noPlanLead(today, s.createdAt));
-  const profileIds = [...new Set([...students.filter((s) => s.status === "ATIVO" || s.status === "INADIMPLENTE").map((s) => s.id)])];
+  const inactive = students.filter((s) => s.status === "INATIVO" && inactiveFarewell(today, s.statusChangedAt));
+  const profileIds = [...new Set([...students.filter((s) => s.status === "ATIVO" || s.status === "INADIMPLENTE").map((s) => s.id), ...inactive.map((s) => s.id)])];
 
   const userIds = [...new Set(students.map((s) => s.userId))];
   const nameByUser = new Map<string, string>();
@@ -153,18 +162,25 @@ export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string |
     }
   }
 
+  // Dia de pagamento de cada aluno e pausas (atestado médico: nem atraso nem «a vencer»).
+  const dueDayOf = new Map(students.map((s) => [s.id, normalizeDueDay(s.paymentDueDay)]));
+  const pausesByStudent = await loadPausesByStudent(supabase, students.map((s) => s.id));
+  const pausedNow = new Set([...pausesByStudent.entries()].filter(([, ps]) => ps.some((p) => isPauseActiveOn(p, today))).map(([id]) => id));
+
   // --- Pagamentos em atraso (mensalidades, como a inadimplência do painel) ---
   const late = new Map<string, { total: number; months: string[] }>();
-  const dueSoon = new Map<string, { total: number; ref: string; daysLeft: number }>();
+  const dueSoon = new Map<string, { total: number; ref: string; daysLeft: number; dueDay: number }>();
   for (const part of chunks(ids, 200)) {
     const { data } = await supabase.from("Payment").select("studentId, amount, referenceMonth").eq("status", "LATE").eq("paymentType", "TUITION").in("studentId", part);
     for (const p of (data ?? []) as { studentId: string; amount: number | string; referenceMonth: string | null }[]) {
       const ref = p.referenceMonth ? String(p.referenceMonth).slice(0, 7) : null;
-      // A mensalidade é criada no dia 1 mas só vence no dia 8: antes disso não está em atraso.
-      if (ref && !isTuitionOverdue(today, ref)) {
-        const soon = tuitionDueSoon(today, ref);
+      if (pausedNow.has(p.studentId)) continue;
+      const dueDay = dueDayOf.get(p.studentId) ?? TUITION_DUE_DAY;
+      // A mensalidade é criada no dia 1 mas só vence no dia de pagamento do aluno: antes disso não está em atraso.
+      if (ref && !isTuitionOverdue(today, ref, dueDay)) {
+        const soon = tuitionDueSoon(today, ref, dueDay);
         if (soon) {
-          const d = dueSoon.get(p.studentId) ?? { total: 0, ref, daysLeft: soon.daysLeft };
+          const d = dueSoon.get(p.studentId) ?? { total: 0, ref, daysLeft: soon.daysLeft, dueDay };
           d.total += Number(p.amount) || 0;
           dueSoon.set(p.studentId, d);
         }
@@ -287,6 +303,7 @@ export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string |
       orderCustomer.set(r.id, { name: uName.get(r.userId) ?? "—", phone: phoneOf.get(r.id) ?? null });
     }
   }
+  const orderPayment = await loadSchoolsPaymentInfo(orderRows.map((o) => orderPaymentSchoolId(o.schoolId)));
   const encomendas: AdminTodoItem[] = orderRows
     .map((o) => {
       const c = o.studentId ? orderCustomer.get(o.studentId) : null;
@@ -300,9 +317,7 @@ export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string |
         descriptor: [...new Set(o.lines.map((l) => l.productName))].join(", "),
         total,
         items,
-        iban: SCHOOL_PAYMENT_DETAILS.iban,
-        recipient: SCHOOL_PAYMENT_DETAILS.recipientName,
-        revolut: SCHOOL_PAYMENT_DETAILS.revolutTag,
+        payment: orderPayment.get(orderPaymentSchoolId(o.schoolId)) ?? NO_SCHOOL_PAYMENT_INFO,
       });
       return {
         kind: "encomendas" as const,
@@ -324,7 +339,7 @@ export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string |
     .sort((a, b) => b.urgency - a.urgency);
   const ordersTotal = orderRows.reduce((acc, o) => (encomendas.some((e) => e.orderId === o.id) ? acc + o.totalAmount : acc), 0);
 
-  // --- Em risco de sair: ativos com plano sem treinar há 14+ dias ---
+  // --- Em risco de sair: ativos com plano sem treinar há 7+ dias ---
   const lastTraining = new Map<string, string>();
   const recentCount = new Map<string, number>();
   const datesByStudent = new Map<string, string[]>();
@@ -354,7 +369,9 @@ export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string |
     lastTraining.set(id, last);
     recentCount.set(id, dates.filter((d) => daysBetween(d, last) <= 56).length);
   }
+  // Quem está em pausa (atestado médico) não conta: já é acompanhado no quadro «Pausas».
   const risco: AdminTodoItem[] = active
+    .filter((s) => !pausedNow.has(s.id))
     .map((s) => {
       const last = lastTraining.get(s.id) ?? null;
       const r = churnRisk({ today, lastTraining: last, createdAt: s.createdAt });
@@ -381,6 +398,29 @@ export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string |
       };
     })
     .filter((x): x is NonNullable<typeof x> => x !== null)
+    .filter(notDone)
+    .sort((a, b) => b.urgency - a.urgency);
+
+  // --- Alunos inativados: mensagem de despedida; só sai da lista quando for removido do grupo de WhatsApp ---
+  const inativos: AdminTodoItem[] = inactive
+    .map((s) => {
+      const { days } = inactiveFarewell(today, s.statusChangedAt)!;
+      const hasPhone = Boolean(phoneByStudent.get(s.id));
+      return {
+        kind: "inativos" as const,
+        key: todoDoneKey("inativos", { id: s.id, ref: String(s.statusChangedAt).slice(0, 10), today }),
+        studentId: s.id,
+        name: nameOf(s),
+        cells: [
+          { text: s.primaryModality ? MODALITY_LABELS[s.primaryModality] ?? s.primaryModality : "—" },
+          { text: days === 0 ? "hoje" : `há ${days} ${dayWord(days)}` },
+          { text: hasPhone ? "com telefone" : "sem telefone", tone: hasPhone ? undefined : ("amber" as const) },
+        ],
+        urgency: days,
+        whatsappUrl: wa(s.id, buildFarewellMessage(firstName(nameOf(s)))),
+        href: `/admin/alunos/${s.id}`,
+      };
+    })
     .filter(notDone)
     .sort((a, b) => b.urgency - a.urgency);
 
@@ -414,16 +454,16 @@ export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string |
   for (const part of chunks(ids, 200)) {
     const [{ data: waivers }, { data: agreements }, { data: forms }] = await Promise.all([
       supabase.from("StudentWaiver").select("studentId, waiverSigned").in("studentId", part),
-      supabase.from("StudentMembershipAgreement").select("studentId, agreementSigned, agreementVersion").in("studentId", part),
+      supabase.from("StudentMembershipAgreement").select("studentId, agreementSigned, agreementVersion, contractParty").in("studentId", part),
       supabase.from("StudentEnrollmentForm").select("studentId, formCompleted, formVersion").in("studentId", part),
     ]);
     const w = new Map(((waivers ?? []) as { studentId: string; waiverSigned: boolean }[]).map((r) => [r.studentId, Boolean(r.waiverSigned)]));
-    const a = new Map(((agreements ?? []) as { studentId: string; agreementSigned: boolean; agreementVersion: string | null }[]).map((r) => [r.studentId, r]));
+    const a = new Map(((agreements ?? []) as { studentId: string; agreementSigned: boolean; agreementVersion: string | null; contractParty: unknown }[]).map((r) => [r.studentId, r]));
     const f = new Map(((forms ?? []) as { studentId: string; formCompleted: boolean; formVersion: string | null }[]).map((r) => [r.studentId, r]));
     for (const id of part) {
       docs.set(id, {
         form: isEnrollmentFormCurrent(f.get(id) ?? null, settings.enrollmentFormVersion),
-        agreement: isMembershipAgreementCurrent(a.get(id) ?? null, settings.membershipAgreementVersion),
+        agreement: isMembershipAgreementCurrent(a.get(id) ?? null, settings.membershipAgreementVersion, withPlan.find((s) => s.id === id)?.schoolId),
         waiver: w.get(id) ?? false,
       });
     }
@@ -467,6 +507,7 @@ export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string |
     for (const r of (reqs ?? []) as { studentId: string }[]) pendingRequest.add(r.studentId);
   }
   const fisicas: AdminTodoItem[] = active
+    .filter((s) => !pausedNow.has(s.id)) // em pausa (atestado): não faz avaliação
     .map((s) => {
       const last = latestAssessment.get(s.id);
       const due = last ? physicalDue(today, last.nextDueAt) : null;
@@ -492,12 +533,75 @@ export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string |
     .filter(notDone)
     .sort((a, b) => b.urgency - a.urgency);
 
+  // --- Performance por avaliar: a treinar nos últimos 30 dias e sem AthleteEvaluation há 30+ dias (ou nunca) ---
+  const staleSince = addDaysYmd(today, -PERFORMANCE_STALE_DAYS);
+  const evalCandidates = active.filter((s) => (lastTraining.get(s.id) ?? "") >= staleSince);
+  const athleteByStudent = new Map<string, string>();
+  const lastEvalByAthlete = new Map<string, string>();
+  for (const part of chunks(evalCandidates.map((s) => s.id), 200)) {
+    const { data } = await supabase.from("Athlete").select("id, studentId").in("studentId", part);
+    for (const a of (data ?? []) as { id: string; studentId: string }[]) athleteByStudent.set(a.studentId, a.id);
+  }
+  for (const part of chunks([...athleteByStudent.values()], 100)) {
+    for (let offset = 0; ; offset += 1000) {
+      const { data } = await supabase
+        .from("AthleteEvaluation")
+        .select("athleteId, created_at")
+        .in("athleteId", part)
+        .gte("created_at", `${since}T00:00:00Z`)
+        .range(offset, offset + 999);
+      const batch = (data ?? []) as { athleteId: string; created_at: string }[];
+      for (const e of batch) {
+        const d = String(e.created_at).slice(0, 10);
+        if (d > (lastEvalByAthlete.get(e.athleteId) ?? "")) lastEvalByAthlete.set(e.athleteId, d);
+      }
+      if (batch.length < 1000) break;
+    }
+  }
+  const performance: AdminTodoItem[] = evalCandidates
+    .map((s) => {
+      const athleteId = athleteByStudent.get(s.id);
+      const lastEval = athleteId ? lastEvalByAthlete.get(athleteId) ?? null : null;
+      const days = lastEval ? daysBetween(lastEval, today) : null;
+      if (days != null && days < PERFORMANCE_STALE_DAYS) return null;
+      const lastTrain = lastTraining.get(s.id)!;
+      const trainDays = daysBetween(lastTrain, today);
+      return {
+        kind: "performance" as const,
+        key: todoDoneKey("performance", { id: s.id, today }),
+        studentId: s.id,
+        name: nameOf(s),
+        cells: [
+          { text: s.primaryModality ? MODALITY_LABELS[s.primaryModality] ?? s.primaryModality : "—" },
+          // Só lemos 6 meses de avaliações: sem nenhuma nesse período = «nunca / há mais de 6 meses».
+          { text: days == null ? "nunca (ou há mais de 6 meses)" : `há ${days} ${dayWord(days)}`, tone: days == null || days >= 60 ? ("red" as const) : ("amber" as const) },
+          { text: trainDays === 0 ? "hoje" : `há ${trainDays} ${dayWord(trainDays)}` },
+        ],
+        urgency: days ?? 10_000,
+        whatsappUrl: null,
+        href: `/coach/alunos/${s.id}`,
+      };
+    })
+    .filter((x): x is NonNullable<typeof x> => x !== null)
+    .filter(notDone)
+    .sort((a, b) => b.urgency - a.urgency);
+
+  // TrialClass não tem schoolId: a escola vem da aula (lessonId). Com escola escolhida, só as
+  // inscrições em aulas dessa escola (igual a /admin/experimentais); sem isto o diretor via as das outras.
+  const trialLessonScope = schoolId
+    ? ((await supabase.from("Lesson").select("id").eq("schoolId", schoolId)).data ?? []).map((l) => l.id as string)
+    : null;
+
   // --- Experimentais por confirmar (hoje e próximos dias) ---
-  const { data: upcomingTrials } = await supabase
-    .from("TrialClass")
-    .select("id, name, contact, modality, lessonDate, lessonId, acceptedAt, convertedToStudent")
-    .gte("lessonDate", today)
-    .lte("lessonDate", addDaysYmd(today, TRIAL_CONFIRM_DAYS));
+  const { data: upcomingTrials } = await filterSchools(
+    supabase
+      .from("TrialClass")
+      .select("id, name, contact, modality, lessonDate, lessonId, acceptedAt, convertedToStudent")
+      .gte("lessonDate", today)
+      .lte("lessonDate", addDaysYmd(today, TRIAL_CONFIRM_DAYS)),
+    trialLessonScope,
+    "lessonId"
+  );
   const upcoming = ((upcomingTrials ?? []) as { id: string; name: string; contact: string | null; modality: string | null; lessonDate: string | null; lessonId: string | null; acceptedAt: string | null; convertedToStudent: boolean | null }[]).filter(
     (t) => !t.convertedToStudent && t.lessonDate
   );
@@ -541,11 +645,15 @@ export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string |
     .sort((a, b) => b.urgency - a.urgency);
 
   // --- Experimentais por converter ---
-  const { data: trials } = await supabase
-    .from("TrialClass")
-    .select("id, name, contact, modality, lessonDate, convertedToStudent")
-    .gte("lessonDate", addDaysYmd(today, -14))
-    .lte("lessonDate", today);
+  const { data: trials } = await filterSchools(
+    supabase
+      .from("TrialClass")
+      .select("id, name, contact, modality, lessonDate, convertedToStudent")
+      .gte("lessonDate", addDaysYmd(today, -14))
+      .lte("lessonDate", today),
+    trialLessonScope,
+    "lessonId"
+  );
   const experimentais: AdminTodoItem[] = ((trials ?? []) as { id: string; name: string; contact: string | null; modality: string | null; lessonDate: string | null; convertedToStudent: boolean | null }[])
     .map((t) => {
       const r = trialToConvert(today, t.lessonDate, Boolean(t.convertedToStudent));
@@ -570,12 +678,12 @@ export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string |
     .filter(notDone)
     .sort((a, b) => b.urgency - a.urgency);
 
-  // --- Mensalidades a vencer (nos 3 dias antes do dia 8) ---
+  // --- Mensalidades a vencer (nos 3 dias antes do dia de pagamento de cada aluno) ---
   const vencer: AdminTodoItem[] = withPlan
     .filter((s) => dueSoon.has(s.id))
     .map((s) => {
       const d = dueSoon.get(s.id)!;
-      const dueLabel = d.daysLeft === 0 ? "hoje" : d.daysLeft === 1 ? "amanhã" : `a ${shortDate(tuitionDueDate(d.ref))}`;
+      const dueLabel = d.daysLeft === 0 ? "hoje" : d.daysLeft === 1 ? "amanhã" : `a ${shortDate(tuitionDueDate(d.ref, d.dueDay))}`;
       return {
         kind: "vencer" as const,
         key: todoDoneKey("vencer", { id: s.id, ref: d.ref, today }),
@@ -655,7 +763,8 @@ export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string |
     .sort((a, b) => b.urgency - a.urgency);
 
   // --- Aptos para exame (modalidades com graduação publicada, sem convocatória ativa) ---
-  const inScope = new Set(active.map((s) => s.id));
+  // Em pausa (atestado) fica de fora: não vai ser convocado enquanto estiver de baixa.
+  const inScope = new Set(active.filter((s) => !pausedNow.has(s.id)).map((s) => s.id));
   const { data: publishedTemplates } = await supabase.from("GraduationTemplate").select("modalityCode").eq("isPublished", true);
   const exame: AdminTodoItem[] = [];
   for (const t of (publishedTemplates ?? []) as { modalityCode: string }[]) {
@@ -705,6 +814,40 @@ export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string |
     .filter(notDone)
     .sort((a, b) => b.urgency - a.urgency);
 
+  // --- Pausas (atestado médico): regressos recentes (data ou 1.º check-in) e acompanhamento
+  //     de 15 em 15 dias por WhatsApp enquanto a pausa dura (cada «Feito» vale para 15 dias) ---
+  const pausas: AdminTodoItem[] = [];
+  for (const s of students) {
+    for (const p of pausesByStudent.get(s.id) ?? []) {
+      const since = daysBetween(p.startDate, today);
+      const returnedRecently = Boolean(p.endDate && p.endDate <= today && daysBetween(p.endDate, today) <= 3);
+      const followUp = isPauseActiveOn(p, today) && since >= PAUSE_FOLLOW_UP_DAYS;
+      if (!returnedRecently && !followUp) continue;
+      const cycle = Math.floor(since / PAUSE_FOLLOW_UP_DAYS);
+      const sinceLabel = since >= 60 ? `há ${Math.floor(since / 30)} meses` : `há ${since} dias`;
+      pausas.push({
+        kind: "pausas" as const,
+        key: todoDoneKey("pausas", { id: s.id, ref: returnedRecently ? `${p.id}:fim` : `${p.id}:${cycle}`, today }),
+        studentId: s.id,
+        name: nameOf(s),
+        cells: [
+          { text: shortDate(p.startDate) },
+          { text: p.endDate ? shortDate(p.endDate) : p.expectedEndDate ? `prev. ${shortDate(p.expectedEndDate)}` : "sem data" },
+          returnedRecently
+            ? { text: `Regressou a ${shortDate(p.endDate!)}`, tone: "green" as const }
+            : { text: `Em pausa ${sinceLabel}`, tone: since >= 90 && !p.expectedEndDate ? ("amber" as const) : undefined },
+        ],
+        urgency: returnedRecently ? 1000 : since,
+        whatsappUrl: returnedRecently ? null : wa(s.id, buildPauseCheckInMessage(firstName(nameOf(s)))),
+        href: `/admin/alunos/${s.id}`,
+      });
+    }
+  }
+  pausas.sort((a, b) => b.urgency - a.urgency);
+  const pausasVisible = pausas.filter(notDone);
+  pausas.length = 0;
+  pausas.push(...pausasVisible);
+
   const groups: Record<AdminTodoKind, AdminTodoGroup> = {
     pagamentos: {
       kind: "pagamentos", tone: "red", title: "Pagamentos em atraso", items: pagamentos,
@@ -726,14 +869,20 @@ export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string |
     },
     vencer: {
       kind: "vencer", tone: "amber", title: "Mensalidades a vencer", items: vencer,
-      summary: vencer.length ? "Vencem nos próximos 3 dias (prazo: dia 8)" : "",
-      info: "Mensalidades do mês ainda por pagar a 3 dias ou menos do prazo (dia 8). Um lembrete antes evita atrasos.",
+      summary: vencer.length ? "Vencem nos próximos 3 dias (prazo: dia de pagamento de cada aluno)" : "",
+      info: "Mensalidades do mês ainda por pagar a 3 dias ou menos do dia de pagamento do aluno. Um lembrete antes evita atrasos.",
       columns: ["Aluno", "Plano", "Valor", "Prazo", ""],
     },
+    pausas: {
+      kind: "pausas", tone: "blue", title: "Pausas", items: pausas,
+      summary: pausas.length ? "Acompanhar quem está de baixa (de 15 em 15 dias) e regressos" : "",
+      info: "Alunos em pausa de mensalidade (ex.: atestado médico). A cada 15 dias de pausa aparecem para uma mensagem de acompanhamento por WhatsApp; «Feito» esconde até aos 15 dias seguintes. Também mostra quem regressou nos últimos 3 dias (pela data prevista ou pelo primeiro check-in) — a cobrança volta no dia de pagamento.",
+      columns: ["Aluno", "Desde", "Regresso", "Situação", ""],
+    },
     semana: {
-      kind: "semana", tone: "amber", title: "Kingdom Week no limite", items: semana,
+      kind: "semana", tone: "amber", title: "Pack 5 Aulas no limite", items: semana,
       summary: semana.length ? "Na última aula do mês (ou já esgotaram)" : "",
-      info: "Alunos do plano Kingdom Week (5 aulas/mês) que já fizeram a 4.ª aula do mês ou esgotaram o limite. Avisa por WhatsApp e, se quiserem treinar mais, concede aulas extra na ficha. Volta a aparecer se fizerem mais uma aula.",
+      info: "Alunos do plano Pack 5 Aulas (5 aulas/mês) que já fizeram a 4.ª aula do mês ou esgotaram o limite. Avisa por WhatsApp e, se quiserem treinar mais, concede aulas extra na ficha. Volta a aparecer se fizerem mais uma aula.",
       columns: ["Aluno", "Aulas", "Estado", "Mês", ""],
     },
     semplano: {
@@ -756,9 +905,15 @@ export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string |
     },
     risco: {
       kind: "risco", tone: "red", title: "Em risco de sair", items: risco,
-      summary: risco.length ? "Sem treinar há mais de 14 dias, com plano ativo" : "",
-      info: "Alunos ativos com plano cujo último treino confirmado foi há 14 dias ou mais (ou que nunca treinaram). Ao marcar «Feito», só volta se o aluno treinar e deixar outra vez.",
+      summary: risco.length ? "Sem treinar há mais de 7 dias, com plano ativo" : "",
+      info: "Alunos ativos com plano cujo último treino confirmado foi há 7 dias ou mais (ou que nunca treinaram). Ao marcar «Feito», só volta se o aluno treinar e deixar outra vez.",
       columns: ["Aluno", "Modalidade", "Último treino", "Antes treinava", "Plano", ""],
+    },
+    inativos: {
+      kind: "inativos", tone: "amber", title: "Alunos inativados", items: inativos,
+      summary: inativos.length ? "Enviar a despedida e remover do grupo de WhatsApp" : "",
+      info: "Alunos que passaram a inativos nos últimos 90 dias (à mão ou por 2+ meses em atraso). Envia a mensagem de despedida e, depois, remove-os do grupo de WhatsApp. Só marca «Removido do grupo» no fim: é isso que tira o aluno da lista.",
+      columns: ["Aluno", "Modalidade", "Inativado", "Contacto", ""],
     },
     carga: {
       kind: "carga", tone: "amber", title: "Carga de treino alta", items: carga,
@@ -777,6 +932,12 @@ export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string |
       summary: fisicas.length ? "Vencem nos próximos 30 dias ou já venceram" : "",
       info: "A avaliação física renova a cada 6 meses. Aparecem os alunos ativos cuja próxima avaliação vence nos próximos 30 dias ou já passou.",
       columns: ["Aluno", "Última", "Vencimento", "Pedido", ""],
+    },
+    performance: {
+      kind: "performance", tone: "blue", title: "Performance por avaliar", items: performance,
+      summary: performance.length ? `A treinar e sem avaliação de performance há ${PERFORMANCE_STALE_DAYS}+ dias` : "",
+      info: `Alunos ativos que treinaram nos últimos ${PERFORMANCE_STALE_DAYS} dias e cuja última avaliação de performance foi há ${PERFORMANCE_STALE_DAYS} dias ou mais (ou que nunca foram avaliados). Ao marcar «Feito», volta na semana seguinte se continuar por avaliar.`,
+      columns: ["Aluno", "Modalidade", "Última avaliação", "Último treino", ""],
     },
     confirmar: {
       kind: "confirmar", tone: "amber", title: "Experimentais por confirmar", items: confirmar,

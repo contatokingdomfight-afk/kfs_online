@@ -1,5 +1,6 @@
 "use server";
 
+import { schoolAccessErrorForRows, schoolAccessErrorForStudent } from "@/lib/school-scope";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentDbUser } from "@/lib/auth/get-current-user";
 import { adminPermissionError, adminPermissionErrorOrSchoolAssistant } from "@/lib/permissions/assert";
@@ -13,12 +14,14 @@ import {
   assertStudentEligibleForCrossModalityCheckIn,
 } from "@/lib/coach-lesson-eligible-students";
 import { getAdminClientOrNull } from "@/lib/supabase/admin";
+import { LESSON_FOCUS_MAX, isLessonFocus, parseRpe } from "@/lib/rpe-labels";
 import { assertEvaluationNotRateLimited } from "@/lib/evaluation-rate-limit";
 import {
   assertStudentEligibleForCoachLessonCheckIn,
   assertStudentMonthlyCheckInAllowed,
 } from "@/lib/drop-in-check-in-access";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { coachLateCheckInDateError } from "@/lib/coach-late-check-in";
 
 async function assertMonthlyCheckInLimitNotExceeded(
   supabase: SupabaseClient,
@@ -108,6 +111,7 @@ export async function setAttendanceStatus(
   attendanceId: string,
   status: "CONFIRMED" | "ABSENT"
 ): Promise<{ error?: string }> {
+  { const schoolErr = await attendanceSchoolError(attendanceId); if (schoolErr) return { error: schoolErr }; }
   const dbUser = await getCurrentDbUser();
   if (!dbUser) return { error: "Sessão inválida." };
 
@@ -175,11 +179,15 @@ export async function coachCheckInStudent(
   studentId: string,
   options?: { crossModality?: boolean }
 ): Promise<{ error?: string }> {
+  { const schoolErr = await schoolAccessErrorForRows("Lesson", lessonId ? [lessonId] : []); if (schoolErr) return { error: schoolErr }; }
+  { const schoolErr = await schoolAccessErrorForStudent(studentId); if (schoolErr) return { error: schoolErr }; }
   const dbUser = await getCurrentDbUser();
   if (!dbUser) return { error: "Sessão inválida." };
 
   const occ = occurrenceDate.slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(occ)) return { error: "Data da aula inválida." };
+  const lateErr = coachLateCheckInDateError(occ);
+  if (lateErr) return { error: lateErr };
 
   const supabase = await createClient();
   const access = await assertCoachCanManageLesson(supabase, dbUser, lessonId);
@@ -273,7 +281,9 @@ export async function coachCheckInStudentFromForm(
   formData: FormData
 ): Promise<{ error?: string } | null> {
   const lessonId = (formData.get("lessonId") as string)?.trim();
+  { const schoolErr = await schoolAccessErrorForRows("Lesson", lessonId ? [lessonId] : []); if (schoolErr) return { error: schoolErr }; }
   const studentId = (formData.get("studentId") as string)?.trim();
+  { const schoolErr = await schoolAccessErrorForStudent(studentId); if (schoolErr) return { error: schoolErr }; }
   const occurrenceDate = (formData.get("occurrenceDate") as string)?.trim().slice(0, 10) ?? "";
   const crossModality = formData.get("crossModality") === "true";
   if (!lessonId || !studentId) return { error: "Dados inválidos." };
@@ -302,7 +312,9 @@ export async function saveEvaluationFromLesson(
   if (dbUser.role === "COACH" && !currentCoachId) return { error: "Perfil de coach não encontrado." };
 
   const lessonId = (formData.get("lessonId") as string)?.trim();
+  { const schoolErr = await schoolAccessErrorForRows("Lesson", lessonId ? [lessonId] : []); if (schoolErr) return { error: schoolErr }; }
   const studentId = (formData.get("studentId") as string)?.trim();
+  { const schoolErr = await schoolAccessErrorForStudent(studentId); if (schoolErr) return { error: schoolErr }; }
   const modality = (formData.get("modality") as string)?.trim();
   const scoresJson = (formData.get("scoresJson") as string)?.trim() || null;
   const note = (formData.get("note") as string)?.trim() || null;
@@ -414,14 +426,18 @@ export async function setCoachRpeFromForm(
   formData: FormData
 ): Promise<{ error?: string; updated?: number }> {
   const lessonId = String(formData.get("lessonId") ?? "").trim();
+  { const schoolErr = await schoolAccessErrorForRows("Lesson", lessonId ? [lessonId] : []); if (schoolErr) return { error: schoolErr }; }
   const occurrenceDate = String(formData.get("occurrenceDate") ?? "").trim().slice(0, 10);
-  const rpe = Number(formData.get("rpe"));
+  const rpe = parseRpe(formData.get("rpe"));
   const attendanceIds = formData
     .getAll("attendanceId")
     .map((v) => String(v).trim())
     .filter(Boolean);
   if (!lessonId || !/^\d{4}-\d{2}-\d{2}$/.test(occurrenceDate) || attendanceIds.length === 0) return { error: "Dados inválidos." };
-  if (!Number.isInteger(rpe) || rpe < 1 || rpe > 10) return { error: "Escolhe um esforço de 1 a 10." };
+  const clear = formData.get("clear") === "1";
+  // «quiet»: nota de um aluno na linha — o ecrã já mostra o valor; o cliente atualiza a página em segundo plano.
+  const quiet = formData.get("quiet") === "1";
+  if (rpe == null && !clear) return { error: "Escolhe uma nota de 1 a 10." };
 
   const dbUser = await getCurrentDbUser();
   if (!dbUser) return { error: "Sessão inválida." };
@@ -430,6 +446,26 @@ export async function setCoachRpeFromForm(
   if (access.error) return { error: access.error };
 
   const ids = attendanceIds.slice(0, 200);
+
+  // «Desfazer» de uma nota do coach que antes não existia: apaga-a (a do aluno nunca é tocada).
+  if (clear) {
+    const { error: e1 } = await supabase
+      .from("Attendance")
+      .update({ coachRpe: null })
+      .in("id", ids)
+      .eq("lessonId", lessonId)
+      .eq("occurrenceDate", occurrenceDate);
+    const { error: e2 } = await supabase
+      .from("Attendance")
+      .update({ rpe: null, rpeRecordedAt: null, rpeSource: null })
+      .in("id", ids)
+      .eq("lessonId", lessonId)
+      .eq("occurrenceDate", occurrenceDate)
+      .eq("rpeSource", "COACH");
+    if (e1 || e2) return { error: (e1 ?? e2)!.message };
+    if (!quiet) revalidatePath("/coach/aula");
+    return { updated: ids.length };
+  }
 
   // 1) A nota do professor fica sempre guardada à parte (permite compará-la com a do aluno).
   const { data: coachRows, error: coachErr } = await supabase
@@ -459,7 +495,49 @@ export async function setCoachRpeFromForm(
     return { error: error.message };
   }
 
-  revalidatePath("/coach/aula");
-  revalidatePath("/coach/carga");
+  if (!quiet) {
+    revalidatePath("/coach/aula");
+    revalidatePath("/coach/carga");
+  }
   return { updated: (coachRows ?? []).length };
+}
+
+/** Multi-escola: a presença pertence à escola da aula. */
+async function attendanceSchoolError(attendanceId: string): Promise<string | null> {
+  const admin = getAdminClientOrNull().client;
+  if (!admin || !attendanceId) return null;
+  const { data } = await admin.from("Attendance").select("lessonId").eq("id", attendanceId).maybeSingle();
+  return data?.lessonId ? schoolAccessErrorForRows("Lesson", [data.lessonId as string]) : null;
+}
+
+/** Foco da aula num dia (até 2: Técnica, Tática, Sparring, Físico). Lista vazia apaga. */
+export async function setLessonFocusAction(input: {
+  lessonId: string;
+  occurrenceDate: string;
+  focus: string[];
+}): Promise<{ error?: string }> {
+  const lessonId = String(input.lessonId ?? "").trim();
+  const occurrenceDate = String(input.occurrenceDate ?? "").trim().slice(0, 10);
+  const focus = [...new Set((input.focus ?? []).filter(isLessonFocus))].slice(0, LESSON_FOCUS_MAX);
+  if (!lessonId || !/^\d{4}-\d{2}-\d{2}$/.test(occurrenceDate)) return { error: "Dados inválidos." };
+  { const schoolErr = await schoolAccessErrorForRows("Lesson", [lessonId]); if (schoolErr) return { error: schoolErr }; }
+
+  const dbUser = await getCurrentDbUser();
+  if (!dbUser) return { error: "Sessão inválida." };
+  const supabase = await createClient();
+  const access = await assertCoachCanManageLesson(supabase, dbUser, lessonId);
+  if (access.error) return { error: access.error };
+
+  const admin = getAdminClientOrNull().client;
+  if (!admin) return { error: "Configuração do servidor em falta." };
+  const { error } = focus.length
+    ? await admin
+        .from("LessonOccurrenceFocus")
+        .upsert({ lessonId, occurrenceDate, focus, setByUserId: dbUser.id, updatedAt: new Date().toISOString() }, { onConflict: "lessonId,occurrenceDate" })
+    : await admin.from("LessonOccurrenceFocus").delete().eq("lessonId", lessonId).eq("occurrenceDate", occurrenceDate);
+  if (error) {
+    console.error("setLessonFocusAction error:", error);
+    return { error: error.message };
+  }
+  return {};
 }

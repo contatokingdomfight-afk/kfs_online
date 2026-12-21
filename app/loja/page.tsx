@@ -1,4 +1,7 @@
+import { STORE_ENABLED } from "@/lib/retail/store-flag";
+import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { publicPageMetadata } from "@/lib/seo/public-metadata";
 import Link from "next/link";
 import { Dumbbell, Package, Shirt, ShoppingBag, Tag } from "lucide-react";
 import { getAdminClientOrNull } from "@/lib/supabase/admin";
@@ -7,14 +10,15 @@ import { PRODUCT_CATEGORIES, PRODUCT_CATEGORY_LABELS_PT, type ProductCategory } 
 import { euro, loadShopProducts, type ShopProduct } from "@/lib/retail/public-shop";
 import { LojaHeader } from "@/components/loja/LojaHeader";
 import { PublicSiteFooter } from "@/components/PublicSiteFooter";
+import { optimizedImageSrc } from "@/lib/optimized-image";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Loja | Kingdom Fight School",
-  description: "Equipamento, vestuário e acessórios da Kingdom Fight School. Encomenda online e levanta na escola, em Sintra.",
-  alternates: { canonical: "/loja" },
-};
+export const metadata: Metadata = publicPageMetadata({
+  title: "Loja | PM Team",
+  description: "Equipamento, vestuário e acessórios da PM Team. Encomenda online e levanta na escola, em Sintra.",
+  path: "/loja",
+});
 
 const CATEGORY_STYLE: Record<ProductCategory, { bg: string; fg: string }> = {
   EQUIPAMENTO: { bg: "linear-gradient(135deg, #2a1215 0%, #7f1d1d 100%)", fg: "#fca5a5" },
@@ -31,6 +35,7 @@ function CategoryIcon({ category, size }: { category: ProductCategory; size: num
 }
 
 export default async function LojaPublicaPage({ searchParams }: { searchParams: Promise<{ cat?: string }> }) {
+  if (!STORE_ENABLED) notFound(); // Loja oculta na rede (lib/retail/store-flag.ts).
   const { cat } = await searchParams;
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
@@ -45,7 +50,7 @@ export default async function LojaPublicaPage({ searchParams }: { searchParams: 
       <LojaHeader loggedIn={Boolean(auth.user)} />
       <section style={{ padding: "36px 16px", background: "linear-gradient(135deg, #2a1215 0%, var(--bg) 70%)", borderBottom: "1px solid var(--border)" }}>
         <div style={{ maxWidth: 1072, margin: "0 auto" }}>
-          <h1 style={{ margin: 0, fontSize: "clamp(24px, 6vw, 34px)", fontWeight: 800 }}>Loja Kingdom Fight School</h1>
+          <h1 style={{ margin: 0, fontSize: "clamp(24px, 6vw, 34px)", fontWeight: 800 }}>Loja PM Team</h1>
           <p style={{ margin: "8px 0 0", fontSize: 15, color: "var(--text-secondary)", maxWidth: 520 }}>
             Equipamento, vestuário e acessórios. Encomenda online, paga por transferência ou na secretaria e levanta na escola, em Sintra.
           </p>
@@ -107,7 +112,7 @@ export default async function LojaPublicaPage({ searchParams }: { searchParams: 
                     >
                       {p.imageUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element -- foto do bucket público, já reduzida no envio
-                        <img src={p.imageUrl} alt={p.name} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                        <img src={optimizedImageSrc(p.imageUrl, 640)} alt={p.name} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
                       ) : (
                         <CategoryIcon category={p.category} size={46} />
                       )}

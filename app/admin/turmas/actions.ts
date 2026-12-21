@@ -1,5 +1,7 @@
 "use server";
 
+import { schoolModalityCodes } from "@/lib/school-modalities";
+import { getSchoolScope, canAccessSchool, schoolAccessErrorForRows } from "@/lib/school-scope";
 import { createClient } from "@/lib/supabase/server";
 import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { getCurrentDbUser } from "@/lib/auth/get-current-user";
@@ -39,6 +41,7 @@ export async function createLesson(formData: FormData) {
   const coachIdsRaw = formData.getAll("coachIds");
   const coachIds = coachIdsRaw.map((x) => String(x).trim()).filter(Boolean);
   const schoolId = (formData.get("schoolId") as string)?.trim() || null;
+  if (!canAccessSchool(await getSchoolScope(), schoolId)) return { error: "Não autorizado: escola fora do teu acesso." };
   const locationId = (formData.get("locationId") as string)?.trim() || null;
   const capacityStr = formData.get("capacity") as string | null;
   const planningNotes = (formData.get("planningNotes") as string) || null;
@@ -56,6 +59,9 @@ export async function createLesson(formData: FormData) {
   }
   if (!schoolId) {
     return { error: "Seleciona uma escola para a aula." };
+  }
+  if (!(await schoolModalityCodes(supabase, schoolId)).has(modality)) {
+    return { error: "Esta modalidade não está ligada nesta escola (A minha escola → Configuração)." };
   }
 
   for (const cid of coachIds) {
@@ -157,6 +163,7 @@ export async function updateLesson(
   if (permErr) return { error: permErr };
 
   const lessonId = (formData.get("lessonId") as string)?.trim();
+  { const schoolErr = await schoolAccessErrorForRows("Lesson", lessonId ? [lessonId] : []); if (schoolErr) return { error: schoolErr }; }
   const modality = (formData.get("modality") as string)?.trim();
   const date = (formData.get("date") as string)?.trim();
   const startTime = (formData.get("startTime") as string)?.trim();
@@ -177,8 +184,16 @@ export async function updateLesson(
   if (coachIds.length === 0) return { error: "Seleciona pelo menos um professor." };
 
   const supabase = getSupabaseForAdminWrite() ?? (await createClient());
-  const { data: existingLesson } = await supabase.from("Lesson").select("isOneOff").eq("id", lessonId).maybeSingle();
+  const { data: existingLesson } = await supabase.from("Lesson").select("isOneOff, schoolId, modality").eq("id", lessonId).maybeSingle();
   const isOneOffLesson = Boolean((existingLesson as { isOneOff?: boolean } | null)?.isOneOff);
+  const lessonSchoolId = (existingLesson as { schoolId?: string | null } | null)?.schoolId ?? null;
+  if (
+    lessonSchoolId &&
+    modality !== (existingLesson as { modality?: string } | null)?.modality &&
+    !(await schoolModalityCodes(supabase, lessonSchoolId)).has(modality)
+  ) {
+    return { error: "Esta modalidade não está ligada nesta escola (A minha escola → Configuração)." };
+  }
 
   if (isOneOffLesson && !date) {
     return { error: "Preencha a data da aula única." };
@@ -227,5 +242,6 @@ export async function deleteLesson(lessonId: string, returnQuery?: string): Prom
   }
   const permErr = await adminPermissionError("admin:turmas:write");
   if (permErr) return { error: permErr };
+  { const schoolErr = await schoolAccessErrorForRows("Lesson", [lessonId]); if (schoolErr) return { error: schoolErr }; }
   return performDeleteLesson(lessonId, returnQuery);
 }

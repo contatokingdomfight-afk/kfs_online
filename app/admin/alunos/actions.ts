@@ -1,12 +1,14 @@
 "use server";
 
+import { schoolAccessErrorForStudent, getSchoolScope, canAccessSchool } from "@/lib/school-scope";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getCurrentDbUser } from "@/lib/auth/get-current-user";
 import { adminPermissionError } from "@/lib/permissions/assert";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ensureOnboardingPendingPayments } from "@/lib/ensure-onboarding-pending-payments";
-import { planRequiresPrimaryModality } from "@/lib/plan-primary-modality";
+import { repriceOpenTuitionOnPlanChange } from "@/lib/renewals";
+import { planRequiresPrimaryModality, planRequiresSecondaryModality } from "@/lib/plan-primary-modality";
 import { resolveEffectiveAccessPlan } from "@/lib/family-effective-plan";
 import { KINGDOM_PLAN_FAMILIA_ID, isFamilyPlan } from "@/lib/kingdom-plans-constants";
 import {
@@ -14,6 +16,7 @@ import {
   ensureFamilyGroupAsTitular,
   getFamilyContext,
 } from "@/lib/family-group";
+import { cancelAutoPayOnSchoolChange } from "@/lib/autopay/service";
 import { stripe } from "@/lib/stripe/server";
 import { createConfirmedAuthUser, generateInitialPassword } from "@/lib/admin-create-auth-user";
 import {
@@ -110,6 +113,7 @@ export async function createStudent(
 
   if (!email) return { error: "Email é obrigatório." };
   if (!schoolId) return { error: "Escola é obrigatória." };
+  if (!canAccessSchool(await getSchoolScope(), schoolId)) return { error: "Não autorizado: escola fora do teu acesso." };
 
   const supabase = createAdminClient();
 
@@ -169,6 +173,7 @@ export async function createStudentPresencial(
 
   if (!name || name.length < 2) return { error: "Indica o nome completo do aluno." };
   if (!schoolId) return { error: "Escola é obrigatória." };
+  if (!canAccessSchool(await getSchoolScope(), schoolId)) return { error: "Não autorizado: escola fora do teu acesso." };
 
   if (isMinor) {
     if (!dateOfBirth) return { error: "Indica a data de nascimento do menor." };
@@ -249,13 +254,16 @@ export async function updateStudent(
   if (permErr) return { error: permErr };
 
   const studentId = (formData.get("studentId") as string)?.trim();
+  { const schoolErr = await schoolAccessErrorForStudent(studentId); if (schoolErr) return { error: schoolErr }; }
   if (!studentId) return { error: "ID do aluno inválido." };
 
   const name = (formData.get("name") as string)?.trim() || null;
   const status = formData.get("status") as string | null;
   const schoolId = (formData.get("schoolId") as string)?.trim() || null;
+  if (schoolId && !canAccessSchool(await getSchoolScope(), schoolId)) return { error: "Não autorizado: escola fora do teu acesso." };
   const planId = (formData.get("planId") as string)?.trim() || null;
   const primaryModality = (formData.get("primaryModality") as string)?.trim() || null;
+  const secondaryModalityRaw = (formData.get("secondaryModality") as string)?.trim() || null;
   const validStatuses = ["ATIVO", "INADIMPLENTE", "INATIVO", "EXPERIMENTAL"];
   const newStatus = status && validStatuses.includes(status) ? status : undefined;
   let newPrimaryModality = !primaryModality || primaryModality === "" ? null : primaryModality;
@@ -300,6 +308,13 @@ export async function updateStudent(
   } else if (!newPrimaryModality) {
     return { error: "Escolhe a modalidade principal deste aluno." };
   }
+  // Plano de 2 modalidades: a 2.ª é obrigatória e diferente da principal; noutros planos fica vazia.
+  let newSecondaryModality: string | null = null;
+  if (planRequiresSecondaryModality(accessPlan?.modalityScope)) {
+    if (!secondaryModalityRaw) return { error: "Escolhe a 2.ª modalidade deste aluno (plano de 2 modalidades)." };
+    if (secondaryModalityRaw === newPrimaryModality) return { error: "A 2.ª modalidade tem de ser diferente da principal." };
+    newSecondaryModality = secondaryModalityRaw;
+  }
 
   const previousPlanId = (student as { planId?: string | null }).planId ?? null;
   const planChanged = previousPlanId !== effectivePlanId;
@@ -342,6 +357,7 @@ export async function updateStudent(
     schoolId?: string;
     planId?: string | null;
     primaryModality?: string | null;
+    secondaryModality?: string | null;
     adminGrantedFullAccess?: boolean;
     extraModalities?: string[];
   } = {};
@@ -352,6 +368,7 @@ export async function updateStudent(
   if (schoolId) updates.schoolId = schoolId;
   updates.planId = effectivePlanId;
   updates.primaryModality = newPrimaryModality;
+  updates.secondaryModality = newSecondaryModality;
   if (planChanged) updates.adminGrantedFullAccess = false;
   if (formData.get("extraModalitiesSent")) {
     const picked = [...new Set(formData.getAll("extraModalities").map((v) => String(v).trim()).filter(Boolean))];
@@ -360,6 +377,11 @@ export async function updateStudent(
       : { data: [] as { code: string }[] };
     const valid = new Set((validRefs ?? []).map((r) => r.code));
     updates.extraModalities = picked.filter((c) => valid.has(c) && c !== newPrimaryModality);
+  }
+
+  if (schoolId && schoolId !== (student as { schoolId?: string | null }).schoolId) {
+    const cancelled = await cancelAutoPayOnSchoolChange(supabase, studentId, schoolId);
+    if (cancelled.error) return { error: `Não foi possível mudar de escola. ${cancelled.error}` };
   }
 
   const { error: studentError } = await supabase.from("Student").update(updates).eq("id", studentId);
@@ -371,6 +393,10 @@ export async function updateStudent(
   } else if (effectivePlanId && !previousPlanId) {
     const pending = await ensureOnboardingPendingPayments(supabase, studentId, effectivePlanId);
     if (pending.error) return { error: pending.error };
+  } else if (planChanged && !onFamilyPlan) {
+    // Mensalidades em aberto (mês corrente em diante) passam ao preço do novo plano.
+    const repriced = await repriceOpenTuitionOnPlanChange(supabase, studentId, previousPlanId, effectivePlanId);
+    if (repriced.error) return { error: `Plano gravado, mas não foi possível atualizar a mensalidade. ${repriced.error}` };
   }
 
   if (name !== undefined) {
@@ -406,6 +432,7 @@ export async function updateStudentPersonalData(
   if (permErr) return { error: permErr };
 
   const studentId = (formData.get("studentId") as string)?.trim();
+  { const schoolErr = await schoolAccessErrorForStudent(studentId); if (schoolErr) return { error: schoolErr }; }
   if (!studentId) return { error: "ID do aluno inválido." };
 
   const supabase = createAdminClient();
@@ -492,6 +519,7 @@ export async function setStudentFullAccess(
   if (permErr) return { error: permErr };
 
   const studentId = (formData.get("studentId") as string)?.trim();
+  { const schoolErr = await schoolAccessErrorForStudent(studentId); if (schoolErr) return { error: schoolErr }; }
   if (!studentId) return { error: "ID do aluno inválido." };
 
   const supabase = createAdminClient();
@@ -585,6 +613,7 @@ export async function clearStudentPlanAccess(
   if (permErr) return { error: permErr };
 
   const studentId = (formData.get("studentId") as string)?.trim();
+  { const schoolErr = await schoolAccessErrorForStudent(studentId); if (schoolErr) return { error: schoolErr }; }
   if (!studentId) return { error: "ID do aluno inválido." };
 
   const supabase = createAdminClient();
@@ -653,6 +682,7 @@ export async function promoteStudentToRole(
   if (permErr) return { error: permErr };
 
   const studentId = (formData.get("studentId") as string)?.trim();
+  { const schoolErr = await schoolAccessErrorForStudent(studentId); if (schoolErr) return { error: schoolErr }; }
   const newRole = formData.get("newRole") as string | null;
   if (!studentId || (newRole !== "COACH" && newRole !== "ADMIN")) {
     return { error: "Parâmetros inválidos." };
@@ -751,6 +781,7 @@ export async function changeStudentLoginEmail(
   if (permErr) return { error: permErr };
 
   const studentId = (formData.get("studentId") as string)?.trim();
+  { const schoolErr = await schoolAccessErrorForStudent(studentId); if (schoolErr) return { error: schoolErr }; }
   const newEmail = (formData.get("newEmail") as string)?.trim().toLowerCase();
   if (!studentId) return { error: "Aluno inválido." };
   if (!newEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) {
@@ -808,6 +839,7 @@ export async function deleteStudent(
   if (permErr) return { error: permErr };
 
   const studentId = (formData.get("studentId") as string)?.trim();
+  { const schoolErr = await schoolAccessErrorForStudent(studentId); if (schoolErr) return { error: schoolErr }; }
   if (!studentId) return { error: "ID do aluno inválido." };
 
   const supabase = createAdminClient();

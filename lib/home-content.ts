@@ -39,7 +39,7 @@ export const homeContent = {
     statsModalities: "Muay Thai, Boxe e mais",
 
     // About
-    aboutTitle: "Sobre a Kingdom Fight",
+    aboutTitle: "Sobre a PM Team",
     missionTitle: "Missão",
     missionText: "Formar campeões dentro e fora do tatame, transformando vidas através da disciplina das artes marciais. Integramos tecnologia e ensino técnico de elite para criar lutadores e cidadãos de alta performance.",
     visionTitle: "Visão",
@@ -80,14 +80,14 @@ export const homeContent = {
     familyPlanNote: "Cada pessoa com o plano de referência que fizer sentido, e o desconto ajustado à tua situação. Fala connosco para simular o valor.",
 
     // YouTube Shorts
-    youtubeShortsTitle: "KFS em ação",
+    youtubeShortsTitle: "PM Team em ação",
     youtubeShortsSubtitle: "Alguns momentos do nosso dia a dia no tatame.",
 
     symbolismTitle: "O significado do símbolo",
     symbolismSubtitle:
       "Explora cada elemento do nosso logótipo — passa o rato, foca com o teclado ou toca para ler o significado.",
     symbolismHint: "Escolhe um elemento à esquerda ou à direita (ou sobre o logótipo) para ver a explicação.",
-    symbolismLogoAlt: "Emblema Kingdom Fight School com octógono, coroa e lutador — áreas interactivas",
+    symbolismLogoAlt: "Emblema PM Team com octógono, coroa e lutador — áreas interactivas",
     symbolismOctagonTitle: "O octógono",
     symbolismOctagonBody:
       "Representa a arena da realidade: o ambiente de provação, proteção e foco onde o guerreiro se forja.",
@@ -99,7 +99,7 @@ export const homeContent = {
       "Prata e vermelho transmitem solidez, disciplina, resiliência e durabilidade, com um ar moderno e sofisticado — corpo e mente forjados nos treinos, como metais.",
     symbolismCrownTitle: "A coroa",
     symbolismCrownBody:
-      "Representa soberania e nobreza, e a mentalidade de campeão — o «Reino» em Kingdom Fight.",
+      "Representa soberania e nobreza, e a mentalidade de campeão de quem treina para vencer.",
     symbolismBloodTitle: "Vermelho sangue",
     symbolismBloodBody:
       "Nas pontas da coroa e no nome «Kingdom», representa energia, paixão e agressividade controlada, e a vitalidade para o combate.",
@@ -108,7 +108,7 @@ export const homeContent = {
       "«E quando olharem, mesmo que não entendam, vão receber no espírito a profecia de que é pelo sangue do Cordeiro que podemos reinar com o Senhor — e nEle somos mais do que vencedores.»",
 
     // Why choose
-    whyTitle: "Por que a Kingdom Fight",
+    whyTitle: "Porquê a PM Team",
     why1: "Treinadores experientes",
     why1Desc: "Mestres certificados, anos de tatame.",
     why2: "Método estruturado",
@@ -118,7 +118,7 @@ export const homeContent = {
     why5: "Evolução real",
     why5Desc: "Métricas e acompanhamento do seu progresso.",
 
-    // Testimonials — avaliações reais do Google (perfil "Kingdom Fight School" no Google Maps)
+    // Testimonials — avaliações reais do Google (perfil "PM Team" no Google Maps)
     testimonialsTitle: "O que dizem os nossos alunos",
     testimonials: [
       {
@@ -193,7 +193,7 @@ export const homeContent = {
       },
       {
         q: "Tem aula para crianças?",
-        a: "Sim, o plano Kingdom Kids é dedicado às crianças, com metodologia própria para a idade.",
+        a: "Sim, o plano Kids é dedicado às crianças, com metodologia própria para a idade.",
       },
     ],
 
@@ -213,8 +213,8 @@ export const homeContent = {
 
     // Founders
     foundersTitle: "Os Fundadores",
-    foundersSubtitle: "Conheça quem criou a Kingdom Fight",
-    foundersVideoTitle: "A história da KFS",
+    foundersSubtitle: "Conheça quem criou a PM Team",
+    foundersVideoTitle: "A história da PM Team",
     foundersVideoUrl: "https://www.youtube.com/embed/eQWUG9Q61c4?start=3",
     founder1Name: "Oséias Beu",
     founder1Role: "Co-fundador",
@@ -239,10 +239,10 @@ export const homeContent = {
     footerAddressLabel: "Morada",
     footerPhoneLabel: "Telefone",
     footerDirections: "Como chegar",
-    footerRights: "© Kingdom Fight School. Todos os direitos reservados.",
+    footerRights: "© PM Team. Todos os direitos reservados.",
 
     // Secção de localização nas páginas de modalidade
-    modalidadeLocationTitle: "Onde fica a Kingdom Fight School",
+    modalidadeLocationTitle: "Onde fica a PM Team",
 
     // Arbitragem (homepage)
     arbitrationTitle: "Arbitragem na Kingdom",
@@ -287,7 +287,7 @@ export const homeContent = {
     statsMethodLabel: "methodology",
     statsModalities: "Muay Thai, Boxing and more",
 
-    aboutTitle: "About Kingdom Fight",
+    aboutTitle: "About PM Team",
     missionTitle: "Mission",
     missionText: "To train champions inside and outside the ring, transforming lives through the discipline of martial arts. We integrate technology and elite technical training to create fighters and high-performance citizens.",
     visionTitle: "Vision",
@@ -324,14 +324,14 @@ export const homeContent = {
     familyPlanHighlight: "Up to 20% off for the whole family",
     familyPlanNote: "Each person matched to the plan that fits them, with the discount tailored to your situation. Talk to us to work out your price.",
 
-    youtubeShortsTitle: "KFS in action",
+    youtubeShortsTitle: "PM Team in action",
     youtubeShortsSubtitle: "Some moments from our day on the mat.",
 
     symbolismTitle: "What the symbol means",
     symbolismSubtitle:
       "Explore each part of our logo — hover, focus with the keyboard, or tap to read the meaning.",
     symbolismHint: "Pick an element on the left or right (or on the logo) to see the explanation.",
-    symbolismLogoAlt: "Kingdom Fight School emblem with octagon, crown and fighter — interactive areas",
+    symbolismLogoAlt: "PM Team emblem with octagon, crown and fighter — interactive areas",
     symbolismOctagonTitle: "The octagon",
     symbolismOctagonBody:
       "It represents the arena of reality: the place of trial, protection and focus where the warrior is forged.",
@@ -343,7 +343,7 @@ export const homeContent = {
       "Silver and red convey solidity, discipline, resilience and durability, with a modern, sophisticated feel — body and mind forged in training like metal.",
     symbolismCrownTitle: "The crown",
     symbolismCrownBody:
-      "It stands for sovereignty and nobility, and the champion mindset — the «Kingdom» in Kingdom Fight.",
+      "It stands for sovereignty and nobility, and the champion mindset of those who train to win.",
     symbolismBloodTitle: "Blood red",
     symbolismBloodBody:
       "On the crown tips and in the word «Kingdom», it represents energy, passion and controlled aggression — vitality for combat.",
@@ -351,7 +351,7 @@ export const homeContent = {
     symbolismProphecyBody:
       "«When they look, even if they do not understand, they will receive in spirit the prophecy that it is by the Lamb’s blood that we can reign with the Lord — and in Him we are more than conquerors.»",
 
-    whyTitle: "Why Kingdom Fight",
+    whyTitle: "Why PM Team",
     why1: "Experienced trainers",
     why1Desc: "Certified masters, years on the mat.",
     why2: "Structured method",
@@ -434,7 +434,7 @@ export const homeContent = {
       },
       {
         q: "Do you have classes for kids?",
-        a: "Yes, the Kingdom Kids plan is dedicated to children, with an age-appropriate methodology.",
+        a: "Yes, the Kids plan is dedicated to children, with an age-appropriate methodology.",
       },
     ],
 
@@ -450,8 +450,8 @@ export const homeContent = {
     instagramUrl: "https://www.instagram.com/kingdomfightschool",
 
     foundersTitle: "The Founders",
-    foundersSubtitle: "Meet the people who created Kingdom Fight",
-    foundersVideoTitle: "The KFS story",
+    foundersSubtitle: "Meet the people who created PM Team",
+    foundersVideoTitle: "The PM Team story",
     foundersVideoUrl: "https://www.youtube.com/embed/eQWUG9Q61c4?start=3",
     founder1Name: "Oséias Beu",
     founder1Role: "Co-founder",
@@ -475,10 +475,10 @@ export const homeContent = {
     footerAddressLabel: "Address",
     footerPhoneLabel: "Phone",
     footerDirections: "Get directions",
-    footerRights: "© Kingdom Fight School. All rights reserved.",
+    footerRights: "© PM Team. All rights reserved.",
 
     // Location section on modality pages
-    modalidadeLocationTitle: "Where to find Kingdom Fight School",
+    modalidadeLocationTitle: "Where to find PM Team",
 
     arbitrationTitle: "Arbitration at Kingdom",
     arbitrationSubtitle: "From training to event day",

@@ -22,7 +22,14 @@ function Submit() {
   );
 }
 
-export function NewExamForm({ modalities }: { modalities: { code: string; name: string; isPublished: boolean }[] }) {
+export function NewExamForm({
+  modalities,
+  schools,
+}: {
+  modalities: { code: string; name: string; isPublished: boolean }[];
+  /** Só para o Admin Geral em «Todas as escolas»: escolher a escola do exame. */
+  schools?: { id: string; name: string }[] | null;
+}) {
   const [state, action] = useActionState(createExamEvent, null);
   const defaultModality = modalities.find((m) => m.isPublished)?.code ?? modalities[0]?.code;
   const [withSlots, setWithSlots] = useState(true);
@@ -35,6 +42,23 @@ export function NewExamForm({ modalities }: { modalities: { code: string; name: 
 
   return (
     <form action={action} className="card" style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
+      {schools && schools.length > 0 && (
+        <div>
+          <label style={label} htmlFor="schoolId">
+            Escola
+          </label>
+          <select id="schoolId" name="schoolId" className="input" defaultValue="" required>
+            <option value="" disabled>
+              Escolhe a escola…
+            </option>
+            {schools.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       <div>
         <label style={label} htmlFor="modalityCode">
           Modalidade
@@ -112,7 +136,7 @@ export function NewExamForm({ modalities }: { modalities: { code: string; name: 
             <input type="checkbox" name="selfBooking" checked={selfBooking} onChange={(e) => setSelfBooking(e.target.checked)} />
             <span>
               <strong>Marcação pelo aluno</strong>
-              <span style={hint}>Os alunos aptos escolhem o horário na app (desmarcam até 48 h antes; marcações fecham 24 h antes).</span>
+              <span style={hint}>Os alunos aptos escolhem o horário na app (desmarcam até 48 h antes; marcações fecham 2 h antes).</span>
             </span>
           </label>
           {selfBooking && (
@@ -126,6 +150,18 @@ export function NewExamForm({ modalities }: { modalities: { code: string; name: 
           )}
         </>
       )}
+      <div>
+        <label style={label} htmlFor="revealDate">
+          Resultados visíveis a partir de <span style={{ fontWeight: 400, color: "var(--text-secondary)" }}>(opcional)</span>
+        </label>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: "var(--space-3)" }}>
+          <input id="revealDate" name="revealDate" type="date" className="input" aria-label="Data de revelação" />
+          <input id="revealTime" name="revealTime" type="time" className="input" defaultValue="18:00" aria-label="Hora de revelação" />
+        </div>
+        <span style={hint}>
+          Até lá, os alunos só veem «Exame feito». O grau, o XP e o ranking mudam todos nessa data. Deixa vazio para decidir mais tarde.
+        </span>
+      </div>
       <div>
         <label style={label} htmlFor="location">
           Local <span style={{ fontWeight: 400, color: "var(--text-secondary)" }}>(opcional)</span>

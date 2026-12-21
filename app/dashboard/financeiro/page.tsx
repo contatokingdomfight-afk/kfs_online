@@ -7,7 +7,9 @@ import { getTranslations } from "@/lib/i18n";
 import { StudentOnboardingFeesNotice } from "@/components/StudentOnboardingFeesNotice";
 import { getStudentOnboardingFeesState } from "@/lib/student-onboarding-fees";
 import { SchoolPaymentPendingModal } from "./SchoolPaymentPendingModal";
+import { StudentCouponSection } from "@/components/payments/StudentCouponSection";
 import { SchoolTransferPaymentCard } from "@/components/payments/SchoolTransferPaymentCard";
+import { loadEnrollmentSchoolDetails } from "@/lib/school-payment-methods";
 import { studentPaymentReference } from "@/lib/revolut/match";
 import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { getFamilyContext } from "@/lib/family-context";
@@ -18,6 +20,7 @@ import { getPlanAccess } from "@/lib/plan-access";
 import { getMonthlyCheckInLimit } from "@/lib/monthly-checkin-limit";
 import { MODALITY_LABELS } from "@/lib/lesson-utils";
 import { currentReferenceMonthLisbon } from "@/lib/lisbon-payment-dates";
+import { hasPendingFamilyGroupRequest } from "@/lib/tuition-checkout/service";
 import { PlanSummaryCard, type PlanSummary } from "./PlanSummaryCard";
 import { AutoPaySection } from "@/components/autopay/AutoPaySection";
 import { StudentLatePaymentsSection, StudentLoyaltySection, StudentLoyaltyShortcut } from "@/components/payments/StudentLoyaltyAndLate";
@@ -55,6 +58,7 @@ export default async function DashboardFinanceiroPage({
   let awaitingSchoolPayment = false;
   let pendingIndividualFees = false;
   let familyRole: "TITULAR" | "MEMBER" | null = null;
+  let familyRequestPending = false;
   const autoPaidIds = new Set<string>();
   let onboardingFees = null;
   let planSummary: PlanSummary | null = null;
@@ -85,11 +89,12 @@ export default async function DashboardFinanceiroPage({
         familyRole = familyCtx.role;
         if (familyCtx.isTitular) {
           const amount = await resolveFamilyGroupTitularSuggestedAmount(supabase, familyCtx.group.id);
-          plan = { name: planRow?.name ?? "Kingdom Família", price_monthly: amount };
+          plan = { name: planRow?.name ?? "Plano Família", price_monthly: amount };
         }
       }
     }
 
+    if (!familyRole) familyRequestPending = await hasPendingFamilyGroupRequest(getAdminClientOrNull().client ?? supabase, studentId);
     onboardingFees = await getStudentOnboardingFeesState(supabase, studentId);
     await syncPendingInsuranceAmounts(supabase, { studentId });
 
@@ -168,6 +173,9 @@ export default async function DashboardFinanceiroPage({
     ? await (getAdminClientOrNull().client ?? supabase).from("Student").select("paymentCode").eq("id", studentId).maybeSingle()
     : { data: null };
   const paymentReference = studentPaymentReference((codeRow as { paymentCode?: number | null } | null)?.paymentCode ?? null);
+  const school = await loadEnrollmentSchoolDetails(studentId);
+  // Títulos de sempre quando a escola tem os dois meios; senão, um título que não promete o que ela não tem.
+  const transferAndCash = Boolean(school.payment.transfer && school.payment.cash);
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
@@ -199,6 +207,17 @@ export default async function DashboardFinanceiroPage({
           className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-text-primary"
         >
           {t("schoolPaymentGateBanner")}
+        </div>
+      )}
+
+      {familyRequestPending && (
+        <div
+          role="status"
+          className="rounded-2xl border border-[var(--border)] bg-[var(--bg-secondary)] p-4 text-sm text-text-primary"
+        >
+          {locale === "en"
+            ? "Your monthly fee is waiting for your family group: once the school creates it, the account holder pays it. Enrolment and insurance are still yours."
+            : "A tua mensalidade está a aguardar o grupo familiar: quando a secretaria o criar, passa a ser paga pelo titular. A inscrição e o seguro continuam a ser teus."}
         </div>
       )}
 
@@ -239,23 +258,30 @@ export default async function DashboardFinanceiroPage({
       )}
 
       {/* Pagamentos em atraso → pagar já com Revolut */}
+      {studentId ? <StudentCouponSection studentId={studentId} /> : null}
       {studentId ? <StudentLatePaymentsSection studentId={studentId} justPaid={sp.pago === "1"} /> : null}
       {/* Fidelização (6 meses com desconto) */}
       {studentId ? <StudentLoyaltySection studentId={studentId} /> : null}
       {/* Pagamento automático (Subscrições Revolut) */}
       {studentId ? <AutoPaySection studentId={studentId} justReturned={sp.autopay === "1"} /> : null}
       {/* Pagamento por transferência / espécie */}
-      <section className="rounded-2xl bg-bg-secondary border border-border p-4 sm:p-5 shadow-md space-y-4">
-        <h2 className="text-base font-bold text-text-primary">
-          {locale === "en" ? "Pay by transfer or cash" : "Pagamento por transferência ou espécie"}
-        </h2>
-        <p className="text-sm text-text-secondary">
-          {locale === "en"
-            ? "Prefer to pay each month yourself? Pay at the school office or by bank transfer using the details below."
-            : "Preferes pagar tu todos os meses? Paga na secretaria ou por transferência bancária com os dados abaixo."}
-        </p>
-        <SchoolTransferPaymentCard locale={locale === "en" ? "en" : "pt"} paymentReference={paymentReference} />
-      </section>
+      {studentId ? (
+        <section className="rounded-2xl bg-bg-secondary border border-border p-4 sm:p-5 shadow-md space-y-4">
+          <h2 className="text-base font-bold text-text-primary">
+            {transferAndCash
+              ? locale === "en" ? "Pay by transfer or cash" : "Pagamento por transferência ou espécie"
+              : locale === "en" ? "How to pay your school" : "Como pagar à tua escola"}
+          </h2>
+          {transferAndCash ? (
+            <p className="text-sm text-text-secondary">
+              {locale === "en"
+                ? "Prefer to pay each month yourself? Pay at the school office or by bank transfer using the details below."
+                : "Preferes pagar tu todos os meses? Paga na secretaria ou por transferência bancária com os dados abaixo."}
+            </p>
+          ) : null}
+          <SchoolTransferPaymentCard school={school} locale={locale === "en" ? "en" : "pt"} paymentReference={paymentReference} />
+        </section>
+      ) : null}
       {/* Forma de pagamento e comprovante (informação) */}
       <section className="rounded-2xl bg-bg-secondary border border-border p-4 sm:p-5 shadow-md space-y-4">
         <h2 className="text-base font-bold text-text-primary">{t("paymentProofLabel")}</h2>

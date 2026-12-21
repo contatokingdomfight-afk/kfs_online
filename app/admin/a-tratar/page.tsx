@@ -1,3 +1,4 @@
+import { filterSchools, getSchoolScope, resolveSchoolParam } from "@/lib/school-scope";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AcceptTrialButton } from "@/app/admin/experimentais/AcceptTrialButton";
@@ -13,20 +14,23 @@ import { TONE_COLOR, todoIcon } from "./todo-ui";
 
 export const dynamic = "force-dynamic";
 
-const ACTION_LABEL: Record<string, string> = { done: "feito", contactado: "contactado", lembrete: "lembrete enviado", pedido: "avaliação pedida", "parabéns": "parabéns enviados", "coaches avisados": "coaches avisados" };
+const ACTION_LABEL: Record<string, string> = { done: "feito", contactado: "contactado", lembrete: "lembrete enviado", pedido: "avaliação pedida", "parabéns": "parabéns enviados", "coaches avisados": "coaches avisados", removido: "removido do grupo" };
 const KIND_TITLE: Record<AdminTodoKind, string> = {
   pagamentos: "Pagamentos",
   seguros: "Seguro / matrícula",
   encomendas: "Encomenda",
   vencer: "Mensalidade a vencer",
-  semana: "Kingdom Week",
+  pausas: "Pausa",
+  semana: "Pack 5 Aulas",
   semplano: "Sem plano",
   exame: "Apto para exame",
   aniversarios: "Aniversário",
   risco: "Risco de sair",
+  inativos: "Aluno inativado",
   carga: "Carga alta",
   adesao: "Adesão",
   fisicas: "Avaliação física",
+  performance: "Performance por avaliar",
   confirmar: "Confirmação de experimental",
   experimentais: "Experimental",
 };
@@ -84,6 +88,13 @@ function ItemActions({ item }: { item: AdminTodoItem }) {
         Convocar
       </Link>
     );
+  if (item.kind === "performance" && item.href)
+    primary = (
+      // Abre logo o formulário de avaliação de performance (deep-link ?avaliar=1 do AvaliarAlunoButton).
+      <Link href={item.studentId ? `/admin/alunos/${item.studentId}/performance?avaliar=1` : item.href} style={{ minHeight: 36, padding: "0 12px", borderRadius: 10, border: "1px solid var(--border)", background: "var(--bg)", display: "inline-flex", alignItems: "center", fontSize: 13, fontWeight: 800, textDecoration: "none", color: "var(--text-primary)" }}>
+        Avaliar
+      </Link>
+    );
   if (item.kind === "carga" && item.href)
     primary = (
       <Link href={item.href} style={{ minHeight: 36, padding: "0 12px", borderRadius: 10, border: "1px solid var(--border)", background: "var(--bg)", display: "inline-flex", alignItems: "center", fontSize: 13, fontWeight: 800, textDecoration: "none", color: "var(--text-primary)" }}>
@@ -98,8 +109,8 @@ function ItemActions({ item }: { item: AdminTodoItem }) {
       <TodoActionButton
         action="done"
         item={fields}
-        label={item.kind === "confirmar" ? "Confirmado" : "Feito"}
-        doneAction={item.kind === "confirmar" ? "confirmado" : item.kind === "risco" || item.kind === "experimentais" || item.kind === "semplano" || item.kind === "semana" ? "contactado" : item.kind === "aniversarios" ? "parabéns" : "done"}
+        label={item.kind === "confirmar" ? "Confirmado" : item.kind === "inativos" ? "Removido do grupo" : "Feito"}
+        doneAction={item.kind === "confirmar" ? "confirmado" : item.kind === "inativos" ? "removido" : item.kind === "risco" || item.kind === "experimentais" || item.kind === "semplano" || item.kind === "semana" || item.kind === "pausas" ? "contactado" : item.kind === "aniversarios" ? "parabéns" : "done"}
       />
     </span>
   );
@@ -108,7 +119,7 @@ function ItemActions({ item }: { item: AdminTodoItem }) {
 /** Ação em lote do alerta (no cabeçalho). */
 function BulkControl({ g, schoolId }: { g: AdminTodoGroup; schoolId: string | null }) {
   if (g.items.length === 0) return null;
-  if (g.kind === "pagamentos" || g.kind === "seguros" || g.kind === "encomendas" || g.kind === "vencer" || g.kind === "semana" || g.kind === "risco" || g.kind === "semplano" || g.kind === "confirmar" || g.kind === "experimentais" || g.kind === "aniversarios") {
+  if (g.kind === "pagamentos" || g.kind === "seguros" || g.kind === "encomendas" || g.kind === "vencer" || g.kind === "semana" || g.kind === "risco" || g.kind === "semplano" || g.kind === "confirmar" || g.kind === "experimentais" || g.kind === "aniversarios" || g.kind === "pausas") {
     const withPhone = g.items.filter((it) => it.whatsappUrl);
     const missing = g.items.length - withPhone.length;
     return (
@@ -172,11 +183,25 @@ export default async function AdminATratarPage({ searchParams }: { searchParams:
   if (!result.client) return <AdminConfigMissing errorType={result.error} />;
   const supabase = result.client;
   const params = await searchParams;
-  const schoolId = params.school?.trim() || null;
+  const scope = await getSchoolScope();
+  const schoolId = resolveSchoolParam(scope, params.school);
 
+  // AdminTodoDone não tem escola: o diretor só vê o que os diretores da(s) sua(s) escola(s) fizeram.
+  const historyDoneBy =
+    scope.kind === "network"
+      ? null
+      : scope.kind === "school"
+        ? ((await supabase.from("SchoolDirector").select("userId").in("schoolId", scope.schoolIds)).data ?? []).map((d) => d.userId as string)
+        : [];
   const [groups, { data: history }] = await Promise.all([
     loadAdminTodo(supabase, schoolId),
-    supabase.from("AdminTodoDone").select("kind, label, action, doneAt").order("doneAt", { ascending: false }).limit(12),
+    filterSchools(
+      supabase.from("AdminTodoDone").select("kind, label, action, doneAt"),
+      historyDoneBy,
+      "doneByUserId"
+    )
+      .order("doneAt", { ascending: false })
+      .limit(12),
   ]);
   const requested = ADMIN_TODO_ORDER.includes(params.tipo as AdminTodoKind) ? (params.tipo as AdminTodoKind) : null;
   const current = groups.find((g) => g.kind === requested) ?? groups.find((g) => g.items.length > 0) ?? groups[0];
@@ -186,11 +211,11 @@ export default async function AdminATratarPage({ searchParams }: { searchParams:
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18, minWidth: 0, paddingBottom: 96 }}>
       <header style={{ display: "flex", alignItems: "center", gap: 12 }}>
-        <Link href="/admin/dashboard" aria-label="Voltar ao painel" style={{ width: 40, height: 40, borderRadius: 20, border: "1px solid var(--border)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--text-primary)" }}>
+        <Link href="/admin" aria-label="Voltar ao início" style={{ width: 40, height: 40, borderRadius: 20, border: "1px solid var(--border)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--text-primary)" }}>
           <ChevronLeft size={20} aria-hidden />
         </Link>
         <div>
-          <span style={{ display: "block", fontSize: 13, color: "var(--text-secondary)", fontWeight: 600 }}>Painel</span>
+          <span style={{ display: "block", fontSize: 13, color: "var(--text-secondary)", fontWeight: 600 }}>Hoje</span>
           <h1 style={{ margin: 0, fontSize: "clamp(22px, 5vw, 26px)", fontWeight: 800 }}>A tratar hoje</h1>
         </div>
       </header>

@@ -1,6 +1,6 @@
 "use server";
 
-import { headers } from "next/headers";
+import { schoolAccessErrorForStudent } from "@/lib/school-scope";
 import { revalidatePath } from "next/cache";
 import { getCurrentDbUser } from "@/lib/auth/get-current-user";
 import { adminPermissionError } from "@/lib/permissions/assert";
@@ -9,6 +9,7 @@ import { resolveAutoPayPayer } from "@/lib/autopay/service";
 import { endLoyalty, loadActiveLoyalty, startLoyalty } from "@/lib/loyalty/service";
 import { refreshFamilyTitularPendingTuition } from "@/lib/family-tuition";
 import { createTuitionCheckout } from "@/lib/tuition-checkout/service";
+import { getPublicOrigin } from "@/lib/site-public-url";
 
 async function requireFinanceAdmin() {
   const u = await getCurrentDbUser();
@@ -27,6 +28,7 @@ export async function adminStartLoyaltyAction(formData: FormData): Promise<void>
   const u = await requireFinanceAdmin();
   if (!u) return;
   const studentId = String(formData.get("studentId") ?? "");
+  if (await schoolAccessErrorForStudent(studentId)) return;
   const supabase = createAdminClient();
   const payer = await resolveAutoPayPayer(supabase, studentId);
   const res = await startLoyalty(supabase, { payerStudentId: payer.payerStudentId, familyGroupId: payer.familyGroupId, createdByUserId: u.id });
@@ -40,6 +42,7 @@ export async function adminEndLoyaltyAction(formData: FormData): Promise<void> {
   const u = await requireFinanceAdmin();
   if (!u) return;
   const studentId = String(formData.get("studentId") ?? "");
+  if (await schoolAccessErrorForStudent(studentId)) return;
   const chargePenalty = formData.get("charge") === "1";
   const supabase = createAdminClient();
   const payer = await resolveAutoPayPayer(supabase, studentId);
@@ -56,21 +59,21 @@ export async function adminCreatePaymentLinkAction(formData: FormData): Promise<
   const u = await requireFinanceAdmin();
   if (!u) return;
   const studentId = String(formData.get("studentId") ?? "");
+  if (await schoolAccessErrorForStudent(studentId)) return;
   const supabase = createAdminClient();
   const payer = await resolveAutoPayPayer(supabase, studentId);
   const payingId = payer.isFamilyMember ? studentId : payer.payerStudentId;
   const { data: st } = await supabase.from("Student").select("userId").eq("id", payingId).maybeSingle();
   const userId = (st as { userId?: string } | null)?.userId;
   const { data: user } = userId ? await supabase.from("User").select("email").eq("id", userId).maybeSingle() : { data: null };
-  const h = await headers();
-  const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host") ?? "www.kingdomfight.com"}`;
+  const origin = getPublicOrigin();
   try {
     const res = await createTuitionCheckout(supabase, {
       payerStudentId: payingId,
       createdByUserId: u.id,
       email: (user as { email?: string | null } | null)?.email ?? null,
       returnUrl: `${origin}/dashboard/financeiro?pago=1`,
-      description: "Pagamentos · Kingdom Fight School",
+      description: "Pagamentos",
     });
     if (res.error) console.error("[payment link admin]", res.error);
   } catch (e) {

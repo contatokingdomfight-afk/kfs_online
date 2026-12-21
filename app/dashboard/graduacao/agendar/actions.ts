@@ -50,6 +50,9 @@ export async function bookExamSlot(eventId: string, slotIso: string): Promise<Bo
 
   const event = await loadExamEventRow(supabase, eventId);
   if (!event || event.status !== "SCHEDULED" || !event.selfBooking) return { error: "Este dia de exame não aceita marcações." };
+  // Multi-escola: só dias de exame da escola do aluno.
+  const { data: student } = await supabase.from("Student").select("schoolId").eq("id", studentId).maybeSingle();
+  if (!student?.schoolId || student.schoolId !== event.schoolId) return { error: "Este dia de exame não aceita marcações." };
   const slot = buildExamSlots(event).find((s) => slotKey(s) === slotKey(slotIso));
   if (!slot) return { error: "Horário inválido." };
   if (!canSelfBook(slot)) return { error: "As marcações para este horário já fecharam." };
@@ -57,6 +60,9 @@ export async function bookExamSlot(eventId: string, slotIso: string): Promise<Bo
   const graduation = (await loadStudentGraduations(supabase, studentId)).find((g) => g.modalityCode === event.modalityCode);
   const next = graduation?.progress.next;
   if (!graduation || !next) return { error: "Não tens exame disponível nesta modalidade." };
+
+  // Exame já feito com o resultado ainda escondido: espera pela revelação antes de marcar outro.
+  if (graduation.awaitingResult) return { error: "Já fizeste um exame — aguarda o resultado antes de marcar outro." };
 
   const existing = await activeBookings(supabase, studentId, event.modalityCode);
   const here = existing.find((b) => b.eventId === eventId);
@@ -66,8 +72,17 @@ export async function bookExamSlot(eventId: string, slotIso: string): Promise<Bo
     // Convocado pelo coach sem horário: pode escolher; trocar só até 48 h antes.
     if (here.slotStartsAt && !canSelfChange(here.startsAt)) return { error: "Já não podes trocar de horário (menos de 48 h). Fala com o coach." };
   } else if (elsewhere) {
-    if (!elsewhere.bookedByStudent) return { error: "Já estás convocado para outro dia de exame. Fala com o coach para mudar." };
-    if (!canSelfChange(elsewhere.startsAt)) return { error: "Já não podes trocar de dia (menos de 48 h). Fala com o coach." };
+    // Convocado sem horário escolhido: pode escolher outro dia. Com horário: só o que marcou ele próprio,
+    // e até 48 h antes.
+    if (elsewhere.slotStartsAt) {
+      if (!elsewhere.bookedByStudent) return { error: "O coach já te marcou um horário noutro dia. Fala com ele para mudar." };
+      if (!canSelfChange(elsewhere.startsAt)) return { error: "Já não podes trocar de dia (menos de 48 h). Fala com o coach." };
+    }
+    const { count: scored } = await supabase
+      .from("GraduationExamScore")
+      .select("candidateId", { count: "exact", head: true })
+      .eq("candidateId", elsewhere.id);
+    if ((scored ?? 0) > 0) return { error: "O teu exame já começou noutro dia. Fala com o coach." };
   } else if (!graduation.progress.isReadyForExam) {
     return { error: "Ainda não cumpres os requisitos para o exame." };
   }

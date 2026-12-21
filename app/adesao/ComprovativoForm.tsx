@@ -3,35 +3,36 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { useRef, useState, useActionState } from "react";
-import { Landmark, Calendar, CreditCard } from "lucide-react";
 import { saveEnrollmentForm, type SaveEnrollmentFormResult } from "./enrollment-actions";
+import { PaymentMethodFields } from "./PaymentMethodFields";
 import { InsuranceCoverageBlock } from "@/components/membership/InsuranceCoverageBlock";
 import { ENROLLMENT_INSURANCE_MANUAL_PLACEHOLDER } from "@/lib/sports-insurance-coverage";
-import { CopyTextButton } from "@/components/ui/CopyTextButton";
 import { FormLoadingModal } from "@/components/FormLoadingModal";
 import {
-  GYM_ENROLLMENT_INFO,
   GDPR_CONSENT_INTRO,
   ENROLLMENT_CONSENT_SECTIONS,
   ENROLLMENT_CONSENT_FOOTNOTE,
-  PAYMENT_METHOD_OPTIONS,
-  SCHOOL_TRANSFER_IBAN,
-  SCHOOL_PAYMENT_DETAILS,
   type EnrollmentFormPrefill,
-  type PaymentMethodValue,
 } from "@/lib/enrollment-form";
+import { enrollmentPaymentMethods, type SchoolIdentity, type SchoolPaymentInfo } from "@/lib/school-payment-rules";
+import { withSchoolName } from "@/lib/school-name-text";
 import { formatDecimalAmountInput } from "@/lib/parse-decimal-amount";
 
 type Props = {
   prefill: EnrollmentFormPrefill;
+  /** Meios e identificação da escola do aluno. */
+  paymentInfo: SchoolPaymentInfo;
+  schoolIdentity: SchoolIdentity | null;
   /** Acção a chamar ao submeter; por omissão a do próprio aluno (sessão). O admin passa uma
    * variante ligada ao `studentId` alvo (ver app/admin/alunos/[id]/contrato/assinar). */
   action?: (
     prevState: SaveEnrollmentFormResult | null,
     formData: FormData
   ) => Promise<SaveEnrollmentFormResult>;
-  /** Mostra «Pagamento online (Revolut)» (só na adesão do próprio aluno, com a Revolut configurada). */
+  /** Mostra «Pagamento online (Revolut)», se a escola o tiver (só na adesão do próprio aluno). */
   revolutAvailable?: boolean;
+  /** Pede a forma de pagamento neste formulário (só o admin). O aluno escolhe-a em /adesao/pagamento, depois de assinar. */
+  showPayment?: boolean;
 };
 
 const STEP_LABELS = ["Os teus dados", "Plano e pagamento", "Seguro e saúde", "Consentimentos"];
@@ -55,17 +56,17 @@ function Field({
   );
 }
 
-function StepProgress({ step }: { step: number }) {
+function StepProgress({ step, labels }: { step: number; labels: string[] }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "var(--text-secondary)" }}>
         <span>
-          Passo {step + 1} de {STEP_LABELS.length}
+          Passo {step + 1} de {labels.length}
         </span>
-        <span style={{ fontWeight: 500, color: "var(--text-primary)" }}>{STEP_LABELS[step]}</span>
+        <span style={{ fontWeight: 500, color: "var(--text-primary)" }}>{labels[step]}</span>
       </div>
       <div style={{ display: "flex", gap: 6 }}>
-        {STEP_LABELS.map((label, i) => (
+        {labels.map((label, i) => (
           <div
             key={label}
             style={{
@@ -81,34 +82,15 @@ function StepProgress({ step }: { step: number }) {
   );
 }
 
-export function ComprovativoForm({ prefill, action = saveEnrollmentForm, revolutAvailable = false }: Props) {
+export function ComprovativoForm({ prefill, paymentInfo, schoolIdentity, action = saveEnrollmentForm, revolutAvailable = false, showPayment = false }: Props) {
   const [state, formAction] = useActionState(action, null as SaveEnrollmentFormResult | null);
   const e = prefill.existing;
-  const initialPayment: PaymentMethodValue =
-    e.paymentMethod === "CASH" || e.paymentMethod === "TRANSFER"
-      ? e.paymentMethod
-      : e.paymentMethod === "REVOLUT" && revolutAvailable
-        ? "REVOLUT"
-        : e.paymentMethod === "DEBIT_DIRECT"
-          ? "TRANSFER"
-          : revolutAvailable
-            ? "REVOLUT"
-            : "CASH";
-  // Revolut primeiro (recomendado) quando disponível; o admin a preencher pelo aluno não a vê.
-  const methodOptions = [
-    ...(revolutAvailable ? PAYMENT_METHOD_OPTIONS.filter((o) => o.value === "REVOLUT") : []),
-    ...PAYMENT_METHOD_OPTIONS.filter((o) => o.value !== "REVOLUT"),
-  ];
-  const METHOD_HINT: Record<string, string> = {
-    REVOLUT: "Cartão, Apple Pay, Google Pay ou conta Revolut. Pagas ao concluir a adesão e fica confirmado na hora — sem comprovativo.",
-    TRANSFER: "IBAN e comprovativo (confirmado pela secretaria).",
-    CASH: "Pagas na secretaria, no primeiro treino.",
-  };
+  const noPaymentMethods = enrollmentPaymentMethods(paymentInfo, { includeOnline: revolutAvailable }).length === 0;
+  const stepLabels = showPayment ? STEP_LABELS : STEP_LABELS.map((l, i) => (i === 1 ? "Plano" : l));
   const totalToday =
     (prefill.showEnrollment ? prefill.enrollmentAmount : 0) +
     prefill.monthlyAmount +
     (prefill.showInsurance && !ENROLLMENT_INSURANCE_MANUAL_PLACEHOLDER ? Number(prefill.insuranceAmount) || 0 : 0);
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodValue>(initialPayment);
   const [consents, setConsents] = useState({
     consentPhoto: e.consentPhoto ?? true,
     consentVideo: e.consentVideo ?? true,
@@ -135,6 +117,8 @@ export function ComprovativoForm({ prefill, action = saveEnrollmentForm, revolut
       invalid.reportValidity();
       return;
     }
+    // Escola sem meios: fica neste passo, com o aviso visível (o servidor também recusa).
+    if (showPayment && step === 1 && noPaymentMethods) return;
     setStep((s) => Math.min(s + 1, LAST_STEP));
     scrollToTop();
   };
@@ -162,7 +146,7 @@ export function ComprovativoForm({ prefill, action = saveEnrollmentForm, revolut
         minutos. Alguns campos já vêm preenchidos com o que sabemos sobre ti.
       </p>
 
-      <StepProgress step={step} />
+      <StepProgress step={step} labels={stepLabels} />
 
       {/* Passo 1 — Os teus dados */}
       <div ref={stepRefs[0]} style={stepStyle(0)}>
@@ -229,15 +213,17 @@ export function ComprovativoForm({ prefill, action = saveEnrollmentForm, revolut
 
       {/* Passo 2 — Plano e pagamento */}
       <div ref={stepRefs[1]} style={stepStyle(1)}>
-        <section className="card" style={{ padding: "clamp(14px, 3.5vw, 18px)", fontSize: 14, lineHeight: 1.55 }}>
-          <h2 style={{ margin: "0 0 10px", fontSize: 16, fontWeight: 600 }}>Identificação do ginásio</h2>
-          <p style={{ margin: "0 0 4px" }}><strong>{GYM_ENROLLMENT_INFO.name}</strong></p>
-          <p style={{ margin: "0 0 4px", color: "var(--text-secondary)" }}>{GYM_ENROLLMENT_INFO.tradeName}</p>
-          <p style={{ margin: "0 0 4px", color: "var(--text-secondary)" }}>NIPC: {GYM_ENROLLMENT_INFO.nipc}</p>
-          <p style={{ margin: "0 0 4px", color: "var(--text-secondary)" }}>{GYM_ENROLLMENT_INFO.address}</p>
-          <p style={{ margin: "0 0 4px", color: "var(--text-secondary)" }}>{GYM_ENROLLMENT_INFO.phone}</p>
-          <p style={{ margin: 0, color: "var(--text-secondary)" }}>{GYM_ENROLLMENT_INFO.email}</p>
-        </section>
+        {schoolIdentity ? (
+          <section className="card" style={{ padding: "clamp(14px, 3.5vw, 18px)", fontSize: 14, lineHeight: 1.55 }}>
+            <h2 style={{ margin: "0 0 10px", fontSize: 16, fontWeight: 600 }}>Identificação do ginásio</h2>
+            <p style={{ margin: "0 0 4px" }}><strong>{schoolIdentity.name}</strong></p>
+            {schoolIdentity.tradeName ? <p style={{ margin: "0 0 4px", color: "var(--text-secondary)" }}>{schoolIdentity.tradeName}</p> : null}
+            {schoolIdentity.nipc ? <p style={{ margin: "0 0 4px", color: "var(--text-secondary)" }}>NIPC: {schoolIdentity.nipc}</p> : null}
+            {schoolIdentity.address ? <p style={{ margin: "0 0 4px", color: "var(--text-secondary)" }}>{schoolIdentity.address}</p> : null}
+            {schoolIdentity.phone ? <p style={{ margin: "0 0 4px", color: "var(--text-secondary)" }}>{schoolIdentity.phone}</p> : null}
+            {schoolIdentity.email ? <p style={{ margin: 0, color: "var(--text-secondary)" }}>{schoolIdentity.email}</p> : null}
+          </section>
+        ) : null}
 
         <section className="card" style={{ padding: "clamp(14px, 3.5vw, 18px)", fontSize: 14, lineHeight: 1.55 }}>
           <h2 style={{ margin: "0 0 10px", fontSize: 16, fontWeight: 600 }}>Plano e modalidade</h2>
@@ -262,96 +248,14 @@ export function ComprovativoForm({ prefill, action = saveEnrollmentForm, revolut
           <p style={{ margin: "10px 0 0", fontWeight: 700 }}>A pagar na adesão: {totalToday.toFixed(2)} €</p>
         </section>
 
-        <section className="card" style={{ padding: "clamp(14px, 3.5vw, 18px)", display: "flex", flexDirection: "column", gap: 14 }}>
-          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>Forma de pagamento</h2>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            {methodOptions.map((opt) => {
-              const on = paymentMethod === opt.value;
-              return (
-                <label
-                  key={opt.value}
-                  style={{ display: "flex", alignItems: "flex-start", gap: 10, fontSize: 14, cursor: "pointer", padding: "10px 12px", borderRadius: 12, border: `1px solid ${on ? "var(--primary)" : "var(--border)"}`, background: on ? "color-mix(in srgb, var(--primary) 8%, var(--bg))" : "var(--bg)" }}
-                >
-                  <input
-                    type="radio"
-                    name="paymentMethod"
-                    value={opt.value}
-                    checked={on}
-                    onChange={() => setPaymentMethod(opt.value)}
-                    required
-                    style={{ marginTop: 3 }}
-                  />
-                  <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                    <span style={{ fontWeight: 700 }}>
-                      {opt.value === "REVOLUT" ? "💳 " : ""}
-                      {opt.label}
-                      {opt.value === "REVOLUT" ? (
-                        <span style={{ marginLeft: 8, fontSize: 10.5, fontWeight: 800, padding: "2px 8px", borderRadius: 999, color: "var(--success)", background: "color-mix(in srgb, var(--success) 12%, transparent)" }}>RECOMENDADO</span>
-                      ) : null}
-                    </span>
-                    <span style={{ fontSize: 12.5, color: "var(--text-secondary)", lineHeight: 1.45 }}>{METHOD_HINT[opt.value]}</span>
-                  </span>
-                </label>
-              );
-            })}
-          </div>
-          {paymentMethod === "TRANSFER" ? (
-            <div
-              style={{
-                padding: "12px 14px",
-                borderRadius: "var(--radius-md)",
-                border: "1px solid var(--border)",
-                background: "var(--bg-secondary)",
-                fontSize: 14,
-              }}
-            >
-              <p style={{ margin: "0 0 8px", fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
-                <Landmark size={16} aria-hidden />
-                Dados para transferência
-              </p>
-              <p style={{ margin: "0 0 4px", color: "var(--text-secondary)" }}>
-                Destinatário: <strong style={{ color: "var(--text-primary)" }}>{SCHOOL_PAYMENT_DETAILS.recipientName}</strong>
-              </p>
-              <p style={{ margin: "0 0 10px", fontSize: 12, color: "var(--text-secondary)" }}>
-                {SCHOOL_PAYMENT_DETAILS.recipientAddress}
-              </p>
-              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
-                <code style={{ fontSize: 15, fontWeight: 600, wordBreak: "break-all" }}>{SCHOOL_TRANSFER_IBAN}</code>
-                <CopyTextButton text={SCHOOL_TRANSFER_IBAN} label="Copiar IBAN" />
-              </div>
-              <p style={{ margin: "6px 0 0", fontSize: 12, color: "var(--text-secondary)" }}>
-                BIC/SWIFT: <strong style={{ color: "var(--text-primary)" }}>{SCHOOL_PAYMENT_DETAILS.bicSwift}</strong>
-              </p>
-              <p style={{ margin: "10px 0 0", fontSize: 13 }}>
-                Revolut:{" "}
-                <strong style={{ color: "var(--text-primary)" }}>{SCHOOL_PAYMENT_DETAILS.revolutTag}</strong>
-              </p>
-              <p style={{ margin: "10px 0 0", fontSize: 12, color: "var(--text-secondary)", lineHeight: 1.5, display: "flex", alignItems: "flex-start", gap: 6 }}>
-                <Calendar size={13} aria-hidden style={{ flexShrink: 0, marginTop: 1 }} />
-                As mensalidades seguintes devem ser pagas {SCHOOL_PAYMENT_DETAILS.monthlyDueDayNote}.
-              </p>
-            </div>
-          ) : null}
-
-          <div style={{ display: paymentMethod === "REVOLUT" ? "none" : undefined }}>
-            <label htmlFor="paymentProof" style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6, fontSize: 14, fontWeight: 500 }}>
-              <CreditCard size={15} aria-hidden />
-              Comprovativo de pagamento {paymentMethod === "TRANSFER" ? "" : "(opcional)"}
-            </label>
-            <input
-              id="paymentProof"
-              name="paymentProof"
-              type="file"
-              accept="image/jpeg,image/png,image/webp,application/pdf"
-              className="input w-full"
-            />
-            <p style={{ margin: "6px 0 0", fontSize: 12, color: "var(--text-secondary)" }}>
-              {e.paymentProofFileName
-                ? `Já enviaste "${e.paymentProofFileName}". Escolhe outro ficheiro só se quiseres substituir.`
-                : "Foto ou PDF do comprovativo (recibo, print da transferência ou do Revolut). Máx. 8 MB."}
-            </p>
-          </div>
-        </section>
+        {showPayment ? (
+          <PaymentMethodFields
+            paymentInfo={paymentInfo}
+            revolutAvailable={revolutAvailable}
+            initialMethod={e.paymentMethod}
+            existingProofFileName={e.paymentProofFileName}
+          />
+        ) : null}
       </div>
 
       {/* Passo 3 — Seguro e saúde */}
@@ -413,7 +317,7 @@ export function ComprovativoForm({ prefill, action = saveEnrollmentForm, revolut
       <div ref={stepRefs[3]} style={stepStyle(3)}>
         <section className="card" style={{ padding: "clamp(14px, 3.5vw, 18px)", display: "flex", flexDirection: "column", gap: 12 }}>
           <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>Proteção de dados e consentimentos</h2>
-          <p style={{ margin: 0, fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.6 }}>{GDPR_CONSENT_INTRO}</p>
+          <p style={{ margin: 0, fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.6 }}>{withSchoolName(GDPR_CONSENT_INTRO, schoolIdentity?.displayName)}</p>
           {ENROLLMENT_CONSENT_SECTIONS.map((item) => {
             const checked = consents[item.key];
             return (
@@ -430,7 +334,7 @@ export function ComprovativoForm({ prefill, action = saveEnrollmentForm, revolut
                 />
                 <span>
                   <strong style={{ color: "var(--text-primary)" }}>{item.title}:</strong>{" "}
-                  {checked ? item.yes : item.no}
+                  {checked ? withSchoolName(item.yes, schoolIdentity?.displayName) : item.no}
                 </span>
               </label>
             );

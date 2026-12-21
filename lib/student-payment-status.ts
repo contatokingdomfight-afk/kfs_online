@@ -8,8 +8,10 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { tuitionStartMonthFromCreatedAt, isTuitionMonthBeforeEnrollment } from "@/lib/student-tuition-start";
-import { shouldGenerateLatePayments } from "@/lib/lisbon-payment-dates";
+import { isPastDueDay, normalizeDueDay, todayYmdLisbon } from "@/lib/lisbon-payment-dates";
+import { loadOpenPause, isPauseActiveOn } from "@/lib/tuition-pause";
 import { getFamilyContext } from "@/lib/family-context";
+import { DEMO_SCHOOL_ID } from "@/lib/demo";
 
 export type AutoStudentStatus = "ATIVO" | "INADIMPLENTE" | "INATIVO";
 
@@ -45,7 +47,7 @@ export function deriveStudentStatusFromPayments(input: {
 async function loadLateMonthCount(supabase: SupabaseClient, studentId: string): Promise<number> {
   const { data: student } = await supabase
     .from("Student")
-    .select("createdAt")
+    .select("createdAt, paymentDueDay")
     .eq("id", studentId)
     .maybeSingle();
   const tuitionStartMonth = student
@@ -59,10 +61,11 @@ async function loadLateMonthCount(supabase: SupabaseClient, studentId: string): 
     .eq("status", "LATE")
     .eq("paymentType", "TUITION");
   const now = new Date();
+  const dueDay = normalizeDueDay((student as { paymentDueDay?: number } | null)?.paymentDueDay);
   const months = (latePayments ?? [])
     .map((p) => String((p as { referenceMonth: string }).referenceMonth))
     .filter((m) => !tuitionStartMonth || !isTuitionMonthBeforeEnrollment(m, tuitionStartMonth))
-    .filter((m) => shouldGenerateLatePayments(now, m));
+    .filter((m) => isPastDueDay(now, m, dueDay));
   return new Set(months).size;
 }
 
@@ -78,17 +81,29 @@ async function studentInPaymentProgram(supabase: SupabaseClient, studentId: stri
 /** Atualiza Student.status para um aluno com base nos pagamentos. */
 export async function syncStudentPaymentStatus(
   supabase: SupabaseClient,
-  studentId: string
+  studentId: string,
+  options?: {
+    /** Chamado após receber um pagamento: só neste caso um INATIVO pode voltar automaticamente a ATIVO/INADIMPLENTE. */
+    paymentReceived?: boolean;
+  }
 ): Promise<{ updated: boolean; status: string | null }> {
   const { data: st } = await supabase
     .from("Student")
-    .select("id, status, planId, suspendedPlanId, paymentSuspendedAt, adminGrantedFullAccess")
+    .select("id, status, planId, suspendedPlanId, paymentSuspendedAt, adminGrantedFullAccess, schoolId")
     .eq("id", studentId)
     .maybeSingle();
 
-  const row = st as StudentRow | null;
+  const row = st as (StudentRow & { schoolId?: string | null }) | null;
   if (!row) return { updated: false, status: null };
+  // Escola Demo: dados fictícios, o estado nunca muda com pagamentos.
+  if (row.schoolId === DEMO_SCHOOL_ID) return { updated: false, status: row.status };
   if (row.status === "EXPERIMENTAL") return { updated: false, status: row.status };
+  // INATIVO (baixa manual ou 2+ meses em atraso) é fixo: o cron e a geração de
+  // mensalidades nunca o reescrevem. Só sai com pagamento recebido ou alteração do admin.
+  if (row.status === "INATIVO" && !options?.paymentReceived) return { updated: false, status: row.status };
+  // Em pausa (ex.: atestado médico): nunca fica inadimplente; o estado só muda à mão ou no regresso.
+  const openPause = await loadOpenPause(supabase, studentId);
+  if (openPause && isPauseActiveOn(openPause, todayYmdLisbon())) return { updated: false, status: row.status };
 
   // Membro de família não tem Payment próprio — o histórico de atraso é irrelevante
   // para ele; o status só reflete o que a cascata do titular (payment-grace.ts) já

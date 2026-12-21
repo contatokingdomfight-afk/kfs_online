@@ -185,14 +185,13 @@ export default async function CheckInPage({ params, searchParams }: Props) {
     }
   }
 
-  const { data: wellnessRow } = await supabase
+  // Já respondeu hoje (nesta aula, noutra ou no registo diário da Home) → o check-in não volta a perguntar.
+  const { count: wellnessCount } = await supabase
     .from("PreLessonWellness")
-    .select("id")
+    .select("id", { count: "exact", head: true })
     .eq("studentId", studentId)
-    .eq("lessonId", lessonId)
-    .eq("occurrenceDate", occ.ymd)
-    .maybeSingle();
-  const wellnessDone = Boolean(wellnessRow);
+    .eq("occurrenceDate", occ.ymd);
+  const wellnessDone = (wellnessCount ?? 0) > 0;
 
   const modalityLabel = MODALITY_LABELS[(lesson as { modality: string }).modality] ?? (lesson as { modality: string }).modality;
   const startTime = String((lesson as { startTime?: string | null }).startTime ?? "").slice(0, 5);

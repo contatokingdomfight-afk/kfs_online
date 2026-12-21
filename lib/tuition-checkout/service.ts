@@ -9,6 +9,9 @@ import { resolveFamilyGroupTitularSuggestedAmount, resolvePlanMonthlyTuition } f
 import { individualLoyaltyDiscount } from "@/lib/loyalty/service";
 import { renewStudentInsuranceCoverage } from "@/lib/renew-student-insurance-coverage";
 import { grantReferralRewardIfEligible } from "@/lib/referral-rewards";
+import { merchantBrandName, resolveMerchantAccount } from "@/lib/revolut/merchant-accounts";
+import { loadSchoolPaymentInfo, loadStudentSchoolId } from "@/lib/school-payment-methods";
+import { paymentsOrderDescription, type DescriptionItem } from "@/lib/revolut/order-description";
 
 /**
  * Pagar mensalidades em atraso pela Revolut (página segura, como na loja):
@@ -23,7 +26,12 @@ const PAYABLE_TYPES = ["TUITION", "LOYALTY_EXIT", "ENROLLMENT", "INSURANCE"] as 
 
 export type LatePayment = { id: string; paymentType: string; referenceMonth: string | null; amount: number };
 
-export async function listLatePayments(supabase: SupabaseClient, payerStudentId: string): Promise<LatePayment[]> {
+/** `keepFamilyPending`: inclui a mensalidade mesmo com pedido de grupo familiar pendente (ecrã /adesao/pagamento). */
+export async function listLatePayments(
+  supabase: SupabaseClient,
+  payerStudentId: string,
+  opts?: { keepFamilyPending?: boolean }
+): Promise<LatePayment[]> {
   const { data } = await supabase
     .from("Payment")
     .select("id, paymentType, referenceMonth, amount")
@@ -31,9 +39,26 @@ export async function listLatePayments(supabase: SupabaseClient, payerStudentId:
     .eq("status", "LATE")
     .in("paymentType", [...PAYABLE_TYPES])
     .order("referenceMonth", { ascending: true });
-  return ((data ?? []) as { id: string; paymentType: string; referenceMonth: string | null; amount: number | string }[])
+  const rows = ((data ?? []) as { id: string; paymentType: string; referenceMonth: string | null; amount: number | string }[])
     .map((p) => ({ ...p, amount: Number(p.amount) }))
     .filter((p) => p.amount > 0);
+  // Pediu grupo familiar e ainda não está num: a mensalidade espera pelo grupo (vai para o titular).
+  if (!opts?.keepFamilyPending && rows.some((p) => p.paymentType === "TUITION") && (await hasPendingFamilyGroupRequest(supabase, payerStudentId))) {
+    return rows.filter((p) => p.paymentType !== "TUITION");
+  }
+  return rows;
+}
+
+/** Marcou «Faço parte de um grupo familiar» na adesão e ainda não pertence a nenhum grupo. */
+export async function hasPendingFamilyGroupRequest(supabase: SupabaseClient, studentId: string): Promise<boolean> {
+  const { data: form, error } = await supabase
+    .from("StudentEnrollmentForm")
+    .select("familyGroupRequested")
+    .eq("studentId", studentId)
+    .maybeSingle();
+  if (error || !(form as { familyGroupRequested?: boolean } | null)?.familyGroupRequested) return false;
+  const { data: member } = await supabase.from("FamilyGroupMember").select("id").eq("studentId", studentId).maybeSingle();
+  return !member;
 }
 
 export function latePaymentLabel(p: LatePayment): string {
@@ -68,17 +93,22 @@ async function openCheckout(
   input: { payerStudentId: string; ids: string[]; amount: number; createdByUserId: string | null; email: string | null; returnUrl: string; description: string }
 ): Promise<CheckoutResult> {
   const { ids, amount } = input;
+  // A ordem é criada na conta Revolut da escola de quem paga.
+  const schoolId = await loadStudentSchoolId(input.payerStudentId);
+  const account = schoolId && (await loadSchoolPaymentInfo(schoolId)).onlineRevolut ? await resolveMerchantAccount(supabase, schoolId) : null;
+  if (!schoolId || !account) return { error: "A tua escola ainda não tem pagamento online." };
   // Mesmo conjunto ainda por pagar: reaproveita o link (evita várias ordens abertas para o mesmo).
   const { data: open } = await supabase
     .from("PaymentCheckout")
-    .select("id, paymentIds, amount, checkoutUrl, environment, createdAt")
+    .select("id, schoolId, paymentIds, amount, checkoutUrl, environment, createdAt")
     .eq("studentId", input.payerStudentId)
     .eq("state", "PENDING")
     .order("createdAt", { ascending: false })
     .limit(5);
-  const reuse = ((open ?? []) as { paymentIds: string[]; amount: number | string; checkoutUrl: string | null; environment: string; createdAt: string }[]).find(
+  const reuse = ((open ?? []) as { schoolId: string; paymentIds: string[]; amount: number | string; checkoutUrl: string | null; environment: string; createdAt: string }[]).find(
     (c) =>
       c.checkoutUrl &&
+      c.schoolId === schoolId &&
       c.environment === revolutMerchantEnv &&
       Number(c.amount) === amount &&
       [...c.paymentIds].sort().join(",") === ids.join(",") &&
@@ -89,6 +119,7 @@ async function openCheckout(
   const id = crypto.randomUUID();
   const { error } = await supabase.from("PaymentCheckout").insert({
     id,
+    schoolId,
     studentId: input.payerStudentId,
     paymentIds: ids,
     amount,
@@ -97,9 +128,32 @@ async function openCheckout(
   });
   if (error) return { error: "Não foi possível preparar o pagamento." };
 
-  const order = await createMerchantOrder({
+  // Nome do aluno pagador, para a Revolut mostrar «Nome» em vez da referência interna.
+  const { data: payerRow } = await supabase.from("Student").select("userId, paymentCode").eq("id", input.payerStudentId).maybeSingle();
+  const payerUserId = (payerRow as { userId?: string | null } | null)?.userId;
+  const studentCode = (payerRow as { paymentCode?: number | null } | null)?.paymentCode ?? null;
+  const { data: payerUser } = payerUserId ? await supabase.from("User").select("name").eq("id", payerUserId).maybeSingle() : { data: null };
+  const fullName = (payerUser as { name?: string | null } | null)?.name ?? null;
+
+  // Descrição com os itens e o nº do aluno (ver lib/revolut/order-description.ts).
+  const realIds = ids.filter((x) => !x.startsWith(ADVANCE_PREFIX));
+  const { data: payRows } = realIds.length
+    ? await supabase.from("Payment").select("paymentType, referenceMonth, amount").in("id", realIds)
+    : { data: [] };
+  const items: DescriptionItem[] = [
+    ...((payRows ?? []) as { paymentType: string; referenceMonth: string | null; amount: number | string }[]).map((p) => ({
+      paymentType: p.paymentType,
+      referenceMonth: p.referenceMonth ? String(p.referenceMonth).slice(0, 7) : null,
+      amount: Number(p.amount) || 0,
+    })),
+    ...ids.filter((x) => x.startsWith(ADVANCE_PREFIX)).map((x) => ({ paymentType: "TUITION", referenceMonth: x.slice(ADVANCE_PREFIX.length), amount })),
+  ].sort((a, b) => (a.paymentType === "TUITION" ? 1 : 0) - (b.paymentType === "TUITION" ? 1 : 0) || String(a.referenceMonth).localeCompare(String(b.referenceMonth)));
+  const description = paymentsOrderDescription({ kind: input.description, brand: await merchantBrandName(supabase, schoolId), studentCode, items });
+
+  const order = await createMerchantOrder(account, {
+    fullName,
     amountEur: amount,
-    description: input.description,
+    description,
     reference: `${CHECKOUT_REFERENCE_PREFIX}${id}`,
     redirectUrl: input.returnUrl,
     email: input.email,
@@ -143,15 +197,20 @@ export async function createAdvanceTuitionCheckout(
   const month = await nextAdvanceMonth(supabase, input.payerStudentId);
   const amount = await advanceMonthAmount(supabase, input.payerStudentId, input.familyGroupId, month);
   if (!(amount > 0)) return { error: "Não tens um plano com mensalidade. Fala com a secretaria." };
-  const res = await openCheckout(supabase, { ...input, ids: [`${ADVANCE_PREFIX}${month}`], amount, description: `Mensalidade ${month} · Kingdom Fight School` });
+  const res = await openCheckout(supabase, { ...input, ids: [`${ADVANCE_PREFIX}${month}`], amount, description: `Mensalidade ${month}` });
   return { ...res, month };
 }
 
-/** Webhook: ordem concluída com referência `pc:` → marca os pagamentos como pagos (idempotente). */
-export async function markTuitionCheckoutPaid(supabase: SupabaseClient, checkoutId: string, order: MerchantOrder): Promise<boolean> {
-  const { data } = await supabase.from("PaymentCheckout").select("id, studentId, paymentIds, amount, state, createdByUserId").eq("id", checkoutId).maybeSingle();
-  const c = data as { id: string; studentId: string; paymentIds: string[]; amount: number | string; state: string; createdByUserId: string | null } | null;
+/** Webhook: ordem concluída com referência `pc:` → marca os pagamentos como pagos (idempotente). `accountSchoolId` = escola dona da conta que assinou o aviso. */
+export async function markTuitionCheckoutPaid(supabase: SupabaseClient, checkoutId: string, order: MerchantOrder, accountSchoolId: string): Promise<boolean> {
+  const { data } = await supabase.from("PaymentCheckout").select("id, schoolId, studentId, paymentIds, amount, state, createdByUserId").eq("id", checkoutId).maybeSingle();
+  const c = data as { id: string; schoolId: string; studentId: string; paymentIds: string[]; amount: number | string; state: string; createdByUserId: string | null } | null;
   if (!c || c.state === "PAID") return true;
+  // Uma ordem criada na conta de outra escola, com a nossa referência, não paga nada aqui.
+  if (c.schoolId !== accountSchoolId) {
+    console.error("[tuition-checkout] ordem de outra conta", { checkoutId, accountSchoolId });
+    return true;
+  }
   if (order.currency !== "EUR" || order.amount !== Math.round(Number(c.amount) * 100)) {
     console.error("[tuition-checkout] valor não corresponde", { checkoutId, paid: order.amount, expected: c.amount });
     return true;
@@ -212,6 +271,6 @@ export async function markTuitionCheckoutPaid(supabase: SupabaseClient, checkout
     }
   }
   await supabase.from("PaymentCheckout").update({ state: "PAID", paidAt: new Date().toISOString() }).eq("id", c.id);
-  await syncStudentPaymentStatus(supabase, c.studentId);
+  await syncStudentPaymentStatus(supabase, c.studentId, { paymentReceived: true });
   return true;
 }

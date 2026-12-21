@@ -18,13 +18,19 @@ const MODALITIES = ["MUAY_THAI", "BOXING", "KICKBOXING", "MMA"] as const;
 
 type Props = {
   backHref?: string;
-  studentDetailHref?: (studentId: string) => string;
+  /**
+   * Destino depois de registar; `{id}` é trocado pelo id do aluno.
+   * Tem de ser texto (não função): a página do professor é Server Component e funções não
+   * atravessam a fronteira servidor→cliente (crashava /coach/alunos/novo).
+   */
+  studentDetailHrefTemplate?: string;
 };
 
 export function DropInQuickRegisterForm({
   backHref = "/admin/alunos",
-  studentDetailHref = (id) => `/admin/alunos/${id}/plano-seguro`,
+  studentDetailHrefTemplate = "/admin/alunos/{id}/plano-seguro",
 }: Props) {
+  const studentDetailHref = (id: string) => studentDetailHrefTemplate.replace("{id}", encodeURIComponent(id));
   const router = useRouter();
   const [schools, setSchools] = useState<Array<{ id: string; name: string }>>([]);
   const [loading, setLoading] = useState(true);

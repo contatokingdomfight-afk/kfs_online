@@ -1,0 +1,616 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type MouseEvent as RMouseEvent, type PointerEvent as RPointerEvent } from "react";
+import { createPortal } from "react-dom";
+import { Press_Start_2P } from "next/font/google";
+import {
+  ArenaEngine,
+  MOVESET_UI,
+  ARENA_FLOOR,
+  ARENA_W,
+  POSE_H,
+  POSE_W,
+  buildPoses,
+  type ArenaResult,
+  type Fighter,
+  type PoseName,
+} from "@/lib/fighter/arena/engine";
+import { ARENA_MODALITIES, modalityLook, modalitySpecial, type ArenaAiProfile, type ArenaFighterSetup, type ArenaModality, type ArenaMoveName, type ArenaSpecial } from "@/lib/fighter/arena/config";
+import { STAGES, createStage, type StageId } from "@/lib/fighter/arena/stages";
+import { ArenaAudio } from "@/lib/fighter/arena/sound";
+import { BRAND_EMBLEM_HEADER } from "@/lib/brand";
+import { PixelFighter } from "@/components/fighter/PixelFighter";
+import s from "./ArenaGame.module.css";
+
+const pixel = Press_Start_2P({ weight: "400", subsets: ["latin"], variable: "--font-pixel", display: "swap" });
+
+export type ArenaFinishResponse = { points: number; note?: string | null; error?: string | null };
+
+type Props = {
+  player: ArenaFighterSetup;
+  opponent: ArenaFighterSetup & { ai: ArenaAiProfile };
+  /** Texto curto do adversário no ecrã inicial (ex. «Sparring nível 2 · pressiona sempre»). */
+  opponentNote: string;
+  schoolName: string;
+  /** Grava o resultado no servidor e devolve os Pontos de Arena. */
+  onFinish: (r: ArenaResult) => Promise<ArenaFinishResponse>;
+  exitHref: string;
+  /** Ligação extra no fim (ex. próximo nível da CPU). */
+  nextHref?: string | null;
+  nextLabel?: string | null;
+  /** Cenário escolhido à partida (o aluno pode trocar no ecrã inicial). */
+  defaultStage?: StageId;
+  /** Lendas: golpes especiais que podem escolher antes do combate (com a opção «Aleatório»). */
+  specialChoices?: ArenaSpecial[];
+  /** Modalidade com que o aluno começa (pode trocar no ecrã antes da luta). O `player` vem com o visual e o especial de Muay Thai. */
+  defaultModality?: ArenaModality;
+};
+
+const S = 4; // pixels de jogo por pixel do sprite
+const KEYMAP: Record<string, ArenaMoveName | "left" | "right" | "block" | "jump"> = {
+  ArrowUp: "jump", w: "jump", W: "jump", " ": "jump", o: "sweep", O: "sweep",
+  ArrowLeft: "left", a: "left", A: "left", ArrowRight: "right", d: "right", D: "right",
+  u: "jab", U: "jab", i: "cross", I: "cross", j: "kickF", J: "kickF", k: "kickR", K: "kickR", l: "special", L: "special",
+  s: "block", S: "block", ArrowDown: "block",
+};
+
+function poseCanvases(look: ArenaFighterSetup["look"]): Record<PoseName, HTMLCanvasElement> {
+  const grids = buildPoses(look);
+  const out = {} as Record<PoseName, HTMLCanvasElement>;
+  for (const [name, g] of Object.entries(grids) as [PoseName, (string | null)[][]][]) {
+    const c = document.createElement("canvas");
+    c.width = POSE_W; c.height = POSE_H;
+    const x = c.getContext("2d")!;
+    g.forEach((row, y) => row.forEach((col, i) => { if (col) { x.fillStyle = col; x.fillRect(i, y, 1, 1); } }));
+    out[name] = c;
+  }
+  return out;
+}
+
+/** Emblema da escola para os cenários (carregado uma vez; os cenários desenham-no assim que estiver pronto). */
+let emblemImg: HTMLImageElement | null = null;
+function getEmblem(): HTMLImageElement {
+  if (!emblemImg) { emblemImg = new Image(); emblemImg.src = BRAND_EMBLEM_HEADER; }
+  return emblemImg;
+}
+
+/** Miniatura de um cenário (desenhada uma vez; volta a desenhar quando o emblema carrega). */
+function StageThumb({ id, name, schoolName, selected, onSelect }: { id: StageId; name: string; schoolName: string; selected: boolean; onSelect: () => void }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const ctx = ref.current?.getContext("2d");
+    if (!ctx) return;
+    ctx.imageSmoothingEnabled = false;
+    const img = getEmblem();
+    const paint = () => createStage(id, schoolName, img).draw(ctx, 40);
+    paint();
+    img.addEventListener("load", paint);
+    return () => img.removeEventListener("load", paint);
+  }, [id, schoolName]);
+  return (
+    <button type="button" role="radio" aria-checked={selected} onClick={onSelect} className={`${s.thumb} ${selected ? s.thumbOn : ""}`}>
+      <canvas ref={ref} width={480} height={270} />
+      <span>{name}</span>
+    </button>
+  );
+}
+
+/**
+ * Pede ao sistema para rodar para a horizontal. Devolve true só se rodou mesmo:
+ * no iPhone/Safari não existe `orientation.lock` e aí o próprio jogo tem de rodar.
+ */
+async function lockLandscape(): Promise<boolean> {
+  const o = (window.screen as unknown as { orientation?: { lock?: (o: string) => Promise<void> } }).orientation;
+  if (!o || typeof o.lock !== "function") return false;
+  try { await o.lock("landscape"); return true; } catch { return false; }
+}
+
+function coachTip(st: ArenaResult["stats"]): string {
+  const acc = st.thrown ? st.landed / st.thrown : 0;
+  if (acc < 0.45) return "falhaste muitos golpes por estares longe. No treino, trabalha a <b>gestão de distância</b>: é o teu atributo <b>Tático</b>.";
+  if (st.blocked < 3) return "quase não defendeste. Pede ao coach para trabalhar a <b>guarda e as defesas</b>: sobe o teu <b>Técnico</b>.";
+  if (st.bestCombo < 3) return "acertas golpes soltos. Treina a combinação <b>jab, direto, chute de trás</b>: é a base do Muay Thai.";
+  return "boa gestão do combate! Usa mais o teu golpe especial para afastar o adversário quando ele pressiona.";
+}
+
+export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish, exitHref, nextHref, nextLabel, defaultStage = "kingdom", specialChoices: allChoices, defaultModality = "muaythai" }: Props) {
+  // Cada lutador na sua modalidade: o aluno escolhe a dele, independente da do adversário.
+  const [playerMod, setPlayerMod] = useState<ArenaModality>(defaultModality);
+  const fighter: ArenaFighterSetup = {
+    ...player,
+    look: modalityLook(player.look, playerMod, !!player.legend),
+    special: modalitySpecial(player.special, playerMod),
+    moveset: playerMod,
+  };
+  // Lendas escolhem o especial: no Boxe só socos; no Jiu-Jitsu é sempre a finalização.
+  const specialChoices = !allChoices || playerMod === "bjj" ? undefined
+    : playerMod === "boxe" ? allChoices.filter((x) => ["jab", "cross", "hook", "upper"].includes(x.pose)) : allChoices;
+  // Golpe especial deste combate: o do lutador, ou o escolhido pela Lenda («random» sorteia ao começar).
+  const [specialPick, setSpecialPick] = useState<string>("random");
+  const [special, setSpecial] = useState<ArenaSpecial>(fighter.special);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const hudRef = useRef<HTMLDivElement>(null);
+  const msgRef = useRef<HTMLDivElement>(null);
+  const comboRef = useRef<HTMLDivElement>(null);
+  const engineRef = useRef<ArenaEngine | null>(null);
+  const [screen, setScreen] = useState<"start" | "play" | "end">("start");
+  const [fs, setFs] = useState(false);
+  const [touch, setTouch] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [result, setResult] = useState<ArenaResult | null>(null);
+  const [saved, setSaved] = useState<ArenaFinishResponse | null>(null);
+  const [runId, setRunId] = useState(0);
+  // Som: efeitos + música chiptune; a preferência (com/sem som) fica guardada neste dispositivo.
+  const audioRef = useRef<ArenaAudio | null>(null);
+  const [muted, setMuted] = useState(false);
+  useEffect(() => {
+    try { setMuted(localStorage.getItem("arena-muted") === "1"); } catch { /* sem armazenamento */ }
+    return () => { audioRef.current?.dispose(); audioRef.current = null; };
+  }, []);
+  const toggleMute = () => {
+    const m = !muted;
+    setMuted(m);
+    audioRef.current?.setMuted(m);
+    if (!m) audioRef.current?.startMusic();
+    try { localStorage.setItem("arena-muted", m ? "1" : "0"); } catch { /* sem armazenamento */ }
+  };
+  const [stageId, setStageId] = useState<StageId>(defaultStage);
+  const [showHelp, setShowHelp] = useState(false);
+  const moveset = playerMod;
+  const ui = MOVESET_UI[moveset];
+  // App instalada presa na vertical (manifest) ou iPhone: se o ecrã está na vertical, o próprio jogo roda 90°.
+  const [portrait, setPortrait] = useState(false);
+  useEffect(() => {
+    const mq = matchMedia("(orientation: portrait)");
+    const on = () => setPortrait(mq.matches);
+    on();
+    mq.addEventListener?.("change", on);
+    return () => mq.removeEventListener?.("change", on);
+  }, []);
+  // Quando o sistema aceita rodar para a horizontal (ecrã inteiro no Android, app instalada), o jogo
+  // não roda por cima: as duas rotações juntas davam «giros» esquisitos.
+  const [sysLandscape, setSysLandscape] = useState(false);
+  const [portalReady, setPortalReady] = useState(false);
+  // Voltar à Arena: a página fica pré-carregada para a mudança ser quase imediata.
+  const router = useRouter();
+  const [leaving, setLeaving] = useState(false);
+  useEffect(() => { router.prefetch(exitHref); }, [router, exitHref]);
+  const goBack = () => {
+    if (leaving) return;
+    setLeaving(true);
+    if (engineRef.current) engineRef.current.paused = true;
+    audioRef.current?.stopMusic();
+    void exitFs();
+    router.push(exitHref);
+  };
+  const resume = () => { engineRef.current?.togglePause(); setPaused(!!engineRef.current?.paused); };
+  useEffect(() => setPortalReady(true), []);
+  const rotated = touch && portrait && !sysLandscape;
+  // Ao sair da página, devolve a orientação ao sistema.
+  useEffect(() => () => {
+    try { (window.screen as unknown as { orientation?: { unlock?: () => void } }).orientation?.unlock?.(); } catch { /* opcional */ }
+  }, []);
+
+  // Pré-visualização do cenário atrás do ecrã inicial.
+  useEffect(() => {
+    if (screen !== "start") return;
+    const ctx = canvasRef.current?.getContext("2d");
+    if (!ctx) return;
+    ctx.imageSmoothingEnabled = false;
+    const stage = createStage(stageId, schoolName, getEmblem());
+    let raf = 0, t = 0;
+    stage.draw(ctx, 0);
+    const tick = () => { t++; stage.draw(ctx, t); raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [screen, stageId, schoolName]);
+  const finishRef = useRef(onFinish);
+  finishRef.current = onFinish;
+
+  // Controlos de toque: ecrãs tácteis (ou ao primeiro toque).
+  useEffect(() => {
+    const mq = matchMedia("(pointer:coarse)");
+    if (mq.matches || navigator.maxTouchPoints > 0) setTouch(true);
+    const on = () => setTouch(true);
+    mq.addEventListener?.("change", (e) => { if (e.matches) on(); });
+    addEventListener("touchstart", on, { once: true, passive: true });
+    return () => removeEventListener("touchstart", on);
+  }, []);
+
+  // Ciclo do jogo (recomeça em cada «Revanche»).
+  useEffect(() => {
+    if (screen !== "play") return;
+    const buzz = (ms: number) => { try { navigator.vibrate?.(ms); } catch { /* opcional */ } };
+    const engine = new ArenaEngine({ ...fighter, special }, opponent, {
+      message: (t, sub) => { if (msgRef.current) msgRef.current.innerHTML = t ? `${t}${sub ? `<small>${sub}</small>` : ""}` : ""; },
+      buzz,
+      sfx: (n) => audioRef.current?.sfx(n),
+      end: (r) => {
+        setResult(r);
+        setSaved(null);
+        setScreen("end");
+        finishRef.current(r).then(setSaved).catch(() => setSaved({ points: 0, error: "Não foi possível gravar o combate." }));
+      },
+    });
+    engineRef.current = engine;
+    audioRef.current?.startMusic();
+    const onVisibility = () => {
+      if (document.hidden) audioRef.current?.stopMusic();
+      else if (engine.phase !== "victory" && engine.phase !== "end") audioRef.current?.startMusic();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    const poses = { p: poseCanvases(fighter.look), c: poseCanvases(opponent.look) };
+    const stage = createStage(stageId, schoolName, getEmblem());
+    const ctx = canvasRef.current!.getContext("2d")!;
+    ctx.imageSmoothingEnabled = false;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const pixelFamily = pixel.style.fontFamily;
+    const hud = hudRef.current!;
+    const q = <T extends Element>(sel: string) => hud.querySelector<T>(sel)!;
+    const sideEls = (side: "p" | "c") => ({
+      hp: q<HTMLElement>(`[data-hp="${side}"]`), lag: q<HTMLElement>(`[data-lag="${side}"]`), st: q<HTMLElement>(`[data-st="${side}"]`),
+      stBox: q<HTMLElement>(`[data-stbox="${side}"]`), pips: Array.from(hud.querySelectorAll<HTMLElement>(`[data-sp="${side}"] span`)),
+    });
+    const els = { p: sideEls("p"), c: sideEls("c"), timer: q<HTMLElement>("[data-timer]"), rd: q<HTMLElement>("[data-rd]"), dots: Array.from(hud.querySelectorAll<HTMLElement>("[data-dots] span")) };
+    const spBtn = wrapRef.current?.querySelector<HTMLElement>("[data-k='special']");
+
+    const drawFighter = (f: Fighter) => {
+      const img = poses[f.side][engine.poseOf(f)];
+      const bob = f.state === "idle" ? Math.floor(engine.t / 20) % 2 : f.state === "win" ? -Math.round(Math.abs(Math.sin(engine.t * 0.12)) * 10) : 0;
+      ctx.save();
+      // Riscos de velocidade atrás de quem vai a voar
+      if ((f.state === "down" || f.state === "ko") && f.h > 0 && Math.abs(f.vx) > 3) {
+        const dir = Math.sign(f.vx);
+        for (let i = 0; i < 5; i++) {
+          ctx.fillStyle = `rgba(255,255,255,${0.55 - i * 0.09})`;
+          ctx.fillRect(Math.round(f.x - dir * (34 + i * 10) - (dir > 0 ? 26 : 0)), Math.round(ARENA_FLOOR - 34 - f.h - i * 13), 26, 2);
+        }
+      }
+      ctx.fillStyle = "#0006"; ctx.beginPath(); ctx.ellipse(f.x, ARENA_FLOOR + 2, Math.max(14, 30 - f.h * 0.35), 4, 0, 0, Math.PI * 2); ctx.fill();
+      if (f.state === "ko" || f.state === "down") {
+        // KO: cai e fica; queda: cai, fica no chão e levanta-se no fim.
+        const lying = f.state === "ko" ? Math.min(1, f.t / 18) : f.t < 10 ? f.t / 10 : Math.max(0, Math.min(1, (f.stunFor - f.t) / 14));
+        ctx.translate(f.x, ARENA_FLOOR - 6 - f.h); ctx.rotate(-f.face * lying * Math.PI / 2);
+        ctx.scale(f.face, 1); ctx.drawImage(img, -12 * S, -(POSE_H - 1) * S, POSE_W * S, POSE_H * S);
+      } else {
+        ctx.translate(f.x, ARENA_FLOOR - (POSE_H - 1) * S + bob - Math.round(f.h)); ctx.scale(f.face, 1);
+        ctx.drawImage(img, -12 * S, 0, POSE_W * S, POSE_H * S);
+        if (f.flash > 0) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.5; ctx.drawImage(img, -12 * S, 0, POSE_W * S, POSE_H * S); }
+      }
+      ctx.restore();
+    };
+    const hudSide = (e: ReturnType<typeof sideEls>, f: Fighter) => {
+      e.hp.style.width = `${f.hp}%`; e.lag.style.width = `${f.hpLag}%`; e.st.style.width = `${f.st}%`;
+      e.stBox.classList.toggle(s.stLow, f.exhausted);
+      e.pips.forEach((pip, i) => pip.classList.toggle(s.on, f.sp >= (i + 1) * 25));
+    };
+
+    let raf = 0, acc = 0, last = performance.now();
+    const loop = (now: number) => {
+      acc += Math.min(100, now - last); last = now;
+      while (acc >= 1000 / 60) { engine.step(); acc -= 1000 / 60; }
+      ctx.save();
+      if (engine.shake && !reduce) ctx.translate((Math.random() - 0.5) * engine.shake, (Math.random() - 0.5) * engine.shake * 0.6);
+      stage.draw(ctx, engine.frame);
+      [engine.p, engine.c].sort((a, b) => Number(a.state === "attack") - Number(b.state === "attack")).forEach(drawFighter);
+      if (engine.flashT > 0) { ctx.fillStyle = `rgba(255,255,255,${engine.flashT / 11})`; ctx.fillRect(0, 0, ARENA_W, 270); }
+      if (engine.phase === "victory") {
+        if (engine.wins.p === 2) {
+          const g = ctx.createRadialGradient(240, 60, 10, 240, 60, 300);
+          g.addColorStop(0, `rgba(253,224,71,${0.25 + Math.sin(engine.t * 0.15) * 0.1})`); g.addColorStop(1, "rgba(253,224,71,0)");
+          ctx.fillStyle = g; ctx.fillRect(0, 0, ARENA_W, 270);
+        } else {
+          ctx.fillStyle = `rgba(25,0,0,${Math.min(0.55, engine.t / 120)})`; ctx.fillRect(0, 0, ARENA_W, 270);
+        }
+      }
+      for (const e of engine.fx) {
+        if (e.kind === "spark") { ctx.fillStyle = e.color; ctx.globalAlpha = 1 - e.t / 26; ctx.fillRect(Math.round(e.x), Math.round(e.y), 3, 3); ctx.globalAlpha = 1; }
+        else if (e.kind === "confetti") { ctx.fillStyle = e.color; const flip = Math.floor((e.t + e.x) / 6) % 2; ctx.fillRect(Math.round(e.x), Math.round(e.y), flip ? 3 : 2, flip ? 2 : 3); }
+        else {
+          ctx.globalAlpha = 1 - Math.max(0, e.t - 30) / 20; ctx.font = `${e.size}px ${pixelFamily}`; ctx.textAlign = "center";
+          ctx.fillStyle = "#000"; ctx.fillText(e.text, e.x + 1, e.y + 1); ctx.fillStyle = e.color; ctx.fillText(e.text, e.x, e.y); ctx.globalAlpha = 1;
+        }
+      }
+      ctx.restore();
+      if (engine.paused) { ctx.fillStyle = "#000a"; ctx.fillRect(0, 0, ARENA_W, 270); }
+      hudSide(els.p, engine.p); hudSide(els.c, engine.c);
+      els.timer.textContent = String(Math.max(0, Math.ceil(engine.timer / 60)));
+      els.rd.textContent = `ROUND ${engine.round}`;
+      const res = [...Array(engine.wins.p).fill(s.w), ...Array(engine.wins.c).fill(s.l)];
+      els.dots.forEach((d, i) => { d.className = res[i] ?? ""; });
+      spBtn?.classList.toggle(s.off, engine.p.sp < 50);
+      const combo = engine.p.combo >= 2 && engine.p.comboT > 0 ? `${engine.p.combo} HITS!` : "";
+      if (comboRef.current && comboRef.current.textContent !== combo) comboRef.current.textContent = combo;
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "p" || e.key === "P") { engine.togglePause(); setPaused(engine.paused); return; }
+      if (e.key === "f" || e.key === "F") { toggleFsRef.current(); return; }
+      const k = KEYMAP[e.key];
+      if (!k) return;
+      e.preventDefault();
+      if (!e.repeat) engine.press(k);
+    };
+    const onUp = (e: KeyboardEvent) => { const k = KEYMAP[e.key]; if (k) engine.release(k); };
+    const onBlur = () => engine.clearKeys();
+    addEventListener("keydown", onKey); addEventListener("keyup", onUp); addEventListener("blur", onBlur);
+    return () => {
+      cancelAnimationFrame(raf);
+      audioRef.current?.stopMusic();
+      document.removeEventListener("visibilitychange", onVisibility);
+      removeEventListener("keydown", onKey); removeEventListener("keyup", onUp); removeEventListener("blur", onBlur);
+      engineRef.current = null;
+    };
+    // `runId` recomeça o combate; os setups chegam do servidor e não mudam durante a página.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [screen, runId]);
+
+  // ---------- ecrã inteiro (real quando o browser deixa; senão ocupa a janela)
+  const fsEl = () => document.fullscreenElement ?? (document as Document & { webkitFullscreenElement?: Element }).webkitFullscreenElement;
+  async function enterFs() {
+    const el = wrapRef.current as (HTMLDivElement & { webkitRequestFullscreen?: () => Promise<void> }) | null;
+    try {
+      if (el?.requestFullscreen) await el.requestFullscreen({ navigationUI: "hide" });
+      else if (el?.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+      // Desliga já a rotação do jogo (evita rodar duas vezes); se o sistema recusar, volta a ligá-la.
+      const canLock = typeof (window.screen as unknown as { orientation?: { lock?: unknown } }).orientation?.lock === "function";
+      if (canLock) setSysLandscape(true); // evita rodar duas vezes enquanto o sistema roda
+      setSysLandscape(await lockLandscape());
+    } catch { /* sem ecrã inteiro (ex. iPhone): o modo simulado chega */ }
+    setFs(true);
+  }
+  async function exitFs() {
+    if (fsEl()) { try { await document.exitFullscreen(); } catch { /* já saiu */ } }
+    try { (window.screen as unknown as { orientation?: { unlock?: () => void } }).orientation?.unlock?.(); } catch { /* opcional */ }
+    setSysLandscape(false);
+    setFs(false);
+  }
+  const toggleFsRef = useRef<() => void>(() => {});
+  toggleFsRef.current = () => { if (fs) void exitFs(); else void enterFs(); };
+  useEffect(() => {
+    const onChange = () => { if (!fsEl()) { setFs(false); setSysLandscape(false); } };
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+  useEffect(() => {
+    const lock = fs || touch;
+    document.body.style.overflow = lock ? "hidden" : "";
+    return () => { document.body.style.overflow = ""; };
+  }, [fs, touch]);
+
+  // ---------- botões de toque
+  const btn = (k: ArenaMoveName | "block" | "jump") => ({
+    "data-k": k,
+    onPointerDown: (e: RPointerEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* opcional */ }
+      engineRef.current?.press(k); e.currentTarget.classList.add(s.down);
+      try { navigator.vibrate?.(8); } catch { /* opcional */ }
+    },
+    onPointerUp: (e: RPointerEvent<HTMLDivElement>) => { e.preventDefault(); engineRef.current?.release(k); e.currentTarget.classList.remove(s.down); },
+    onPointerCancel: (e: RPointerEvent<HTMLDivElement>) => { engineRef.current?.release(k); e.currentTarget.classList.remove(s.down); },
+    onContextMenu: (e: RMouseEvent) => e.preventDefault(),
+  });
+  const padRef = useRef<HTMLDivElement>(null);
+  const padId = useRef<number | null>(null);
+  const setDir = (dir: "left" | "right" | null) => {
+    const eng = engineRef.current;
+    if (!eng) return;
+    if (dir === "left") { eng.press("left"); eng.release("right"); } else if (dir === "right") { eng.press("right"); eng.release("left"); } else { eng.release("left"); eng.release("right"); }
+    const spans = padRef.current?.querySelectorAll("span");
+    spans?.[0]?.classList.toggle(s.on, dir === "left"); spans?.[1]?.classList.toggle(s.on, dir === "right");
+  };
+  const padAt = (e: RPointerEvent) => {
+    const b = padRef.current!.getBoundingClientRect();
+    // Com o jogo rodado 90°, o eixo horizontal do pad corre de cima para baixo no ecrã.
+    const x = rotated ? (e.clientY - b.top) / b.height : (e.clientX - b.left) / b.width;
+    setDir(x < 0.42 ? "left" : x > 0.58 ? "right" : null);
+  };
+
+  const begin = async (full: boolean) => {
+    // O áudio tem de nascer dentro do clique/toque (regra dos browsers).
+    if (!audioRef.current) audioRef.current = new ArenaAudio();
+    audioRef.current.muted = muted;
+    audioRef.current.start();
+    if (full) await enterFs();
+    // Android (app instalada ou ecrã inteiro): pede a horizontal ao sistema; se não der, o jogo roda sozinho.
+    if (!sysLandscape && (await lockLandscape())) setSysLandscape(true);
+    setPaused(false); setResult(null); setSaved(null);
+    if (specialChoices && specialChoices.length > 0) {
+      setSpecial(specialPick === "random" ? specialChoices[Math.floor(Math.random() * specialChoices.length)] : specialChoices.find((x) => x.label === specialPick) ?? fighter.special);
+    } else setSpecial(fighter.special);
+    setScreen("play"); setRunId((n) => n + 1);
+  };
+
+  const wrapCls = [s.wrap, pixel.variable, fs ? s.fs : "", touch ? s.touchMode : "", rotated ? s.rotated : ""].join(" ");
+  const st = result?.stats;
+  const acc = st && st.thrown ? Math.round((st.landed / st.thrown) * 100) : 0;
+
+  const content = (
+    <div ref={wrapRef} className={wrapCls} onPointerDown={() => audioRef.current?.start()}>
+      <div className={s.stage}>
+        <canvas ref={canvasRef} className={s.canvas} width={480} height={270} />
+        <div ref={hudRef} className={s.hud}>
+          {(["p", "c"] as const).map((side) => {
+            const f = side === "p" ? player : opponent;
+            return (
+              <div key={side} className={side === "c" ? s.right : undefined} style={side === "c" ? { gridColumn: 3 } : undefined}>
+                <div className={`${s.nm} ${s.pix}`}><span>{f.name.toUpperCase()}</span><small>{side === "c" && !f.level ? "CPU" : `NV ${f.level ?? 1}`}</small></div>
+                <div className={s.hp}><b data-lag={side} /><i data-hp={side} /></div>
+                <div className={s.st} data-stbox={side}><i data-st={side} /></div>
+                <div className={`${s.sp} ${s.pix}`} data-sp={side}>
+                  {side === "p" && <>⚡ {special.label}</>}
+                  <span /><span /><span /><span />
+                  {side === "c" && <>{f.special.label}</>}
+                </div>
+              </div>
+            );
+          })}
+          <div className={s.mid} style={{ gridColumn: 2, gridRow: 1 }}>
+            <div className={`${s.timer} ${s.pix}`} data-timer>45</div>
+            <div className={`${s.rd} ${s.pix}`} data-rd>ROUND 1</div>
+            <div className={s.dots} data-dots><span /><span /><span /></div>
+          </div>
+        </div>
+        <div ref={comboRef} className={`${s.combo} ${s.pix}`} />
+        <div ref={msgRef} className={`${s.msg} ${s.pix}`} />
+        {paused && screen === "play" && (
+          <div className={s.screen}>
+            <div className={`${s.panel} ${s.pausePanel}`}>
+              <h2 className={s.pix}>PAUSA</h2>
+              <div className={s.row}>
+                <button type="button" className={`${s.btn} ${s.pri} ${s.big}`} onClick={resume}>▶ Continuar</button>
+                <button type="button" className={s.btn} onClick={goBack}>← Voltar à Arena</button>
+              </div>
+            </div>
+          </div>
+        )}
+        {screen === "play" && (
+          <div className={s.sys}>
+            <button type="button" aria-label={paused ? "Continuar" : "Pausa"} onClick={() => { engineRef.current?.togglePause(); setPaused(!!engineRef.current?.paused); }}>{paused ? "▶" : "II"}</button>
+            <button type="button" aria-label="Voltar à Arena" title="Voltar à Arena" onClick={goBack}>⌂</button>
+            <button type="button" aria-label={muted ? "Ligar o som" : "Desligar o som"} aria-pressed={!muted} onClick={toggleMute}>{muted ? "×♪" : "♪"}</button>
+            <button type="button" aria-label={fs ? "Sair do ecrã inteiro" : "Ecrã inteiro"} onClick={() => toggleFsRef.current()}>{fs ? "><" : "[ ]"}</button>
+          </div>
+        )}
+
+        {screen === "start" && (
+          <div className={s.screen}>
+            <div className={`${s.panel} ${s.prefight}`}>
+              <div className={s.vs}>
+                <div className={s.vsSide}>
+                  <PixelFighter look={fighter.look} scale={4} title={player.name} />
+                  <b className={s.pix}>{player.name.toUpperCase()}</b>
+                  <span>NV {player.level ?? 1} · ⚡ {specialChoices ? (specialPick === "random" ? "🎲" : specialPick) : fighter.special.label}</span>
+                </div>
+                <div className={`${s.vsMid} ${s.pix}`}>VS</div>
+                <div className={s.vsSide}>
+                  <span className={s.mirror}><PixelFighter look={opponent.look} scale={4} title={opponent.name} /></span>
+                  <b className={s.pix}>{opponent.legend ? "⭐ " : ""}{opponent.name.toUpperCase()}</b>
+                  <span>{opponent.level ? `NV ${opponent.level}` : "CPU"} · ⚡ {opponent.special.label}</span>
+                </div>
+              </div>
+
+              <div className={s.compare} aria-label="Atributos comparados">
+                {([["tecnico", "Técnico"], ["tatico", "Tático"], ["fisico", "Físico"], ["mental", "Mental"], ["teorico", "Teórico"]] as const).map(([k, label]) => {
+                  const a = player.legend ? 10 : player.attrs[k];
+                  const o = opponent.legend ? 10 : opponent.attrs[k];
+                  return (
+                    <div key={k} className={s.cmpRow}>
+                      <span className={s.cmpVal}>{player.legend ? "MAX" : a.toFixed(0)}</span>
+                      <span className={s.cmpBarL}><i style={{ width: `${a * 10}%` }} /></span>
+                      <span className={s.cmpLabel}>{label}</span>
+                      <span className={s.cmpBarR}><i style={{ width: `${o * 10}%` }} /></span>
+                      <span className={s.cmpVal}>{opponent.legend ? "MAX" : o.toFixed(0)}</span>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className={s.stages} role="radiogroup" aria-label="A tua modalidade">
+                {ARENA_MODALITIES.map((m) => (
+                  <button key={m.id} type="button" role="radio" aria-checked={playerMod === m.id} title={m.desc}
+                    className={`${s.stageBtn} ${playerMod === m.id ? s.stageOn : ""}`} onClick={() => { setPlayerMod(m.id); setSpecialPick("random"); }}>
+                    {m.id === "bjj" ? "🥋" : "🥊"} {m.name}
+                  </button>
+                ))}
+              </div>
+              {specialChoices && specialChoices.length > 0 && (
+                <div className={s.stages} role="radiogroup" aria-label="Golpe especial">
+                  {[{ label: "random", name: "🎲 Aleatório" }, ...specialChoices.map((x) => ({ label: x.label, name: `⚡ ${x.label.charAt(0)}${x.label.slice(1).toLowerCase()}` }))].map((o) => (
+                    <button key={o.label} type="button" role="radio" aria-checked={specialPick === o.label}
+                      className={`${s.stageBtn} ${specialPick === o.label ? s.stageOn : ""}`} onClick={() => setSpecialPick(o.label)}>
+                      {o.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className={s.thumbs} role="radiogroup" aria-label="Lugar do combate">
+                {STAGES.map((st) => (
+                  <StageThumb key={st.id} id={st.id} name={st.name} schoolName={schoolName} selected={stageId === st.id} onSelect={() => setStageId(st.id)} />
+                ))}
+              </div>
+
+              {showHelp && (
+                <div className={s.keys}>
+                  <span><kbd>←</kbd><kbd>→</kbd>mover</span>{ui.jump && <span><kbd>↑</kbd>saltar</span>}<span><kbd>U</kbd>{ui.jab.toLowerCase()}</span><span><kbd>I</kbd>{ui.cross.toLowerCase()}</span>
+                  <span><kbd>J</kbd>{ui.kickF.toLowerCase()}</span><span><kbd>K</kbd>{ui.kickR.toLowerCase()}</span><span><kbd>L</kbd>especial ⚡</span><span><kbd>S</kbd>defender</span>{ui.sweep && <span><kbd>O</kbd>queda (de perto)</span>}
+                  {moveset === "muaythai" && <span>No ar: soco = cotovelada, chute de frente = joelhada, chute de trás = chute voador.</span>}
+                  {moveset === "bjj" && <span>Derruba com a queda ou a raspagem e finaliza no chão (⚡ cheio). A pegada enche o ⚡ depressa.</span>}
+                </div>
+              )}
+
+              <div className={s.row}>
+                <button type="button" className={`${s.btn} ${s.pri} ${s.big} ${s.pix}`} onClick={() => void begin(false)}>LUTAR</button>
+                <button type="button" className={s.btn} onClick={() => void begin(true)} aria-label="Lutar em ecrã inteiro" title="Lutar em ecrã inteiro">⛶</button>
+                <button type="button" className={s.btn} onClick={() => setShowHelp((v) => !v)} aria-expanded={showHelp} aria-label="Controlos">?</button>
+                <button type="button" className={s.btn} onClick={goBack}>Voltar</button>
+              </div>
+              <p className={s.note}>{opponentNote}</p>
+            </div>
+          </div>
+        )}
+
+        {screen === "end" && result && st && (
+          <div className={s.screen}>
+            <div className={s.panel}>
+              <h2 className={s.pix} style={{ color: result.won ? "#fde047" : "#f87171" }}>{result.won ? "VITÓRIA!" : "DERROTA"}</h2>
+              <p>{result.roundsWon}–{result.roundsLost} contra {opponent.name}</p>
+              <div className={s.reward}>
+                {saved == null ? "A gravar…" : saved.error ? saved.error : `+${saved.points} PONTOS DE ARENA`}
+              </div>
+              {saved?.note && <p>{saved.note}</p>}
+              <div className={s.stats}>
+                {[[`${acc}%`, "golpes certeiros"], [st.bestCombo, "maior combo"], [st.blocked, "golpes defendidos"], [Math.round(st.dmg), "dano causado"]].map(([b, label]) => (
+                  <div key={String(label)} className={s.stat}><b>{b}</b><span>{label}</span></div>
+                ))}
+              </div>
+              <div className={s.tip} dangerouslySetInnerHTML={{ __html: `<b>Dica do coach:</b> ${coachTip(st)}` }} />
+              <div className={s.row}>
+                <button type="button" className={`${s.btn} ${s.pri}`} onClick={() => void begin(false)}>Revanche</button>
+                {result.won && nextHref && <Link href={nextHref} className={s.btn}>{nextLabel ?? "Seguinte"}</Link>}
+                <button type="button" className={s.btn} onClick={goBack}>Voltar à Arena</button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {touch && screen === "play" && (
+        <div className={s.touch} aria-hidden="true">
+          <div
+            ref={padRef}
+            className={s.pad}
+            onPointerDown={(e) => { e.preventDefault(); padId.current = e.pointerId; try { padRef.current?.setPointerCapture(e.pointerId); } catch { /* opcional */ } padAt(e); }}
+            onPointerMove={(e) => { if (e.pointerId === padId.current) padAt(e); }}
+            onPointerUp={(e) => { if (e.pointerId === padId.current) { padId.current = null; setDir(null); } }}
+            onPointerCancel={() => { padId.current = null; setDir(null); }}
+          >
+            <span>◀</span><span>▶</span>
+          </div>
+          <div className={`${s.tb} ${s.def}`} {...btn("block")}><i>🛡</i>DEF</div>
+          {ui.jump && <div className={`${s.tb} ${s.jumpBtn}`} {...btn("jump")}><i>▲</i>SALTO</div>}
+          {ui.sweep && <div className={`${s.tb} ${s.sweepBtn}`} {...btn("sweep")}><i>🤼</i>{ui.sweep}</div>}
+          <div className={`${s.tb} ${s.punch} ${s.tJab}`} {...btn("jab")}><i>{moveset === "bjj" ? "✋" : "👊"}</i>{ui.jab}</div>
+          <div className={`${s.tb} ${s.punch} ${s.tCross}`} {...btn("cross")}><i>{moveset === "bjj" ? "✋" : "👊"}</i>{ui.cross}</div>
+          <div className={`${s.tb} ${s.kick} ${s.tKF}`} {...btn("kickF")}><i>{moveset === "muaythai" ? "🦵" : moveset === "boxe" ? "👊" : "🤼"}</i>{ui.kickF}</div>
+          <div className={`${s.tb} ${s.kick} ${s.tKR}`} {...btn("kickR")}><i>{moveset === "muaythai" ? "🦵" : moveset === "boxe" ? "👊" : "🤼"}</i>{ui.kickR}</div>
+          <div className={`${s.tb} ${s.tSp}`} {...btn("special")}><i>⚡</i>{special.label.slice(0, 8)}</div>
+        </div>
+      )}
+      {leaving && (
+        <div className={s.leaving} role="status" aria-live="polite">
+          <div className={`${s.leavingBox} ${s.pix}`}><span className={s.spinner} aria-hidden="true" />A VOLTAR À ARENA…</div>
+        </div>
+      )}
+    </div>
+  );
+  // Em ecrãs de toque o jogo cobre o ecrã inteiro: no Safari, dentro da página, o menu da app ficava por cima.
+  return touch && portalReady ? createPortal(content, document.body) : content;
+}

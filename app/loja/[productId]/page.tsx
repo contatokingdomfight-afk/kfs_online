@@ -1,3 +1,4 @@
+import { STORE_ENABLED } from "@/lib/retail/store-flag";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -11,6 +12,8 @@ import { LojaHeader } from "@/components/loja/LojaHeader";
 import { PublicSiteFooter } from "@/components/PublicSiteFooter";
 import { checkCoupon } from "@/app/dashboard/loja/actions";
 import { createShopOrder } from "../actions";
+import { publicPageMetadata } from "@/lib/seo/public-metadata";
+import { ProductJsonLd } from "@/components/seo/ProductJsonLd";
 
 export const dynamic = "force-dynamic";
 
@@ -21,14 +24,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const admin = getAdminClientOrNull().client;
   const [p] = admin ? await loadShopProducts(admin, { productId }) : [];
   return p
-    ? { title: `${p.name} | Loja Kingdom`, description: p.description ?? undefined, alternates: { canonical: `/loja/${productId}` } }
-    : { title: "Loja | Kingdom Fight School" };
+    ? publicPageMetadata({
+        title: `${p.name} | Loja PM Team`,
+        description: p.description || `${p.name} na loja da PM Team. Encomenda online e levanta na escola, em Sintra.`,
+        path: `/loja/${productId}`,
+        image: p.imageUrl,
+      })
+    : { title: "Loja | PM Team" };
 }
 
 const note: React.CSSProperties = { margin: 0, padding: "10px 12px", borderRadius: 10, fontSize: 13, lineHeight: 1.45 };
 const ctaStyle: React.CSSProperties = { minHeight: 46, display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 700, textDecoration: "none" };
 
 export default async function LojaProdutoPage({ params }: Props) {
+  if (!STORE_ENABLED) notFound(); // Loja oculta na rede (lib/retail/store-flag.ts).
   const { productId } = await params;
   const admin = getAdminClientOrNull().client;
   if (!admin) notFound();
@@ -95,6 +104,7 @@ export default async function LojaProdutoPage({ params }: Props) {
         )}
       </div>
       <PublicSiteFooter />
+      <ProductJsonLd product={product} path={here} />
     </main>
   );
 }

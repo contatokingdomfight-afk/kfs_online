@@ -1,27 +1,35 @@
+import { getSchoolScope, scopedSchoolIds, filterSchools } from "@/lib/school-scope";
+import { revealDueResults } from "@/lib/graduation/reveal";
 import Link from "next/link";
 import { CalendarDays, ChevronRight, MapPin, Plus, Users } from "lucide-react";
 import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { AdminConfigMissing } from "@/components/AdminConfigMissing";
 import { requireGraduationExamPage } from "@/lib/graduation/exam-auth";
 import { ExamStatusChip, formatExamDate } from "@/components/graduation/ExamStatusChip";
+import { AptosTab } from "./AptosTab";
+import { CertificadosTab } from "./CertificadosTab";
+import { PorRevelarTab } from "./PorRevelarTab";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Exames de graduação | Coach" };
 
-export default async function CoachGraduacaoPage() {
+export default async function CoachGraduacaoPage({ searchParams }: { searchParams: Promise<{ tab?: string; m?: string; f?: string; q?: string; g?: string; d?: string; o?: string; k?: string }> }) {
   await requireGraduationExamPage();
+  const { tab: tabParam, m: modalityParam, f: filterParam, q: queryParam, g: gradeParam, d: dayParam, o: orderParam, k: kidsParam } = await searchParams;
+  const tab = tabParam === "aptos" || tabParam === "aprovados" || tabParam === "certificados" ? tabParam : "exames";
   const result = getAdminClientOrNull();
   if (!result.client) return <AdminConfigMissing errorType={result.error} />;
   const supabase = result.client;
+  await revealDueResults(supabase);
 
   const [{ data: events }, { data: modalities }, { data: candidates }] = await Promise.all([
-    supabase
+    filterSchools(supabase
       .from("GraduationExamEvent")
-      .select("id, modalityCode, title, scheduledAt, location, status")
+      .select("id, modalityCode, title, scheduledAt, location, status"), scopedSchoolIds(await getSchoolScope()))
       .order("scheduledAt", { ascending: false })
       .limit(100),
     supabase.from("ModalityRef").select("code, name"),
-    supabase.from("GraduationExamCandidate").select("eventId, status"),
+    supabase.from("GraduationExamCandidate").select("eventId, status, revealedAt"),
   ]);
   const modalityName = new Map((modalities ?? []).map((m) => [m.code, m.name]));
   const counts = new Map<string, { total: number; passed: number; pending: number }>();
@@ -32,6 +40,9 @@ export default async function CoachGraduacaoPage() {
     if (c.status === "CONVOKED") k.pending++;
     counts.set(c.eventId, k);
   }
+
+  const scopedEventIds = new Set((events ?? []).map((e) => e.id as string));
+  const unrevealedPassed = (candidates ?? []).filter((c) => c.status === "PASSED" && !c.revealedAt && scopedEventIds.has(c.eventId)).length;
 
   const upcoming = (events ?? []).filter((e) => e.status === "SCHEDULED").reverse();
   const past = (events ?? []).filter((e) => e.status !== "SCHEDULED");
@@ -94,6 +105,52 @@ export default async function CoachGraduacaoPage() {
         Cria um exame, convoca os alunos aptos e avalia-os no telemóvel. O grau só é atribuído quando confirmas a aprovação.
       </p>
 
+      <nav aria-label="Secções" style={{ display: "flex", gap: 4, overflowX: "auto", whiteSpace: "nowrap", margin: "var(--space-4) 0 var(--space-3)", borderBottom: "1px solid var(--border)" }}>
+        {[
+          { key: "exames", label: "Exames", href: "/coach/graduacao" },
+          { key: "aptos", label: "Alunos aptos", href: "/coach/graduacao?tab=aptos" },
+          { key: "aprovados", label: unrevealedPassed ? `Aprovados (${unrevealedPassed})` : "Aprovados", href: "/coach/graduacao?tab=aprovados" },
+          { key: "certificados", label: "Certificados", href: "/coach/graduacao?tab=certificados" },
+        ].map((t) => (
+          <Link
+            key={t.key}
+            href={t.href}
+            aria-current={tab === t.key ? "page" : undefined}
+            style={{
+              padding: "10px 14px",
+              fontSize: "var(--text-sm)",
+              fontWeight: 600,
+              textDecoration: "none",
+              marginBottom: -1,
+              color: tab === t.key ? "var(--text-primary)" : "var(--text-secondary)",
+              borderBottom: `2px solid ${tab === t.key ? "var(--primary)" : "transparent"}`,
+            }}
+          >
+            {t.label}
+          </Link>
+        ))}
+      </nav>
+
+      {tab === "aptos" ? (
+        <AptosTab
+          supabase={supabase}
+          modalities={(modalities ?? []).map((m) => ({ code: m.code as string, name: m.name as string }))}
+          modalityParam={modalityParam}
+          filterParam={filterParam}
+        />
+      ) : tab === "aprovados" ? (
+        <PorRevelarTab supabase={supabase} modalities={(modalities ?? []).map((m) => ({ code: m.code as string, name: m.name as string }))}
+          params={{ q: queryParam, g: gradeParam, d: dayParam, o: orderParam, k: kidsParam }}
+        />
+      ) : tab === "certificados" ? (
+        <CertificadosTab
+          supabase={supabase}
+          modalities={(modalities ?? []).map((m) => ({ code: m.code as string, name: m.name as string }))}
+          modalityParam={modalityParam}
+          query={queryParam}
+        />
+      ) : (
+        <>
       <h2 style={sectionTitle}>Próximos exames</h2>
       {upcoming.length === 0 ? (
         <p style={{ margin: 0, fontSize: "var(--text-sm)", color: "var(--text-secondary)" }}>Nenhum exame agendado.</p>
@@ -105,6 +162,8 @@ export default async function CoachGraduacaoPage() {
         <>
           <h2 style={sectionTitle}>Anteriores</h2>
           <ul style={listStyle}>{past.map(renderEvent)}</ul>
+        </>
+      )}
         </>
       )}
     </div>

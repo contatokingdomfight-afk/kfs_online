@@ -2,8 +2,11 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { loadGraduationTemplate } from "./load-template";
+import { revealDueResults } from "./reveal";
+import { buildExamSlots, canSelfBook, type ExamSlotConfig } from "./exam-slots";
 import { selectGraduationModalities } from "./modality-selection";
-import { averageEvaluationScores, computeStudentProgress, type StudentProgress } from "./progress";
+import { averageEvaluationScores, computeStudentProgress, type CumulativeGradeItems, type ManualReadiness, type StudentProgress } from "./progress";
+import type { GraduationGradeDraft, GraduationItemDraft } from "./template";
 
 /** Últimas N avaliações de performance usadas na média (igual ao radar). */
 const PERFORMANCE_LAST_N = 10;
@@ -28,9 +31,20 @@ export type StudentModalityGraduation = {
     slotStartsAt: string | null;
     /** O dia de exame aceita marcações/trocas pelo aluno. */
     selfBooking: boolean;
+    /** Exame de nivelamento. */
+    isPlacement: boolean;
   } | null;
   /** Dias de exame com marcação pelo aluno abertos nesta modalidade. */
   openAgendaCount: number;
+  /** Exame já feito com o resultado ainda escondido (até revealAt; null = sem data definida). */
+  /** Salto de grau: exame convocado para um grau acima do próximo (conteúdo a mostrar ao aluno). */
+  examTarget: { grade: GraduationGradeDraft; newItems: GraduationItemDraft[]; reviewGrades: CumulativeGradeItems[] } | null;
+  /**
+   * Nivelamento com grau máximo escolhido pelo coach: conteúdo de todos os graus a avaliar (do próximo até ao máximo)
+   * e a revisão dos graus anteriores. O nome do grau máximo não é exposto ao aluno, só o conteúdo.
+   */
+  placementTarget: { maxGrade: GraduationGradeDraft; levels: CumulativeGradeItems[]; reviewGrades: CumulativeGradeItems[] } | null;
+  awaitingResult: { title: string; scheduledAt: string; gradeName: string; gradeColors: string[]; revealAt: string | null; isPlacement: boolean } | null;
   /** Exames já decididos, do mais recente para o mais antigo. */
   examHistory: StudentExamHistoryEntry[];
 };
@@ -42,6 +56,8 @@ export type StudentExamHistoryEntry = {
   gradeName: string;
   gradeColors: string[];
   status: "PASSED" | "FAILED" | "ABSENT";
+  /** Exame de nivelamento (gradeName = grau atribuído). */
+  isPlacement: boolean;
 };
 
 /**
@@ -59,6 +75,8 @@ export async function loadStudentGraduations(
   } = {}
 ): Promise<StudentModalityGraduation[]> {
   const now = options.now ?? new Date();
+  // Aplica primeiro os resultados deste aluno cuja data de revelação já chegou.
+  if (!options.previewModalityCode) await revealDueResults(supabase, { studentId }, now);
   const preview = options.previewModalityCode ?? null;
   let templatesQuery = supabase.from("GraduationTemplate").select("modalityCode");
   templatesQuery = preview ? templatesQuery.eq("modalityCode", preview) : templatesQuery.eq("isPublished", true);
@@ -67,7 +85,7 @@ export async function loadStudentGraduations(
   if (publishedCodes.size === 0) return [];
 
   const [{ data: student }, { data: gradeRows }, attendanceRows, { data: modalityRows }] = await Promise.all([
-    supabase.from("Student").select("primaryModality, planId").eq("id", studentId).maybeSingle(),
+    supabase.from("Student").select("primaryModality, planId, schoolId").eq("id", studentId).maybeSingle(),
     supabase
       .from("StudentGrade")
       .select("modalityCode, gradeId, awardedAt, source")
@@ -114,9 +132,16 @@ export async function loadStudentGraduations(
       });
   if (codes.length === 0) return [];
 
-  const [templatesFull, { data: athlete }, { data: physical }, { data: completions }, { data: fulfilled }, { data: candidates }, { data: openAgendas }] =
+  // Modalidade base → ela própria + compostas que usam os seus graus (ex.: Muay Thai ← Muay Thai KIDS):
+  // as aulas e avaliações das compostas contam para a graduação da base.
+  const countedFor = (code: string) => [
+    code,
+    ...(modalityRows ?? []).filter((m) => ((m.graduationModalities as string[] | null) ?? []).includes(code)).map((m) => m.code as string),
+  ];
+
+  const [templatesFull, { data: athlete }, { data: physical }, { data: completions }, { data: fulfilled }, { data: candidates }, { data: openAgendas }, { data: manualRows }] =
     await Promise.all([
-    Promise.all(codes.map((code) => loadGraduationTemplate(supabase, code))),
+    Promise.all(codes.map((code) => loadGraduationTemplate(supabase, code, { schoolId: (student?.schoolId as string | null) ?? null }))),
     supabase.from("Athlete").select("id").eq("studentId", studentId).maybeSingle(),
     supabase
       .from("StudentPhysicalAssessment")
@@ -129,22 +154,27 @@ export async function loadStudentGraduations(
     supabase.from("StudentGraduationRequirement").select("requirementId").eq("studentId", studentId),
     supabase
       .from("GraduationExamCandidate")
-      .select("id, eventId, gradeId, status, decidedAt, slotStartsAt, bookedByStudent")
+      .select("id, eventId, gradeId, status, decidedAt, slotStartsAt, bookedByStudent, mode, placementAwardedGradeId, placementMaxGradeId, revealedAt")
       .eq("studentId", studentId),
-    // Dias de exame com marcação pelo aluno ainda por acontecer.
+    // Dias de exame com marcação pelo aluno ainda por acontecer (filtrados abaixo: só com horários ainda marcáveis).
     supabase
       .from("GraduationExamEvent")
-      .select("modalityCode")
+      .select("modalityCode, scheduledAt, endsAt, slotMinutes, slotCapacity")
+      .eq("schoolId", (student?.schoolId as string | null) ?? "")
       .in("modalityCode", codes)
       .eq("status", "SCHEDULED")
       .eq("selfBooking", true)
       .gt("endsAt", now.toISOString()),
+    supabase.from("StudentGraduationReadiness").select("modalityCode, status, reason, validUntil").eq("studentId", studentId),
   ]);
+  const manualByModality = new Map<string, ManualReadiness>(
+    (manualRows ?? []).map((r) => [r.modalityCode as string, { status: r.status, reason: r.reason, validUntil: r.validUntil ?? null }])
+  );
 
   const examEventIds = [...new Set((candidates ?? []).map((c) => c.eventId as string))];
   const { data: examEvents } = examEventIds.length
-    ? await supabase.from("GraduationExamEvent").select("id, modalityCode, title, scheduledAt, location, status, selfBooking").in("id", examEventIds)
-    : { data: [] as { id: string; modalityCode: string; title: string; scheduledAt: string; location: string | null; status: string; selfBooking: boolean }[] };
+    ? await supabase.from("GraduationExamEvent").select("id, modalityCode, title, scheduledAt, location, status, selfBooking, resultsRevealAt").in("id", examEventIds)
+    : { data: [] as { id: string; modalityCode: string; title: string; scheduledAt: string; location: string | null; status: string; selfBooking: boolean; resultsRevealAt: string | null }[] };
   const examEventById = new Map((examEvents ?? []).map((e) => [e.id, e]));
 
   const evaluationsByModality = new Map<string, { scores: Record<string, unknown> | null }[]>();
@@ -155,7 +185,7 @@ export async function loadStudentGraduations(
           .from("AthleteEvaluation")
           .select("scores")
           .eq("athleteId", athlete.id)
-          .eq("modality", code)
+          .in("modality", countedFor(code))
           .order("created_at", { ascending: false })
           .limit(PERFORMANCE_LAST_N);
         evaluationsByModality.set(code, (data ?? []) as { scores: Record<string, unknown> | null }[]);
@@ -188,18 +218,22 @@ export async function loadStudentGraduations(
       .map((c) => ({ ...c, event: examEventById.get(c.eventId) }))
       .filter((c) => c.event?.modalityCode === code);
     const convocationRow = modalityCandidates.find((c) => c.status === "CONVOKED" && c.event?.status === "SCHEDULED");
+    // Exame decidido mas com o resultado ainda escondido (até à data de revelação).
+    const awaitingRow = modalityCandidates.find((c) => c.status !== "CONVOKED" && !c.revealedAt);
     const lastFailedExamAt = modalityCandidates
-      .filter((c) => c.status === "FAILED" && nextGrade && c.gradeId === nextGrade.id && c.decidedAt)
+      .filter((c) => c.status === "FAILED" && c.revealedAt && c.mode !== "PLACEMENT" && nextGrade && c.gradeId === nextGrade.id && c.decidedAt)
       .map((c) => new Date(c.decidedAt as string))
       .sort((a, b) => b.getTime() - a.getTime())[0];
     const examHistory: StudentExamHistoryEntry[] = modalityCandidates
-      .filter((c) => c.status === "PASSED" || c.status === "FAILED" || c.status === "ABSENT")
+      .filter((c) => (c.status === "PASSED" || c.status === "FAILED" || c.status === "ABSENT") && c.revealedAt)
       .map((c) => ({
         candidateId: c.id as string,
         eventTitle: c.event!.title,
         scheduledAt: c.event!.scheduledAt,
-        gradeName: gradeById.get(c.gradeId)?.name ?? "Grau",
-        gradeColors: gradeById.get(c.gradeId)?.colors ?? [],
+        gradeName:
+          c.mode === "PLACEMENT" && !c.placementAwardedGradeId ? "Sem grau novo" : gradeById.get((c.placementAwardedGradeId as string | null) ?? c.gradeId)?.name ?? "Grau",
+        gradeColors: gradeById.get((c.placementAwardedGradeId as string | null) ?? c.gradeId)?.colors ?? [],
+        isPlacement: c.mode === "PLACEMENT",
         status: c.status as StudentExamHistoryEntry["status"],
       }))
       .sort((a, b) => b.scheduledAt.localeCompare(a.scheduledAt));
@@ -214,9 +248,50 @@ export async function loadStudentGraduations(
               gradeName: gradeById.get(convocationRow.gradeId)?.name ?? "Grau",
               slotStartsAt: (convocationRow.slotStartsAt as string | null) ?? null,
               selfBooking: Boolean(convocationRow.event.selfBooking),
+              isPlacement: convocationRow.mode === "PLACEMENT",
             }
           : null,
-      openAgendaCount: (openAgendas ?? []).filter((e) => e.modalityCode === code).length,
+      openAgendaCount: (openAgendas ?? []).filter(
+        (e) => e.modalityCode === code && buildExamSlots(e as ExamSlotConfig).some((slot) => canSelfBook(slot, now))
+      ).length,
+      examTarget: (() => {
+        // Salto de grau: a convocatória ativa é para um grau acima do próximo — o conteúdo do exame é o desse grau.
+        if (!convocationRow || convocationRow.mode === "PLACEMENT" || !nextGrade) return null;
+        const targetIndex = template.grades.findIndex((g) => g.id === convocationRow.gradeId);
+        if (targetIndex <= currentGradeIndex + 1) return null;
+        const target = template.grades[targetIndex];
+        return {
+          grade: target,
+          newItems: target.items,
+          reviewGrades: template.grades
+            .slice(0, targetIndex)
+            .map((g) => ({ gradeId: g.id, gradeName: g.name, colors: g.colors, items: g.items }))
+            .reverse(),
+        };
+      })(),
+      placementTarget: (() => {
+        // Nivelamento: o aluno vê o conteúdo de todos os graus que podem ser avaliados, até ao máximo escolhido pelo coach.
+        if (!convocationRow || convocationRow.mode !== "PLACEMENT" || !convocationRow.placementMaxGradeId || !nextGrade) return null;
+        const maxIndex = template.grades.findIndex((g) => g.id === convocationRow.placementMaxGradeId);
+        const startIndex = currentGradeIndex + 1;
+        if (maxIndex < startIndex) return null;
+        const toLevel = (g: GraduationGradeDraft): CumulativeGradeItems => ({ gradeId: g.id, gradeName: g.name, colors: g.colors, items: g.items });
+        return {
+          maxGrade: template.grades[maxIndex],
+          levels: template.grades.slice(startIndex, maxIndex + 1).map(toLevel),
+          reviewGrades: template.grades.slice(0, startIndex).map(toLevel).reverse(),
+        };
+      })(),
+      awaitingResult: awaitingRow && awaitingRow.event
+        ? {
+            title: awaitingRow.event.title,
+            scheduledAt: awaitingRow.event.scheduledAt,
+            gradeName: gradeById.get(awaitingRow.gradeId)?.name ?? "Grau",
+            gradeColors: gradeById.get(awaitingRow.gradeId)?.colors ?? [],
+            revealAt: (awaitingRow.event.resultsRevealAt as string | null) ?? null,
+            isPlacement: awaitingRow.mode === "PLACEMENT",
+          }
+        : null,
       examHistory,
       modalityCode: code,
       modalityName: modalityNames.get(code) ?? code,
@@ -231,7 +306,7 @@ export async function loadStudentGraduations(
         currentGradeIndex,
         lastAwardedAt,
         currentGradeSource: (latest?.source as "EXAM" | "MIGRATION" | "MANUAL" | undefined) ?? null,
-        attendanceDates: attendanceByModality.get(code) ?? [],
+        attendanceDates: countedFor(code).flatMap((c) => attendanceByModality.get(c) ?? []),
         performanceAvg: averageEvaluationScores(evaluations),
         performanceEvaluationCount: evaluations.length,
         lastPhysicalAssessmentAt: lastPhysical,
@@ -239,6 +314,7 @@ export async function loadStudentGraduations(
         courseNames,
         fulfilledRequirementIds,
         lastFailedExamAt: lastFailedExamAt ?? null,
+        manualReadiness: manualByModality.get(code) ?? null,
         now,
       }),
     });

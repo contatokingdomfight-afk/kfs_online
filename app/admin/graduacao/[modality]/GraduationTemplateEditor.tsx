@@ -49,7 +49,7 @@ export function emptyGrade(): GraduationGradeDraft {
     minAttendances: null,
     minPerformanceAvg: null,
     physicalAssessmentMaxAgeMonths: 6,
-    passMinAxisAvg: 3,
+    passMinAxisAvg: 2.5,
     items: [],
     courses: [],
     requirements: [],
@@ -273,6 +273,7 @@ export function GraduationTemplateEditor({
         {draft.grades.map((grade, index) => (
           <GradeCard
             key={grade.id}
+            modalityCode={modalityCode}
             grade={grade}
             index={index}
             total={draft.grades.length}

@@ -1,8 +1,9 @@
+import { filterSchools } from "@/lib/school-scope-rules";
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { loadGraduationTemplate } from "./load-template";
-import { averageEvaluationScores, computeStudentProgress, type StudentProgress } from "./progress";
+import { loadGraduationTemplate, withSchoolOverrides } from "./load-template";
+import { averageEvaluationScores, computeStudentProgress, type ManualReadiness, type StudentProgress } from "./progress";
 import { fetchAllPages, inChunks } from "./queries";
 import type { GraduationTemplateDraft } from "./template";
 
@@ -16,7 +17,7 @@ export type ModalityStudentReadiness = {
   /** Requisitos manuais do próximo grau ainda por validar. */
   pendingRequirements: { id: string; label: string }[];
   /** Convocatória ativa (evento agendado) desta modalidade, se existir. */
-  activeConvocation: { eventId: string; title: string; scheduledAt: string } | null;
+  activeConvocation: { eventId: string; title: string; scheduledAt: string; slotStartsAt: string | null } | null;
 };
 
 export type ModalityReadiness = {
@@ -31,16 +32,32 @@ export type ModalityReadiness = {
 export async function loadModalityReadiness(
   supabase: SupabaseClient,
   modalityCode: string,
-  now: Date = new Date()
+  now: Date = new Date(),
+  /** Escopo multi-escola: null/omisso = alunos de todas as escolas. */
+  schoolIds?: string[] | null
 ): Promise<ModalityReadiness | null> {
   const template = await loadGraduationTemplate(supabase, modalityCode);
   if (!template || template.grades.length === 0) return null;
 
+  const { data: manualRows } = await supabase
+    .from("StudentGraduationReadiness")
+    .select("studentId, status, reason, validUntil")
+    .eq("modalityCode", modalityCode);
+  const manualByStudent = new Map<string, ManualReadiness>(
+    (manualRows ?? []).map((r) => [r.studentId as string, { status: r.status, reason: r.reason, validUntil: r.validUntil ?? null }])
+  );
+
+  // Modalidades compostas que usam os graus desta (ex.: Muay Thai KIDS → Muay Thai): os seus alunos contam,
+  // e as aulas e avaliações dessas modalidades contam como desta.
+  const { data: composites } = await supabase.from("ModalityRef").select("code").contains("graduationModalities", [modalityCode]);
+  const compositeCodes = new Set((composites ?? []).map((c) => c.code as string));
+  const countedModalities = [modalityCode, ...compositeCodes];
+
   const [students, lessons, gradeRows] = await Promise.all([
-    fetchAllPages<{ id: string; userId: string; primaryModality: string | null }>((from, to) =>
-      supabase.from("Student").select("id, userId, primaryModality").eq("status", "ATIVO").order("id").range(from, to)
+    fetchAllPages<{ id: string; userId: string; primaryModality: string | null; schoolId: string | null }>((from, to) =>
+      filterSchools(supabase.from("Student").select("id, userId, primaryModality, schoolId"), schoolIds).eq("status", "ATIVO").order("id").range(from, to)
     ),
-    fetchAllPages<{ id: string }>((from, to) => supabase.from("Lesson").select("id").eq("modality", modalityCode).order("id").range(from, to)),
+    fetchAllPages<{ id: string }>((from, to) => supabase.from("Lesson").select("id").in("modality", countedModalities).order("id").range(from, to)),
     fetchAllPages<{ studentId: string; gradeId: string; awardedAt: string; source: string }>((from, to) =>
       supabase
         .from("StudentGrade")
@@ -75,15 +92,14 @@ export async function loadModalityReadiness(
   const latestGrade = new Map<string, { gradeId: string; awardedAt: string; source: string }>();
   for (const g of gradeRows) if (!latestGrade.has(g.studentId)) latestGrade.set(g.studentId, g);
 
-  // Modalidades compostas (ex.: MMA) cujos graus incluem esta modalidade: os seus alunos também contam.
-  const { data: composites } = await supabase.from("ModalityRef").select("code").contains("graduationModalities", [modalityCode]);
-  const compositeCodes = new Set((composites ?? []).map((c) => c.code as string));
   const relevant = students.filter(
     (s) =>
       s.primaryModality === modalityCode ||
       (s.primaryModality != null && compositeCodes.has(s.primaryModality)) ||
       attendanceByStudent.has(s.id) ||
-      latestGrade.has(s.id)
+      latestGrade.has(s.id) ||
+      // Decisão manual (ex.: aluno vindo de outro ginásio, plano com todas as modalidades sem presenças ainda).
+      manualByStudent.has(s.id)
   );
   const ids = relevant.map((s) => s.id);
   if (ids.length === 0) return { template, students: [] };
@@ -113,7 +129,7 @@ export async function loadModalityReadiness(
     inChunks(
       ids,
       async (chunk) =>
-        (await supabase.from("GraduationExamCandidate").select("studentId, gradeId, status, decidedAt, eventId").in("studentId", chunk)).data ?? []
+        (await supabase.from("GraduationExamCandidate").select("studentId, gradeId, status, decidedAt, eventId, mode, revealedAt, slotStartsAt").in("studentId", chunk)).data ?? []
     ),
   ]);
 
@@ -124,7 +140,7 @@ export async function loadModalityReadiness(
         .from("AthleteEvaluation")
         .select("athleteId, scores")
         .in("athleteId", chunk)
-        .eq("modality", modalityCode)
+        .in("modality", countedModalities)
         .order("created_at", { ascending: false })
         .range(from, to)
     )
@@ -170,18 +186,28 @@ export async function loadModalityReadiness(
     : { data: [] as { id: string; name: string }[] };
   const courseNames = new Map((courses ?? []).map((c) => [c.id, c.name]));
 
+  // Requisitos ajustados pela escola de cada aluno (tempo/presenças/nota mínima).
+  const schoolTemplates = new Map<string, GraduationTemplateDraft>();
+  for (const sid of new Set(relevant.map((s) => s.schoolId).filter((x): x is string => !!x))) {
+    schoolTemplates.set(sid, (await withSchoolOverrides(supabase, template, sid)) ?? template);
+  }
+
   const result: ModalityStudentReadiness[] = relevant.map((s) => {
+    const studentTemplate = (s.schoolId && schoolTemplates.get(s.schoolId)) || template;
     const latest = latestGrade.get(s.id) ?? null;
-    const currentGradeIndex = latest ? template.grades.findIndex((g) => g.id === latest.gradeId) : -1;
-    const next = template.grades[currentGradeIndex + 1] ?? null;
+    const currentGradeIndex = latest ? studentTemplate.grades.findIndex((g) => g.id === latest.gradeId) : -1;
+    const next = studentTemplate.grades[currentGradeIndex + 1] ?? null;
     const athleteId = athleteByStudent.get(s.id);
     const evals = athleteId ? evalsByAthlete.get(athleteId) ?? [] : [];
     const studentCandidates = candidates.filter((c) => c.studentId === s.id && eventById.get(c.eventId)?.modalityCode === modalityCode);
     const lastFailed = studentCandidates
-      .filter((c) => c.status === "FAILED" && next && c.gradeId === next.id && c.decidedAt)
+      .filter((c) => c.status === "FAILED" && c.mode !== "PLACEMENT" && next && c.gradeId === next.id && c.decidedAt)
       .map((c) => new Date(c.decidedAt as string))
       .sort((a, b) => b.getTime() - a.getTime())[0];
-    const active = studentCandidates.find((c) => c.status === "CONVOKED" && eventById.get(c.eventId)?.status === "SCHEDULED");
+    // Convocatória ativa, ou exame já feito com o resultado ainda por revelar (não convocar/avisar de novo).
+    const active = studentCandidates.find(
+      (c) => (c.status === "CONVOKED" && eventById.get(c.eventId)?.status === "SCHEDULED") || (c.status !== "CONVOKED" && !c.revealedAt)
+    );
     const activeEvent = active ? eventById.get(active.eventId) : undefined;
     const fulfilledSet = fulfilledByStudent.get(s.id) ?? new Set<string>();
 
@@ -190,9 +216,11 @@ export async function loadModalityReadiness(
       name: names.get(s.userId) || "Sem nome",
       isPrimary: s.primaryModality === modalityCode || (s.primaryModality != null && compositeCodes.has(s.primaryModality)),
       pendingRequirements: (next?.requirements ?? []).filter((r) => !fulfilledSet.has(r.id)),
-      activeConvocation: activeEvent ? { eventId: activeEvent.id, title: activeEvent.title, scheduledAt: activeEvent.scheduledAt } : null,
+      activeConvocation: activeEvent
+        ? { eventId: activeEvent.id, title: activeEvent.title, scheduledAt: activeEvent.scheduledAt, slotStartsAt: (active?.slotStartsAt as string | null) ?? null }
+        : null,
       progress: computeStudentProgress({
-        grades: template.grades,
+        grades: studentTemplate.grades,
         monthlyMinAttendances: template.monthlyMinAttendances,
         currentGradeIndex,
         lastAwardedAt: latest ? new Date(latest.awardedAt) : null,
@@ -205,6 +233,7 @@ export async function loadModalityReadiness(
         courseNames,
         fulfilledRequirementIds: fulfilledSet,
         lastFailedExamAt: lastFailed ?? null,
+        manualReadiness: manualByStudent.get(s.id) ?? null,
         now,
       }),
     };

@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
-import { getThemeFromCookies, getLocaleFromCookies } from "@/lib/theme-locale-server";
+import { THEME_LOCALE_BOOT_SCRIPT } from "@/lib/theme-locale";
 import { ThemeLocaleSwitcherFixedOnlyOnPublic } from "@/components/ThemeLocaleSwitcherFixedOnlyOnPublic";
 import { VercelMetrics } from "@/components/VercelMetrics";
 import { PwaDisplayMode } from "@/components/PwaDisplayMode";
@@ -14,6 +14,7 @@ import { PwaLaunchSplash } from "@/components/PwaLaunchSplash";
 import { CookieBanner } from "@/components/CookieBanner";
 import { MetaPixelScript } from "@/components/MetaPixelScript";
 import { BRAND_BG, BRAND_ICON_BG } from "@/lib/brand";
+import { getPublicOrigin } from "@/lib/site-public-url";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -22,21 +23,29 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Kingdom Fight School",
-  description: "Plataforma de gestão e ensino da Kingdom Fight School",
-  applicationName: "Kingdom Fight School",
+  metadataBase: new URL(getPublicOrigin()),
+  title: "PM Team",
+  description:
+    "Escola de artes marciais em Algueirão-Mem Martins, Sintra: Muay Thai, Boxe e Kickboxing para adultos e crianças. Marca a tua aula experimental.",
+  openGraph: {
+    siteName: "PM Team",
+    locale: "pt_PT",
+    type: "website",
+  },
+  twitter: { card: "summary_large_image" },
+  applicationName: "PM Team",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
-    title: "Kingdom Fight School",
+    title: "PM Team",
     statusBarStyle: "black-translucent",
   },
   icons: {
     icon: [
-      { url: "/icons/kfs-emblem-192.png?v=3", sizes: "192x192", type: "image/png" },
-      { url: "/icons/kfs-emblem-512.png?v=3", sizes: "512x512", type: "image/png" },
+      { url: "/icons/kfs-emblem-192.png?v=4", sizes: "192x192", type: "image/png" },
+      { url: "/icons/kfs-emblem-512.png?v=4", sizes: "512x512", type: "image/png" },
     ],
-    apple: [{ url: "/icons/kfs-emblem-180.png?v=3", sizes: "180x180", type: "image/png" }],
+    apple: [{ url: "/icons/kfs-emblem-180.png?v=4", sizes: "180x180", type: "image/png" }],
   },
 };
 
@@ -51,22 +60,23 @@ export const viewport: Viewport = {
   ],
 };
 
-export default async function RootLayout({
+/**
+ * Sem leitura de cookies aqui: senão TODAS as páginas ficam dinâmicas (a home «/» chegou a ser ~75 % do CPU da Vercel).
+ * Tema e língua são aplicados no browser por THEME_LOCALE_BOOT_SCRIPT, antes do 1.º paint.
+ */
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const theme = await getThemeFromCookies();
-  const locale = await getLocaleFromCookies();
-  const appLocale = locale === "en" ? "en" : "pt";
-
   return (
-    <html lang={locale} data-theme={theme} suppressHydrationWarning>
+    <html lang="pt" data-theme="dark" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_LOCALE_BOOT_SCRIPT }} />
         <meta name="theme-color" content={BRAND_ICON_BG} media="(prefers-color-scheme: dark)" />
         <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <link rel="apple-touch-icon" href="/icons/kfs-emblem-180.png?v=3" />
+        <link rel="apple-touch-icon" href="/icons/kfs-emblem-180.png?v=4" />
         <script
           dangerouslySetInnerHTML={{
             __html: `(function(){try{var s=window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches||window.navigator.standalone; if(s){document.documentElement.style.backgroundColor='${BRAND_ICON_BG}';document.body&&(document.body.style.backgroundColor='${BRAND_ICON_BG}');}}catch(e){}})();`,
@@ -75,13 +85,13 @@ export default async function RootLayout({
       </head>
       <body className={`${inter.variable} font-sans`}>
         <PwaLaunchSplash />
-        <PwaInstallProvider locale={appLocale}>
+        <PwaInstallProvider>
           <AuthSessionKeepAlive />
           <CapacitorNativeBridge />
           <PwaDisplayMode />
           <PwaServiceWorkerRegister />
           <PwaInstallHint />
-          <ThemeLocaleSwitcherFixedOnlyOnPublic initialTheme={theme} initialLocale={locale} />
+          <ThemeLocaleSwitcherFixedOnlyOnPublic />
           {children}
           <CookieBanner />
           <MetaPixelScript />

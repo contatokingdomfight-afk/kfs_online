@@ -380,13 +380,14 @@ export async function DashboardBelowFold({
 
   // Graduação publicada na modalidade principal substitui a faixa/XP antigos no painel.
   const graduationAdmin = getAdminClientOrNull().client;
-  const [primaryGraduation] =
+  const graduations =
     studentId && graduationAdmin && hasPerformanceTracking
       ? await loadStudentGraduations(graduationAdmin, studentId).catch((err) => {
           console.error("loadStudentGraduations (dashboard):", err);
           return [];
         })
       : [];
+  const primaryGraduation = graduations[0];
 
   const noMissionsMessage = !athlete ? t("dashboardNoMissionsNoAthlete") : t("dashboardNoMissions");
 

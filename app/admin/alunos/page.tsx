@@ -1,3 +1,5 @@
+import { isSuspiciousName } from "@/lib/auth/suspicious-name";
+import { getSchoolScope, resolveSchoolParam, scopedSchoolIds, filterSchools } from "@/lib/school-scope";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { Search } from "lucide-react";
@@ -14,9 +16,11 @@ import { computeInsuranceStatus, INSURANCE_STATUS_LABEL } from "@/lib/insurance-
 import { formatInTimeZone } from "date-fns-tz";
 import { LISBON_TZ } from "@/lib/lisbon-payment-dates";
 import { addDaysYmd, daysBetween, isTuitionOverdue, RISK_DAYS } from "@/lib/admin-todo-rules";
+import { loadPausesByStudent, isPauseActiveOn } from "@/lib/tuition-pause";
 import { fetchAllPages, inChunks } from "@/lib/graduation/queries";
 
 const INSURANCE_FILTER_LABEL: Record<string, string> = {
+  paid: "Seguro pago",
   expired: "Seguro expirado",
   expiring: "A expirar",
   none: "Sem cobertura",
@@ -54,7 +58,9 @@ export default async function AdminAlunosPage({ searchParams }: { searchParams: 
   const params = await searchParams;
   const filterStatus = params.status ?? "all";
   const filterModality = params.modality ?? "all";
-  const filterSchool = params.school ?? "all";
+  const scope = await getSchoolScope();
+  const schoolIds = scopedSchoolIds(scope);
+  const filterSchool = resolveSchoolParam(scope, params.school === "all" ? null : params.school) ?? "all";
   const filterPlan = params.plan ?? "all";
   const filterInsurance = params.insurance ?? "all";
   const view: ViewId = VIEWS.some((v) => v.id === params.vista) ? (params.vista as ViewId) : "all";
@@ -66,14 +72,14 @@ export default async function AdminAlunosPage({ searchParams }: { searchParams: 
   const supabase = result.client;
 
   const [{ data: schools }, { data: studentsData }, { data: plansData }, modalitiesForFilter, latePayments, recentAttendance] = await Promise.all([
-    supabase.from("School").select("id, name").eq("isActive", true).order("name", { ascending: true }),
-    supabase.from("Student").select("id, userId, status, primaryModality, schoolId, planId, createdAt, registrationMode, syntheticLoginEmail, paymentCode").order("createdAt", { ascending: false }),
-    supabase.from("Plan").select("id, name").eq("isActive", true).order("name", { ascending: true }),
+    filterSchools(supabase.from("School").select("id, name"), scope.kind === "school" ? scope.schoolIds : null, "id").eq("isActive", true).order("name", { ascending: true }),
+    filterSchools(supabase.from("Student").select("id, userId, status, primaryModality, schoolId, planId, createdAt, registrationMode, syntheticLoginEmail, paymentCode"), schoolIds).order("createdAt", { ascending: false }),
+    filterSchools(supabase.from("Plan").select("id, name"), schoolIds).eq("isActive", true).order("name", { ascending: true }),
     getCachedModalityRefs(supabase),
     fetchAllPages<{ studentId: string; amount: number | string; paymentType: string; referenceMonth: string | null }>((from, to) =>
-      supabase
+      filterSchools(supabase
         .from("Payment")
-        .select("studentId, amount, paymentType, referenceMonth")
+        .select("studentId, amount, paymentType, referenceMonth"), schoolIds)
         .eq("status", "LATE")
         .in("paymentType", ["TUITION", "INSURANCE", "ENROLLMENT"])
         .order("id")
@@ -124,6 +130,11 @@ export default async function AdminAlunosPage({ searchParams }: { searchParams: 
   ]);
 
   const userById = new Map(usersData.map((u) => [u.id, u]));
+  // Contas de bots (nome aleatório, sem plano) ficam fora da lista.
+  filtered = filtered.filter((s) => {
+    if ((s as { planId?: string | null }).planId) return true;
+    return !isSuspiciousName(userById.get(s.userId)?.name ?? "");
+  });
   const profileByStudentId = new Map(profilesData.map((p) => [p.studentId, p]));
   const insuranceByStudentId = new Map(insuranceData.map((r) => [r.studentId, r]));
   const insuranceStatusOf = (studentId: string) => {
@@ -142,14 +153,17 @@ export default async function AdminAlunosPage({ searchParams }: { searchParams: 
     );
   };
 
-  // Pagamentos em atraso (mesmos critérios do «A tratar hoje»: mensalidade só em atraso depois do dia 8).
+  // Pagamentos em atraso (mesmos critérios do «A tratar hoje»: mensalidade só em atraso depois do dia de pagamento).
+  // Pausas de mensalidade em curso (selo «Em pausa»; sem atraso).
+  const pausesByStudent = await loadPausesByStudent(supabase, filtered.map((s) => s.id));
+  const pausedIds = new Set([...pausesByStudent.entries()].filter(([, ps]) => ps.some((p) => isPauseActiveOn(p, todayYmd))).map(([id]) => id));
   const tuitionLateBy = new Map<string, number>();
   const feesLateBy = new Map<string, number>();
   for (const p of latePayments) {
     const amount = Number(p.amount) || 0;
     if (p.paymentType === "TUITION") {
       const ref = p.referenceMonth ? String(p.referenceMonth).slice(0, 7) : null;
-      if (ref && !isTuitionOverdue(todayYmd, ref)) continue;
+      if (pausedIds.has(p.studentId) || (ref && !isTuitionOverdue(todayYmd, ref))) continue;
       tuitionLateBy.set(p.studentId, (tuitionLateBy.get(p.studentId) ?? 0) + amount);
     } else {
       feesLateBy.set(p.studentId, (feesLateBy.get(p.studentId) ?? 0) + amount);
@@ -166,7 +180,13 @@ export default async function AdminAlunosPage({ searchParams }: { searchParams: 
     return last ? daysBetween(last, todayYmd) : null;
   };
 
-  if (filterInsurance !== "all") {
+  if (filterInsurance === "paid") {
+    const paidRows = await inChunks(filtered.map((s) => s.id), async (ids) =>
+      (await supabase.from("Payment").select("studentId").eq("paymentType", "INSURANCE").eq("status", "PAID").in("studentId", ids)).data ?? []
+    );
+    const paidIds = new Set(paidRows.map((r) => r.studentId));
+    filtered = filtered.filter((s) => paidIds.has(s.id));
+  } else if (filterInsurance !== "all") {
     filtered = filtered.filter((s) => {
       const st = insuranceStatusOf(s.id);
       if (filterInsurance === "expired") return st === "expired";
@@ -389,7 +409,7 @@ export default async function AdminAlunosPage({ searchParams }: { searchParams: 
             Cobertura do seguro
           </p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-            {(["all", "expired", "expiring", "none"] as const).map((key) => {
+            {(["all", "paid", "expired", "expiring", "none"] as const).map((key) => {
               const active = filterInsurance === key;
               return (
                 <Link
@@ -481,6 +501,7 @@ export default async function AdminAlunosPage({ searchParams }: { searchParams: 
                       {u?.name || "—"}
                     </span>
                     <span style={pill("var(--bg)", "var(--text-secondary)")}>{STATUS_LABEL[s.status] ?? s.status}</span>
+                    {pausedIds.has(s.id) && <span style={pill("rgba(96,165,250,.15)", "#60a5fa")}>Em pausa</span>}
                     {primMod && (
                       <span style={pill("var(--surface)", "var(--text-primary)")}>
                         {modalitiesForFilter.find((x) => x.code === primMod)?.name ?? primMod}

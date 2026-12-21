@@ -5,11 +5,13 @@
  */
 
 import type { GraduationAxis, GraduationTemplateDraft } from "./template";
+import { KINGDOM_BOXING_GRADES } from "./kingdom-boxing-template";
+import { isGloveModality } from "./glove-svg";
 
 /** Texto simples, ou [rótulo, descrição] quando o documento detalha sub-itens. */
 type SeedItem = string | [string, string];
 
-type SeedGrade = {
+export type SeedGrade = {
   name: string;
   subtitle: string;
   motto: string;
@@ -26,7 +28,7 @@ const C = {
   laranja: "#F97316",
   azulCeleste: "#38BDF8",
   roxo: "#7C3AED",
-  verdeLimao: "#84CC16",
+  verde: "#16A34A",
   preto: "#111111",
   prata: "#A8A9AD",
   vermelho: "#DC2626",
@@ -424,11 +426,11 @@ export const KINGDOM_MUAY_THAI_GRADES: SeedGrade[] = [
     },
   },
   {
-    name: "Roxo/Verde Limão",
+    name: "Roxo/Verde",
     subtitle: "Inovação e Dinamismo",
     motto: "Eu crio.",
     objective: "Alta performance, explosão e preparação competitiva.",
-    colors: [C.roxo, C.verdeLimao],
+    colors: [C.roxo, C.verde],
     minMonths: 8,
     requirements: ["Fazer curso intra-corpus de treinador"],
     axes: {
@@ -479,13 +481,13 @@ export const KINGDOM_MUAY_THAI_GRADES: SeedGrade[] = [
     },
   },
   {
-    name: "Verde Limão/Preto",
+    name: "Verde/Preto",
     subtitle: "Força Vital Lapidada",
     motto: "Eu lidero.",
     objective: "Preparação para maestria, mentoria e liderança técnica.",
     notes:
       "No físico, o foco deixa de ser apenas o próprio desempenho: o aluno deve compreender e conseguir prescrever cada capacidade física.",
-    colors: [C.verdeLimao, C.preto],
+    colors: [C.verde, C.preto],
     minMonths: 12,
     requirements: ["Ter feito estágio conosco"],
     axes: {
@@ -614,7 +616,7 @@ export const KINGDOM_MUAY_THAI_GRADES: SeedGrade[] = [
 
 const AXIS_ORDER: GraduationAxis[] = ["TECNICO", "TATICO", "TEORICO", "FISICO"];
 
-/** Constrói um draft do template Kingdom para uma modalidade (ids novos a cada chamada). */
+/** Constrói um draft do template Kingdom para uma modalidade (ids novos a cada chamada). Boxe usa a matriz de Boxe. */
 export function buildKingdomTemplateDraft(
   modalityCode: string,
   name: string,
@@ -625,7 +627,7 @@ export function buildKingdomTemplateDraft(
     name,
     isPublished: false,
     monthlyMinAttendances: 4,
-    grades: KINGDOM_MUAY_THAI_GRADES.map((g) => ({
+    grades: (isGloveModality(modalityCode) ? KINGDOM_BOXING_GRADES : KINGDOM_MUAY_THAI_GRADES).map((g) => ({
       id: newId(),
       name: g.name,
       subtitle: g.subtitle,
@@ -637,7 +639,7 @@ export function buildKingdomTemplateDraft(
       minAttendances: null,
       minPerformanceAvg: null,
       physicalAssessmentMaxAgeMonths: 6,
-      passMinAxisAvg: 3,
+      passMinAxisAvg: 2.5,
       items: AXIS_ORDER.flatMap((axis) =>
         g.axes[axis].map((item) => {
           const [label, description] = typeof item === "string" ? [item, null] : item;

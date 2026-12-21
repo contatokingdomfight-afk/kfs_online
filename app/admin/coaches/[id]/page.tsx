@@ -1,3 +1,7 @@
+import { CoachModalitiesEditor, type CoachSchoolModalities } from "./CoachModalitiesEditor";
+import { loadModalityOffering, offeredModalities } from "@/lib/school-modalities";
+import { BACKOFFICE_SCHOOLS_FILTER } from "@/lib/cached-reference-data";
+import { getSchoolScope, coachIdsInScope, filterSchools } from "@/lib/school-scope";
 import Link from "next/link";
 import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { AdminConfigMissing } from "@/components/AdminConfigMissing";
@@ -14,10 +18,13 @@ export default async function AdminCoachEditarPage({ params }: Props) {
   if (!dbUser || dbUser.role !== "ADMIN") redirect("/dashboard");
 
   const { id: coachId } = await params;
+  // Multi-escola: coach sem nenhuma escola do diretor.
+  { const ids = await coachIdsInScope(); if (ids && !ids.includes(coachId)) redirect("/admin/coaches"); }
   const result = getAdminClientOrNull();
   if (!result.client) return <AdminConfigMissing errorType={result.error} />;
   const supabase = result.client;
 
+  const schoolScope = await getSchoolScope();
   const { data: coach } = await supabase.from("Coach").select("id, userId, specialties, studentId, hourly_rate, is_active").eq("id", coachId).single();
 
   if (!coach) {
@@ -37,12 +44,24 @@ export default async function AdminCoachEditarPage({ params }: Props) {
       ? supabase.from("Student").select("id, can_create_courses").eq("id", coach.studentId).single()
       : Promise.resolve({ data: null }),
     supabase.from("CoachSchool").select("schoolId").eq("coachId", coachId),
-    supabase.from("School").select("id, name").eq("isActive", true).order("name", { ascending: true }),
+    filterSchools(supabase.from("School").select("id, name"), schoolScope.kind === "school" ? schoolScope.schoolIds : null, "id").or(BACKOFFICE_SCHOOLS_FILTER).order("name", { ascending: true }),
   ]);
 
   const student = studentRes.data;
   const initialSchoolIds = (coachSchoolsRes.data ?? []).map((r) => r.schoolId);
   const schoolsList = schoolsRes.data ?? [];
+
+  // Modalidades por escola (remuneração): só as escolas do coach que este admin pode gerir.
+  const editableSchools = schoolsList.filter((s) => initialSchoolIds.includes(s.id));
+  const { data: coachMods } = await supabase.from("CoachModality").select("schoolId, modalityCode").eq("coachId", coachId);
+  const modalitySchools: CoachSchoolModalities[] = await Promise.all(
+    editableSchools.map(async (s) => ({
+      schoolId: s.id as string,
+      schoolName: (s.name as string) ?? s.id,
+      offered: offeredModalities(await loadModalityOffering(supabase, s.id as string), s.id as string).map((m) => ({ code: m.code, name: m.name })),
+      selected: (coachMods ?? []).filter((m) => m.schoolId === s.id).map((m) => m.modalityCode as string),
+    }))
+  );
 
   return (
     <div style={{ maxWidth: "min(420px, 100%)" }}>
@@ -99,6 +118,8 @@ export default async function AdminCoachEditarPage({ params }: Props) {
         schools={schoolsList}
         initialSchoolIds={initialSchoolIds}
       />
+
+      <CoachModalitiesEditor coachId={coachId} schools={modalitySchools} />
 
       <div style={{ marginTop: "clamp(32px, 8vw, 40px)" }}>
         <DeleteCoachButton coachId={coachId} coachName={user?.name ?? user?.email ?? "este coach"} />

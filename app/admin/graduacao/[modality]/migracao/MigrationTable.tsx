@@ -80,7 +80,7 @@ export function MigrationTable({ modalityCode, grades, rows }: { modalityCode: s
                   )}
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <BeltSwatch colors={value >= 0 ? grades[value]?.colors ?? [] : []} width={36} height={12} />
+                  <BeltSwatch colors={value >= 0 ? grades[value]?.colors ?? [] : []} width={36} height={12} modality={modalityCode} />
                   <select
                     className="input"
                     value={value}
@@ -130,5 +130,5 @@ function isLocked(r: MigrationRow): boolean {
 }
 
 function sourceLabel(source: string): string {
-  return source === "EXAM" ? "exame" : source === "MIGRATION" ? "migração" : "atribuição manual";
+  return source === "EXAM" ? "exame" : source === "MIGRATION" ? "migração" : source === "SKIPPED" ? "salto de grau" : source === "PLACEMENT" ? "nivelamento" : "atribuição manual";
 }

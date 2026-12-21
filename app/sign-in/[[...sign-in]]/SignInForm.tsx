@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { readThemeLocaleFromDocument } from "@/lib/theme-locale";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -10,11 +11,17 @@ import { buildAuthCallbackUrl } from "@/lib/auth/oauth-callback-url";
 import { openOAuthAuthorizeUrl } from "@/lib/capacitor-open-oauth";
 import { isEmailNotConfirmedError } from "@/lib/auth/email-confirmation";
 import { translateAuthErrorMessage } from "@/lib/auth/auth-error-messages";
+import { TurnstileWidget, captchaOptions, turnstileEnabled } from "@/components/TurnstileWidget";
 import { getTranslations } from "@/lib/i18n";
-import { BRAND_LOGO_SVG } from "@/lib/brand";
+import { BRAND_LOGO_PNG } from "@/lib/brand";
 import type { Locale } from "@/lib/i18n";
 
-export function SignInForm({ initialLocale }: { initialLocale: Locale }) {
+export function SignInForm() {
+  // Língua lida no browser (cookie) para a página poder ser estática.
+  const [initialLocale, setInitialLocale] = useState<Locale>("pt");
+  useEffect(() => {
+    setInitialLocale(readThemeLocaleFromDocument().locale);
+  }, []);
   const t = getTranslations(initialLocale);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -30,6 +37,8 @@ export function SignInForm({ initialLocale }: { initialLocale: Locale }) {
   const accountDeleted = searchParams.get("deleted") === "1";
   const [showResendVerification, setShowResendVerification] = useState(false);
   const [resendMessage, setResendMessage] = useState<string | null>(null);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaReset, setCaptchaReset] = useState(0);
 
   const overlayOpen = savePhase !== "idle" || googleLoading;
   const overlayMessage = googleLoading
@@ -48,8 +57,10 @@ export function SignInForm({ initialLocale }: { initialLocale: Locale }) {
     const { error: err } = await supabase.auth.signInWithPassword({
       email,
       password,
+      options: captchaOptions(captchaToken),
     });
     if (err) {
+      setCaptchaReset((n) => n + 1);
       setSavePhase("idle");
       if (isEmailNotConfirmedError(err.message)) {
         setShowResendVerification(true);
@@ -97,7 +108,8 @@ export function SignInForm({ initialLocale }: { initialLocale: Locale }) {
     if (!email.trim()) return;
     setResendMessage(null);
     const supabase = createClient();
-    const { error: err } = await supabase.auth.resend({ type: "signup", email: email.trim() });
+    const { error: err } = await supabase.auth.resend({ type: "signup", email: email.trim(), options: captchaOptions(captchaToken) });
+    setCaptchaReset((n) => n + 1);
     if (err) {
       setResendMessage(translateAuthErrorMessage(err.message, initialLocale));
       return;
@@ -106,21 +118,21 @@ export function SignInForm({ initialLocale }: { initialLocale: Locale }) {
   }
 
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center p-6 bg-bg">
+    <main className="min-h-[100dvh] flex flex-col items-center justify-center px-6 py-4 bg-bg">
       <LoadingOverlay open={overlayOpen} message={overlayMessage} showSpinner={overlayShowSpinner} />
 
       <div className="container-mobile">
-        <Link href="/" aria-label="Kingdom Fight School" className="mx-auto mb-6 block" style={{ width: "min(46vw, 180px)" }}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- SVG estático */}
+        <Link href="/" aria-label="PM Team" className="mx-auto mb-3 block" style={{ width: "min(34vw, 140px, 17dvh)" }}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- logo estático */}
           <img
-            src={BRAND_LOGO_SVG}
-            alt="Kingdom Fight School"
-            width={780}
-            height={878}
+            src={BRAND_LOGO_PNG}
+            alt="PM Team"
+            width={1024}
+            height={1024}
             style={{ width: "100%", height: "auto", display: "block" }}
           />
         </Link>
-        <h1 className="text-mobile-lg font-semibold text-center mb-6" style={{ color: "var(--text-primary)" }}>
+        <h1 className="text-mobile-lg font-semibold text-center mb-4" style={{ color: "var(--text-primary)" }}>
           {t("signIn")}
         </h1>
         {accountDeleted && (
@@ -132,16 +144,16 @@ export function SignInForm({ initialLocale }: { initialLocale: Locale }) {
           type="button"
           onClick={handleGoogleSignIn}
           disabled={googleLoading}
-          className="btn btn-secondary w-full flex items-center justify-center gap-2 mb-4"
+          className="btn btn-secondary w-full flex items-center justify-center gap-2 mb-2"
           aria-label={t("signInWithGoogle")}
         >
           <GoogleIcon />
           {googleLoading ? (initialLocale === "en" ? "Redirecting…" : "A redirecionar…") : t("signInWithGoogle")}
         </button>
-        <span className="block text-center text-mobile-sm mb-4" style={{ color: "var(--text-secondary)" }}>
+        <span className="block text-center text-mobile-sm mb-2" style={{ color: "var(--text-secondary)" }}>
           {initialLocale === "en" ? "or" : "ou"}
         </span>
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-3">
           <input
             type="email"
             placeholder={t("email")}
@@ -199,7 +211,8 @@ export function SignInForm({ initialLocale }: { initialLocale: Locale }) {
                   (initialLocale === "en"
                     ? "This confirmation link already expired or was used. If you already confirmed your account, just log in below."
                     : "Este link de confirmação já expirou ou foi usado. Se já confirmaste a conta, faz login abaixo.")) ||
-                (urlError === "missing_token" && (initialLocale === "en" ? "Invalid confirmation link." : "Link de confirmação inválido."))}
+                (urlError === "missing_token" && (initialLocale === "en" ? "Invalid confirmation link." : "Link de confirmação inválido.")) ||
+                (urlError === "demo_unavailable" && (initialLocale === "en" ? "The demo is unavailable right now." : "A demonstração não está disponível agora."))}
             </p>
           )}
           {showResendVerification && (
@@ -218,11 +231,12 @@ export function SignInForm({ initialLocale }: { initialLocale: Locale }) {
               {resendMessage}
             </p>
           )}
-          <button type="submit" disabled={overlayOpen} className="btn btn-primary w-full">
+          <TurnstileWidget onToken={setCaptchaToken} resetKey={captchaReset} locale={initialLocale} />
+          <button type="submit" disabled={overlayOpen || (turnstileEnabled && !captchaToken)} className="btn btn-primary w-full">
             {t("signIn")}
           </button>
         </form>
-        <label className="mt-4 flex cursor-pointer items-center gap-3 text-left">
+        <label className="mt-3 flex cursor-pointer items-center gap-3 text-left">
           <input
             type="checkbox"
             checked={rememberDevice}
@@ -234,12 +248,26 @@ export function SignInForm({ initialLocale }: { initialLocale: Locale }) {
             {t("rememberDevice")}
           </span>
         </label>
-        <p className="text-mobile-base text-center mt-6" style={{ color: "var(--text-secondary)" }}>
+        <p className="text-mobile-base text-center mt-4" style={{ color: "var(--text-secondary)" }}>
           {t("noAccountYet")}{" "}
           <Link href="/sign-up" className="font-semibold" style={{ color: "var(--primary)" }}>
             {t("signUp")}
           </Link>
         </p>
+        <div className="mt-4" style={{ borderTop: "1px solid var(--border)", paddingTop: 12 }}>
+          <p className="text-mobile-sm text-center mb-3" style={{ color: "var(--text-secondary)", margin: "0 0 12px" }}>
+            {initialLocale === "en" ? "Or explore without an account" : "Ou explora sem conta"}
+          </p>
+          <div className="grid grid-cols-2 gap-3">
+            {/* <a> e não <Link>: a rota gera um link de sessão e não deve ser pré-carregada. */}
+            <a href="/demo/entrar?como=aluno" className="btn btn-secondary w-full" rel="nofollow">
+              {initialLocale === "en" ? "View as student" : "Ver como aluno"}
+            </a>
+            <a href="/demo/entrar?como=professor" className="btn btn-secondary w-full" rel="nofollow">
+              {initialLocale === "en" ? "View as coach" : "Ver como professor"}
+            </a>
+          </div>
+        </div>
       </div>
     </main>
   );

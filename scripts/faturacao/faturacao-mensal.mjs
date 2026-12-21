@@ -30,7 +30,7 @@ const [ano, mes] = MES.split("-").map(Number);
 const ultimoDia = `${MES}-${String(new Date(Date.UTC(ano, mes, 0)).getUTCDate()).padStart(2, "0")}`;
 // O WeoInvoice não deixa o vencimento ser anterior à emissão (hoje).
 const VENCIMENTO = arg("vencimento") ?? (ultimoDia >= hoje ? ultimoDia : hoje);
-const extra = [`--mes=${MES}`, `--vencimento=${VENCIMENTO}`, ...(arg("tipo") ? [`--tipo=${arg("tipo")}`] : [])];
+const extra = [`--mes=${MES}`, `--vencimento=${VENCIMENTO}`, "--aceito-data", ...(arg("tipo") ? [`--tipo=${arg("tipo")}`] : [])];
 
 function correr(script, ...opcoes) {
   const r = spawnSync(process.execPath, [join(pasta, script), ...opcoes], { stdio: "inherit" });
@@ -45,6 +45,14 @@ async function main() {
   console.log(`Facturação de ${MES} · emissão hoje (${hoje}) · vencimento ${VENCIMENTO}`);
   if (ultimoDia < hoje && !arg("vencimento")) {
     console.log(`(O mês ${MES} já acabou: o vencimento fica hoje, porque não pode ser anterior à emissão.)`);
+  }
+  if (ultimoDia < hoje) {
+    console.log(`⚠ ATENÇÃO: as facturas de ${MES} vão sair com data de HOJE (${hoje}), não do próprio mês.
+  Para terem data do mês, a facturação tem de correr até ${ultimoDia}.`);
+    if (!(await sim(`Continuar com data de emissão ${hoje}?`))) {
+      console.log("Ok, nada foi feito.");
+      return 0;
+    }
   }
 
   titulo("1/3 · Clientes — criar alunos novos e completar dados em falta");

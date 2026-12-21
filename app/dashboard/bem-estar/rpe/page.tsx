@@ -8,9 +8,11 @@ import { getTranslations } from "@/lib/i18n";
 import { getPlanAccess } from "@/lib/plan-access";
 import { RpeQuickForm } from "./RpeQuickForm";
 import { lessonMinutes } from "@/lib/training-load";
+import { TrainingLoadExplainer } from "@/components/training-load/TrainingLoadExplainer";
+import { RpeScaleExplainer } from "@/components/training-load/RpeScaleExplainer";
 
 export const metadata = {
-  title: "RPE pós-treino | KFS",
+  title: "RPE pós-treino | PM Team",
 };
 
 function ymdDaysAgo(days: number): string {
@@ -22,7 +24,8 @@ function ymdDaysAgo(days: number): string {
   return `${y}-${m}-${day}`;
 }
 
-export default async function RpePage() {
+export default async function RpePage({ searchParams }: { searchParams?: Promise<{ info?: string }> }) {
+  const showRpeInfo = (await searchParams)?.info === "1";
   const studentId = await getCurrentStudentId();
   if (!studentId) redirect("/sign-in");
 
@@ -55,17 +58,15 @@ export default async function RpePage() {
   );
 
   const pageTitle = loc === "pt" ? "Esforço percebido (RPE)" : "Perceived effort (RPE)";
-  const pageIntro =
-    loc === "pt"
-      ? "RPE é o esforço percebido: quão pesado foi o treino para ti, de 1 (muito leve) a 10 (máximo) — não a dureza da aula em geral. Usa as aulas recentes abaixo."
-      : "RPE is perceived effort: how hard the session felt for you, from 1 (very light) to 10 (maximum) — not how hard the class was in general. Use the recent classes below.";
+
 
   return (
     <>
-      <h1 style={{ fontSize: "clamp(22px, 5.5vw, 28px)", marginBottom: 8, color: "var(--text-primary)" }}>
+      <h1 style={{ fontSize: "clamp(22px, 5.5vw, 28px)", marginBottom: 16, color: "var(--text-primary)" }}>
         {pageTitle}
       </h1>
-      <p style={{ color: "var(--text-secondary)", marginBottom: 24, lineHeight: 1.5 }}>{pageIntro}</p>
+      <RpeScaleExplainer pt={loc === "pt"} defaultOpen={showRpeInfo} />
+      <TrainingLoadExplainer pt={loc === "pt"} />
 
       {att.length === 0 ? (
         <div

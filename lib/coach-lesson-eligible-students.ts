@@ -7,6 +7,9 @@ import { currentReferenceMonthLisbon } from "@/lib/lisbon-payment-dates";
 
 const MODALITIES_LIST = ["MUAY_THAI", "BOXING", "KICKBOXING", "MMA"] as const;
 
+/** Quem pode aparecer na lista de check-in: ativos e inadimplentes (mensalidade em atraso continua a treinar). */
+const CHECK_IN_STATUSES = new Set(["ATIVO", "INADIMPLENTE"]);
+
 export type CoachLessonWellnessZone = "GREEN" | "YELLOW" | "RED";
 
 export type CoachLessonStudentRow = {
@@ -26,18 +29,24 @@ export type CoachLessonStudentRow = {
   evaluatedInThisLesson: boolean;
   lastEvalScoresByModality?: Record<string, Record<string, number>>;
   preLessonWellness: { zone: CoachLessonWellnessZone; tooltip: string } | null;
+  /** Zona de carga de treino (rácio agudo/crónico), preenchida pela página da aula. */
+  trainingLoad?: { zone: "low" | "ideal" | "caution" | "high" | "insufficient"; ratio: number | null; trained7d: number } | null;
   rpe: number | null;
   rpeRecordedAt: string | null;
   /** Quem deu a nota: STUDENT (o aluno) ou COACH (estimativa na aula). */
   rpeSource: "STUDENT" | "COACH" | null;
   /** Nota do próprio professor (guardada à parte, mesmo que o aluno tenha respondido). */
   coachRpe: number | null;
+  /** Carga cognitiva dada pelo aluno: 1 Leve, 2 Médio, 3 Muito, 4 No limite. */
+  mindLoad: number | null;
   /** null quando o plano não tem limite mensal de check-ins. */
   monthlyLimit: { used: number; limit: number; remaining: number } | null;
   /** true = "check-in avulso" (aluno de outra modalidade/plano, marcado manualmente). */
   isCrossModality: boolean;
   /** Seguro e/ou matrícula em atraso (ex.: «Seguro por pagar») — só aviso, não bloqueia. */
   feesDue: string | null;
+  /** Mensalidade em atraso (aluno INADIMPLENTE) — só aviso, não bloqueia a presença. */
+  tuitionLate?: boolean;
 };
 
 export type CoachLessonContext = {
@@ -64,6 +73,8 @@ type StudentRow = {
   userId: string;
   planId: string | null;
   primaryModality: string | null;
+  /** Plano de 2 modalidades (DUAL): a 2.ª modalidade escolhida. */
+  secondaryModality?: string | null;
   status: string;
   competitionAthlete?: boolean;
   /** Modalidades extra (ex.: KIDS que também treina nos adultos). */
@@ -100,6 +111,9 @@ function buildPlanAccessInput(
     allowedModalities = [];
   } else if (modalityScope === "SINGLE" && primaryModality) {
     allowedModalities = [primaryModality];
+  } else if (modalityScope === "DUAL" && primaryModality) {
+    const secondary = student.secondaryModality ?? null;
+    allowedModalities = secondary && secondary !== primaryModality ? [primaryModality, secondary] : [primaryModality];
   } else {
     allowedModalities = [...MODALITIES_LIST];
   }
@@ -120,7 +134,7 @@ export function isStudentEligibleForCoachLesson(
   plan: PlanRow | undefined,
   lesson: Pick<CoachLessonContext, "modality" | "isOpenClass" | "athletesOnly">
 ): boolean {
-  if (student.status !== "ATIVO") return false;
+  if (!CHECK_IN_STATUSES.has(student.status)) return false;
   if (lesson.athletesOnly && !student.competitionAthlete) return false;
   const access = buildPlanAccessInput(student, plan);
   return isLessonParticipationAllowedByPlan(
@@ -137,7 +151,7 @@ export function isStudentEligibleForDropInLesson(
   student: StudentRow,
   lesson: Pick<CoachLessonContext, "modality" | "isOpenClass" | "athletesOnly">
 ): boolean {
-  if (student.status !== "ATIVO") return false;
+  if (!CHECK_IN_STATUSES.has(student.status)) return false;
   if (lesson.athletesOnly && !student.competitionAthlete) return false;
   if (lesson.isOpenClass) return true;
   if (!student.primaryModality) return false;
@@ -158,7 +172,7 @@ export function isStudentEligibleForCrossModalityCheckIn(
   plan: PlanRow | undefined,
   lesson: Pick<CoachLessonContext, "athletesOnly">
 ): boolean {
-  if (student.status !== "ATIVO") return false;
+  if (!CHECK_IN_STATUSES.has(student.status)) return false;
   if (lesson.athletesOnly && !student.competitionAthlete) return false;
   const access = buildPlanAccessInput(student, plan);
   return access.hasPlan && access.hasCheckIn;
@@ -195,12 +209,12 @@ export async function loadCoachLessonRoster(
   const [{ data: schoolStudents }, { data: attList }] = await Promise.all([
     supabase
       .from("Student")
-      .select("id, userId, planId, primaryModality, status, competitionAthlete, extraModalities")
+      .select("id, userId, planId, primaryModality, secondaryModality, status, competitionAthlete, extraModalities")
       .eq("schoolId", schoolId)
-      .eq("status", "ATIVO"),
+      .in("status", [...CHECK_IN_STATUSES]),
     supabase
       .from("Attendance")
-      .select("id, studentId, status, checkedInAt, rpe, rpeRecordedAt, rpeSource, coachRpe, isCrossModality")
+      .select("id, studentId, status, checkedInAt, rpe, rpeRecordedAt, rpeSource, coachRpe, mindLoad, isCrossModality")
       .eq("lessonId", lessonId)
       .eq("occurrenceDate", occurrenceYmd),
   ]);
@@ -255,6 +269,7 @@ export async function loadCoachLessonRoster(
         rpeRecordedAt: string | null;
         rpeSource?: string | null;
         coachRpe?: number | null;
+        mindLoad?: number | null;
         isCrossModality?: boolean;
       },
     ])
@@ -408,7 +423,8 @@ export async function loadCoachLessonRoster(
     supabase
       .from("PreLessonWellness")
       .select("studentId, wellnessZone, sleepHours, sleepQuality, hydrationOk, stress, fatigue")
-      .eq("lessonId", lessonId)
+      // Desta aula, ou o registo diário do aluno (respondido na Home, ainda sem aula ligada).
+      .or(`lessonId.eq.${lessonId},lessonId.is.null`)
       .eq("occurrenceDate", occurrenceYmd)
       .in("studentId", eligibleIds),
   ]);
@@ -511,9 +527,11 @@ export async function loadCoachLessonRoster(
       rpeRecordedAt: att?.rpeRecordedAt ?? null,
       rpeSource: att?.rpe == null ? null : att?.rpeSource === "COACH" ? "COACH" : "STUDENT",
       coachRpe: att?.coachRpe != null ? Number(att.coachRpe) : null,
+      mindLoad: att?.mindLoad != null ? Number(att.mindLoad) : null,
       monthlyLimit: monthlyLimitByStudent.get(s.id) ?? null,
       isCrossModality: Boolean(att?.isCrossModality),
       feesDue: feesDueLabel(s.id),
+      tuitionLate: s.status === "INADIMPLENTE",
     };
   });
 
@@ -529,7 +547,7 @@ export async function assertStudentEligibleForCoachLesson(
 ): Promise<{ error?: string; student?: StudentRow; plan?: PlanRow }> {
   const { data: student } = await supabase
     .from("Student")
-    .select("id, userId, planId, primaryModality, status, schoolId, competitionAthlete, extraModalities")
+    .select("id, userId, planId, primaryModality, secondaryModality, status, schoolId, competitionAthlete, extraModalities")
     .eq("id", studentId)
     .maybeSingle();
 
@@ -539,7 +557,7 @@ export async function assertStudentEligibleForCoachLesson(
   }
 
   const row = student as StudentRow;
-  if (row.status !== "ATIVO") return { error: "Só alunos ativos podem ser marcados presentes." };
+  if (!CHECK_IN_STATUSES.has(row.status)) return { error: "Só alunos ativos (ou com a mensalidade em atraso) podem ser marcados presentes." };
 
   let plan: PlanRow | undefined;
   if (row.planId) {
@@ -575,7 +593,7 @@ export async function assertStudentEligibleForCrossModalityCheckIn(
 ): Promise<{ error?: string; student?: StudentRow; plan?: PlanRow }> {
   const { data: student } = await supabase
     .from("Student")
-    .select("id, userId, planId, primaryModality, status, schoolId, competitionAthlete, extraModalities")
+    .select("id, userId, planId, primaryModality, secondaryModality, status, schoolId, competitionAthlete, extraModalities")
     .eq("id", studentId)
     .maybeSingle();
 
@@ -585,7 +603,7 @@ export async function assertStudentEligibleForCrossModalityCheckIn(
   }
 
   const row = student as StudentRow;
-  if (row.status !== "ATIVO") return { error: "Só alunos ativos podem ser marcados presentes." };
+  if (!CHECK_IN_STATUSES.has(row.status)) return { error: "Só alunos ativos (ou com a mensalidade em atraso) podem ser marcados presentes." };
 
   let plan: PlanRow | undefined;
   if (row.planId) {
@@ -633,7 +651,7 @@ export async function loadCrossModalityCandidates(
     .from("Student")
     .select("id, userId, primaryModality")
     .eq("schoolId", schoolId)
-    .eq("status", "ATIVO");
+    .in("status", [...CHECK_IN_STATUSES]);
 
   const excludeSet = new Set(excludeStudentIds);
   const candidates = (schoolStudents ?? []).filter((s) => !excludeSet.has(s.id));

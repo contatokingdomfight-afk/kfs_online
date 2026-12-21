@@ -9,6 +9,7 @@ import {
 import { edgeCacheDelete, edgeCacheGet, edgeCacheSet } from "@/lib/edge-ttl-cache";
 import { isShopOnlyAllowedApi, isShopOnlyUser } from "@/lib/auth/shop-only";
 import { STUDENT_GATE_REFRESH_COOKIE, studentGateCacheKey } from "@/lib/student-gate-cache";
+import { DEMO_READONLY_MESSAGE, isDemoAllowedWrite, isDemoEmail } from "@/lib/demo";
 
 /** TTL do cache do "gate" do aluno (onboarding/termo/contrato/pagamento) — ver DOCS do plano de custo. */
 const STUDENT_GATE_CACHE_TTL_MS = 10_000;
@@ -18,6 +19,7 @@ const INSURANCE_SETTINGS_CACHE_TTL_MS = 5 * 60_000;
 /** Inclui `/auth/update-password`: link do email de reset traz `?code=`; tem de ser público antes da sessão existir. */
 const publicPaths = [
   "/",
+  "/en",
   "/sign-in",
   "/sign-up",
   "/aula-experimental",
@@ -25,6 +27,7 @@ const publicPaths = [
   "/timer",
   "/arbitragem",
   "/julgamento",
+  "/demo",
   "/auth/callback",
   "/auth/confirm",
   "/auth/forgot-password",
@@ -35,6 +38,7 @@ const publicPaths = [
   "/modalidades",
   "/loja",
   "/academy",
+  "/certificado",
   "/muay-thai-sintra",
   "/boxe-sintra",
   "/kickboxing-sintra",
@@ -201,6 +205,13 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(dest);
   }
 
+  /** Home estática: a versão inglesa vive em /en; o visitante continua a ver «/». */
+  if (pathname === "/" && request.cookies.get("kfs-locale")?.value === "en") {
+    const dest = request.nextUrl.clone();
+    dest.pathname = "/en";
+    return NextResponse.rewrite(dest);
+  }
+
   /**
    * OAuth callback: não refrescar sessão no middleware — o PKCE code-verifier tem de
    * chegar intacto ao handler de troca; getUser() aqui causava exchange_failed intermitente
@@ -285,6 +296,20 @@ export async function middleware(request: NextRequest) {
     }
     const user = userData?.user ?? null;
 
+    // Contas demo (só leitura): nenhuma escrita chega aos handlers/server actions.
+    if (
+      user &&
+      request.method !== "GET" &&
+      request.method !== "HEAD" &&
+      isDemoEmail(user.email) &&
+      !isDemoAllowedWrite(pathname)
+    ) {
+      return NextResponse.json(
+        { error: DEMO_READONLY_MESSAGE, demo: true },
+        { status: 403, headers: { "x-kfs-demo": "readonly" } }
+      );
+    }
+
     if (isPublicApiPath(pathname)) {
       return response;
     }
@@ -329,7 +354,7 @@ export async function middleware(request: NextRequest) {
      */
     const { data: dbUser, error: dbUserError } = await supabase
       .from("User")
-      .select("id, role, Student!Student_userId_fkey(id, planId, adminGrantedFullAccess, physicalDocumentsFiledAt, syntheticLoginEmail)")
+      .select("id, role, Student!Student_userId_fkey(id, schoolId, planId, adminGrantedFullAccess, physicalDocumentsFiledAt, syntheticLoginEmail)")
       .eq("authUserId", user.id)
       .maybeSingle();
 
@@ -371,7 +396,7 @@ export async function middleware(request: NextRequest) {
 
     const studentRows = (dbUser as { Student?: unknown }).Student;
     const student = (Array.isArray(studentRows) ? studentRows[0] : studentRows) as
-      | { id: string; planId: string | null; adminGrantedFullAccess: boolean; physicalDocumentsFiledAt?: string | null; syntheticLoginEmail?: boolean | null }
+      | { id: string; schoolId?: string | null; planId: string | null; adminGrantedFullAccess: boolean; physicalDocumentsFiledAt?: string | null; syntheticLoginEmail?: boolean | null }
       | null
       | undefined;
 
@@ -392,7 +417,7 @@ export async function middleware(request: NextRequest) {
       response.cookies.set(STUDENT_GATE_REFRESH_COOKIE, "", { path: "/", maxAge: 0 });
     }
 
-    let gate = edgeCacheGet<{ onboardingDone: boolean; documentsSigned: boolean; hasAccess: boolean }>(gateCacheKey);
+    let gate = edgeCacheGet<{ onboardingDone: boolean; documentsSigned: boolean; hasAccess: boolean; paymentStepPending?: boolean }>(gateCacheKey);
 
     if (!gate) {
       /** Precisa de InsuranceSettings mesmo sem plano (para validar versão do comprovativo/contrato
@@ -416,12 +441,12 @@ export async function middleware(request: NextRequest) {
           supabase.from("StudentWaiver").select("waiverSigned").eq("studentId", student.id).maybeSingle(),
           supabase
             .from("StudentMembershipAgreement")
-            .select("agreementSigned, agreementVersion, agreementSignedAt")
+            .select("agreementSigned, agreementVersion, agreementSignedAt, contractParty")
             .eq("studentId", student.id)
             .maybeSingle(),
           supabase
             .from("StudentEnrollmentForm")
-            .select("formCompleted, formVersion")
+            .select("formCompleted, formVersion, paymentMethod")
             .eq("studentId", student.id)
             .maybeSingle(),
           insuranceSettingsPromise,
@@ -437,8 +462,9 @@ export async function middleware(request: NextRequest) {
       if (onboardingDone) {
         const { mod, settings } = insuranceResult;
         const agreementCurrent = mod.isMembershipAgreementCurrent(
-          agreement as { agreementSigned?: boolean; agreementVersion?: string | null } | null,
-          settings.membershipAgreementVersion
+          agreement as { agreementSigned?: boolean; agreementVersion?: string | null; contractParty?: unknown } | null,
+          settings.membershipAgreementVersion,
+          student.schoolId
         );
         const formCurrent = isEnrollmentFormCurrentLite(
           enrollmentForm as { formCompleted?: boolean; formVersion?: string | null } | null,
@@ -461,11 +487,20 @@ export async function middleware(request: NextRequest) {
         }
       }
 
-      gate = { onboardingDone, documentsSigned, hasAccess };
+      // Assinou tudo mas saiu do último passo da adesão (/adesao/pagamento) sem o concluir: a ficha
+      // do aluno já não grava a forma de pagamento, só esse passo. Papel arquivado pelo admin fica de fora.
+      const paymentStepPending =
+        Boolean(student.planId) &&
+        documentsSigned &&
+        !hasAccess &&
+        !student.physicalDocumentsFiledAt &&
+        !(enrollmentForm as { paymentMethod?: string | null } | null)?.paymentMethod;
+
+      gate = { onboardingDone, documentsSigned, hasAccess, paymentStepPending };
       edgeCacheSet(gateCacheKey, gate, STUDENT_GATE_CACHE_TTL_MS);
     }
 
-    const { onboardingDone, documentsSigned, hasAccess } = gate;
+    const { onboardingDone, documentsSigned, hasAccess, paymentStepPending } = gate;
 
     if (!onboardingDone && !isOnboardingPath(pathname) && !isPublicBrowserPath(pathname)) {
       const url = request.nextUrl.clone();
@@ -512,6 +547,26 @@ export async function middleware(request: NextRequest) {
 
       const adminFree = Boolean((student as { adminGrantedFullAccess?: boolean }).adminGrantedFullAccess);
       if (!adminFree) {
+        if (!hasAccess && paymentStepPending) {
+          // Voltou sem concluir o pagamento da adesão: retoma em /adesao/pagamento. O Financeiro e o
+          // perfil continuam abertos (é para lá que /adesao/pagamento manda quando não há nada a pagar).
+          if (
+            isStudentAllowedWithoutPlan(pathname) ||
+            pathname === "/dashboard/financeiro" ||
+            pathname.startsWith("/dashboard/financeiro/") ||
+            pathname === "/dashboard/perfil" ||
+            pathname.startsWith("/dashboard/perfil/")
+          ) {
+            return response;
+          }
+          if (pathname.startsWith("/api/")) {
+            return NextResponse.json({ error: "Conclui o pagamento da adesão para continuar." }, { status: 403 });
+          }
+          const url = request.nextUrl.clone();
+          url.pathname = "/adesao/pagamento";
+          url.search = "";
+          return redirectPreservingCookies(response, url);
+        }
         if (!hasAccess) {
           // Rotas de onboarding/adesão/escolher-plano e a área de pagamento não podem
           // ser bloqueadas pelo gate; caso contrário o check de documentos assinados

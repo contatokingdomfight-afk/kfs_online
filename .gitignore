@@ -68,3 +68,5 @@ scripts/storage/backup-*/
 .wrangler
 .dev.vars
 .env.cloudflare
+# Contas de teste do bot (Playwright)
+.env.e2e.local

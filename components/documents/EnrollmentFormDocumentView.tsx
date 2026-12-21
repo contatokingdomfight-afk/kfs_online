@@ -8,8 +8,6 @@ import {
   ENROLLMENT_MODALITY_CHECKBOXES,
   FINAL_DECLARATIONS,
   GDPR_CONSENT_INTRO,
-  GYM_ENROLLMENT_INFO,
-  SCHOOL_TRANSFER_IBAN,
   enrollmentModalityChecked,
   enrollmentPaymentMethodLabel,
   type EnrollmentFormRow,
@@ -19,8 +17,11 @@ import { InsuranceCoverageBlock } from "@/components/membership/InsuranceCoverag
 import { ENROLLMENT_INSURANCE_MANUAL_PLACEHOLDER } from "@/lib/sports-insurance-coverage";
 import { SchoolSignatureBlock } from "@/components/documents/SchoolSignatureBlock";
 import type { SchoolSignature } from "@/lib/school-signatures";
+import type { EnrollmentSchoolDetails } from "@/lib/school-payment-rules";
+import { withSchoolName } from "@/lib/school-name-text";
 
 type Props = {
+  school: EnrollmentSchoolDetails;
   form: EnrollmentFormRow;
   fullName: string;
   email: string;
@@ -111,6 +112,7 @@ function formatGymPhone(phone: string): string {
 }
 
 export function EnrollmentFormDocumentView({
+  school,
   form,
   fullName,
   email,
@@ -140,6 +142,9 @@ export function EnrollmentFormDocumentView({
         : enrollmentPaymentMethodLabel(paymentMethod);
 
   const healthOr = (v: string | null | undefined) => (v?.trim() ? v.trim() : "Nenhuma");
+  const identity = school.identity;
+  const named = (text: string) => withSchoolName(text, identity?.displayName);
+  const transferIban = school.payment.transfer?.iban ?? null;
 
   return (
     <article className="enrollment-form-document" style={{ fontSize: 14, lineHeight: 1.55, color: "var(--text-secondary)" }}>
@@ -147,18 +152,22 @@ export function EnrollmentFormDocumentView({
         <h2 style={{ margin: "0 0 4px", fontSize: 20, fontWeight: 700, color: "var(--text-primary)" }}>
           Comprovativo de Adesão
         </h2>
-        <p style={{ margin: 0, fontSize: 15, fontWeight: 600, color: "var(--text-primary)" }}>Kingdom Fight School</p>
+        <p style={{ margin: 0, fontSize: 15, fontWeight: 600, color: "var(--text-primary)" }}>{identity?.displayName}</p>
       </header>
 
       <Section n={1} title="Identificação do Ginásio">
-        <p style={bodyText}>
-          <strong style={{ color: "var(--text-primary)" }}>Denominação:</strong> {GYM_ENROLLMENT_INFO.name} também conhecida
-          por Kingdom Fight School
-        </p>
-        <p style={{ ...bodyText, marginTop: 6 }}>NIPC: {GYM_ENROLLMENT_INFO.nipc}</p>
-        <p style={{ ...bodyText, marginTop: 6 }}>Sede: {GYM_ENROLLMENT_INFO.address}</p>
-        <p style={{ ...bodyText, marginTop: 6 }}>Telefone: {formatGymPhone(GYM_ENROLLMENT_INFO.phone)}</p>
-        <p style={{ ...bodyText, marginTop: 6 }}>E-mail: {GYM_ENROLLMENT_INFO.email}</p>
+        {identity ? (
+          <>
+            <p style={bodyText}>
+              <strong style={{ color: "var(--text-primary)" }}>Denominação:</strong> {identity.name}
+              {identity.tradeName ? " também conhecida por Kingdom Fight School" : ""}
+            </p>
+            {identity.nipc ? <p style={{ ...bodyText, marginTop: 6 }}>NIPC: {identity.nipc}</p> : null}
+            {identity.address ? <p style={{ ...bodyText, marginTop: 6 }}>Sede: {identity.address}</p> : null}
+            {identity.phone ? <p style={{ ...bodyText, marginTop: 6 }}>Telefone: {formatGymPhone(identity.phone)}</p> : null}
+            {identity.email ? <p style={{ ...bodyText, marginTop: 6 }}>E-mail: {identity.email}</p> : null}
+          </>
+        ) : null}
       </Section>
 
       <Section n={2} title="Identificação do(a) Sócio">
@@ -220,8 +229,11 @@ export function EnrollmentFormDocumentView({
         {(isDebitDirect || form.debitIban) && form.debitIban ? (
           <FieldLine label="IBAN (débito direto)" value={form.debitIban} />
         ) : null}
-        {paymentMethod === "TRANSFER" || paymentMethod === "DEBIT_DIRECT" ? (
-          <FieldLine label="IBAN (transferência)" value={SCHOOL_TRANSFER_IBAN} />
+        {(paymentMethod === "TRANSFER" || paymentMethod === "DEBIT_DIRECT") && transferIban ? (
+          <FieldLine label="IBAN (transferência)" value={transferIban} />
+        ) : null}
+        {paymentMethod === "MBWAY" && school.payment.mbwayPhone ? (
+          <FieldLine label="MB Way" value={school.payment.mbwayPhone} />
         ) : null}
       </Section>
 
@@ -250,23 +262,23 @@ export function EnrollmentFormDocumentView({
       </Section>
 
       <Section n={11} title="Proteção de Dados">
-        <p style={{ ...bodyText, margin: "0 0 10px" }}>{GDPR_CONSENT_INTRO}</p>
+        <p style={{ ...bodyText, margin: "0 0 10px" }}>{named(GDPR_CONSENT_INTRO)}</p>
         <ul style={{ margin: "0 0 10px", paddingLeft: 20, ...bodyText }}>
           {ENROLLMENT_GDPR_PURPOSES.map((item) => (
             <li key={item} style={{ marginBottom: 4 }}>
-              {item}
+              {named(item)}
             </li>
           ))}
         </ul>
         <p style={{ ...bodyText, margin: "0 0 10px" }}>{ENROLLMENT_GDPR_RETENTION}</p>
-        <p style={{ ...bodyText, margin: "0 0 14px" }}>{ENROLLMENT_GDPR_RIGHTS}</p>
+        <p style={{ ...bodyText, margin: "0 0 14px" }}>{named(ENROLLMENT_GDPR_RIGHTS)}</p>
 
         <p style={{ ...bodyText, margin: "0 0 10px", fontWeight: 600, color: "var(--text-primary)" }}>11.2- Consentimento</p>
         {ENROLLMENT_CONSENT_SECTIONS.map((item) => (
           <ConsentPair
             key={item.key}
             title={item.title}
-            yes={item.yes}
+            yes={named(item.yes)}
             no={item.no}
             allowed={Boolean(form[item.key])}
           />
@@ -277,7 +289,7 @@ export function EnrollmentFormDocumentView({
       <section style={{ marginTop: 20, paddingTop: 16, borderTop: "1px solid var(--border)" }}>
         {FINAL_DECLARATIONS.map((text) => (
           <p key={text.slice(0, 40)} style={{ ...bodyText, margin: "0 0 10px" }}>
-            {text}
+            {named(text)}
           </p>
         ))}
 
@@ -329,7 +341,7 @@ export function EnrollmentFormDocumentView({
 
         <div style={{ marginTop: 24 }}>
           <p style={{ ...bodyText, margin: "0 0 8px", fontWeight: 600, color: "var(--text-primary)" }}>
-            A Kingdom Fight School
+            {named("A Kingdom Fight School")}
           </p>
           <SchoolSignatureBlock signatures={schoolSignatures ?? []} title="" />
           {!schoolSignatures?.length ? (

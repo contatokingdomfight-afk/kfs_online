@@ -1,3 +1,7 @@
+import { BACKOFFICE_SCHOOLS_FILTER } from "@/lib/cached-reference-data";
+import { getSchoolScope, resolveSchoolParam, filterSchools, scopedSchoolIds } from "@/lib/school-scope";
+import { loadModalityOffering, offeredModalities } from "@/lib/school-modalities";
+import { modalitiesForSchools } from "@/lib/school-modalities-rules";
 import Link from "next/link";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
@@ -33,7 +37,8 @@ export default async function AdminTurmasPage({
       : null;
   const weekEnd = weekMonday ? getWeekEndSunday(weekMonday) : null;
   const weekMondayForLink = weekMonday ?? getWeekStartMondayLisbon();
-  const schoolFilterParam = params.school?.trim() || null;
+  const scope = await getSchoolScope();
+  const schoolFilterParam = resolveSchoolParam(scope, params.school);
   const dbUser = await getCurrentDbUser();
   if (!dbUser || dbUser.role !== "ADMIN") redirect("/dashboard");
 
@@ -41,11 +46,11 @@ export default async function AdminTurmasPage({
   const adminResult = getAdminClientOrNull();
   const supabase = adminResult.client ?? (await createClient());
 
-  const { data: lessonsRaw, error: lessonsError } = await supabase
+  const { data: lessonsRaw, error: lessonsError } = await filterSchools(supabase
     .from("Lesson")
     .select(
       "id, modality, date, weekday, startTime, endTime, capacity, coachId, locationId, planningNotes, isOneOff, isOpenClass, athletesOnly, createdAt, schoolId"
-    )
+    ), scope.kind === "school" ? scope.schoolIds : null)
     .order("modality", { ascending: true })
     .order("startTime", { ascending: true });
 
@@ -104,20 +109,32 @@ export default async function AdminTurmasPage({
 
   const { data: coaches } = await supabase.from("Coach").select("id, userId").then(async (r) => {
     if (!r.data?.length) return { data: [] as { id: string; name: string; schoolIds: string[] }[] };
-    const userIds = r.data.map((c) => c.userId);
-    const coachIds = r.data.map((c) => c.id);
-    const [{ data: users }, { data: coachSchools }] = await Promise.all([
-      supabase.from("User").select("id, name, email").in("id", userIds),
-      supabase.from("CoachSchool").select("coachId, schoolId").in("coachId", coachIds),
-    ]);
+    const { data: coachSchools } = await supabase
+      .from("CoachSchool")
+      .select("coachId, schoolId")
+      .in("coachId", r.data.map((c) => c.id));
     const schoolIdsByCoach = new Map<string, string[]>();
     for (const row of coachSchools ?? []) {
       const list = schoolIdsByCoach.get(row.coachId) ?? [];
       list.push(row.schoolId);
       schoolIdsByCoach.set(row.coachId, list);
     }
+    // Diretor: só os coaches da sua escola (CoachSchool) ou já ligados às aulas dela, não a lista da rede inteira.
+    const lessonCoachIds = new Set<string>([
+      ...(lessonsRaw ?? []).map((l) => l.coachId as string | null).filter((x): x is string => Boolean(x)),
+      ...(lessonCoachRows ?? []).map((row) => row.coachId),
+    ]);
+    const visible = r.data.filter(
+      (c) =>
+        scope.kind !== "school" ||
+        lessonCoachIds.has(c.id) ||
+        (schoolIdsByCoach.get(c.id) ?? []).some((id) => scope.schoolIds.includes(id))
+    );
+    const { data: users } = visible.length
+      ? await supabase.from("User").select("id, name, email").in("id", visible.map((c) => c.userId))
+      : { data: [] as { id: string; name: string | null; email: string | null }[] };
     return {
-      data: (r.data || []).map((c) => {
+      data: visible.map((c) => {
         const u = users?.find((u) => u.id === c.userId);
         return {
           id: c.id,
@@ -132,7 +149,11 @@ export default async function AdminTurmasPage({
     getCachedLocations(supabase),
     getCachedModalityRefs(supabase),
   ]);
-  const { data: schools } = await supabase.from("School").select("id, name").eq("isActive", true).order("name", { ascending: true });
+  // Seletor de modalidade ao criar aula: com uma escola escolhida, só as que essa escola oferece; senão rede + próprias das escolas do acesso.
+  const createModalities = schoolFilterParam
+    ? offeredModalities(await loadModalityOffering(supabase, schoolFilterParam), schoolFilterParam)
+    : modalitiesForSchools(modalities ?? [], scopedSchoolIds(scope));
+  const { data: schools } = await filterSchools(supabase.from("School").select("id, name"), scope.kind === "school" ? scope.schoolIds : null, "id").or(BACKOFFICE_SCHOOLS_FILTER).order("name", { ascending: true });
 
   const lessonsForView =
     schoolFilterParam && schools?.some((s) => s.id === schoolFilterParam)
@@ -178,7 +199,7 @@ export default async function AdminTurmasPage({
         </h2>
         <CreateLessonForm
           coaches={(coaches ?? []) as { id: string; name: string; schoolIds: string[] }[]}
-          modalities={modalities ?? []}
+          modalities={createModalities}
           schools={schools ?? []}
         />
       </section>

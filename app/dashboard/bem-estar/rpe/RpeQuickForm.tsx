@@ -4,12 +4,13 @@ import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { submitRpeAction, type RpeFormState } from "../actions";
 import { FormLoadingModal } from "@/components/FormLoadingModal";
-import { RPE_LOAD_HINT, rpeDescription } from "@/lib/rpe-labels";
+import { RPE_LOAD_HINT, RPE_QUESTION, formatRpe } from "@/lib/rpe-labels";
+import { RpeSlider, rpeScale } from "@/components/training-load/RpeSlider";
 
-function SaveButton({ label }: { label: string }) {
+function SaveButton({ label, disabled }: { label: string; disabled?: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" className="btn btn-primary" style={{ fontSize: "clamp(13px, 3.2vw, 15px)" }} disabled={pending}>
+    <button type="submit" className="btn btn-primary" style={{ fontSize: "clamp(13px, 3.2vw, 15px)" }} disabled={pending || disabled}>
       {pending ? "…" : label}
     </button>
   );
@@ -42,7 +43,7 @@ export function RpeQuickForm({
   weightOptionalHint,
 }: Props) {
   const [state, action] = useActionState(submitRpeAction, null as RpeFormState);
-  const [rpe, setRpe] = useState(5);
+  const [rpe, setRpe] = useState<number | null>(null);
 
   return (
     <form
@@ -64,28 +65,18 @@ export function RpeQuickForm({
           {occurrenceDate}
         </span>
       </div>
-      <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <span style={{ fontSize: "clamp(13px, 3.2vw, 15px)", color: "var(--text-secondary)" }}>{pt ? "Esforço (RPE)" : "Effort (RPE)"}</span>
-        <select
+      <div style={{ flex: "1 1 100%", display: "grid", gap: 4 }}>
+        <span style={{ fontSize: 13, fontWeight: 800, color: "var(--text-primary)" }}>{pt ? RPE_QUESTION.pt : RPE_QUESTION.en}</span>
+        <RpeSlider
           name="rpe"
-          required
           value={rpe}
-          onChange={(e) => setRpe(Number(e.target.value))}
-          style={{
-            padding: "8px 12px",
-            borderRadius: "var(--radius-md)",
-            border: "1px solid var(--border)",
-            background: "var(--bg-elevated)",
-            color: "var(--text-primary)",
-          }}
-        >
-          {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
-            <option key={n} value={n}>
-              {n}
-            </option>
-          ))}
-        </select>
-      </label>
+          onChange={setRpe}
+          pt={pt}
+          ariaLabel={pt ? RPE_QUESTION.pt : RPE_QUESTION.en}
+          emptyText={pt ? "Corpo e cabeça" : "Body and mind"}
+          scale={rpeScale(pt)}
+        />
+      </div>
       <label style={{ display: "flex", alignItems: "center", gap: 8, flex: "1 1 140px" }}>
         <span style={{ fontSize: "clamp(13px, 3.2vw, 15px)", color: "var(--text-secondary)" }}>{weightLabel}</span>
         <input
@@ -107,15 +98,13 @@ export function RpeQuickForm({
         />
       </label>
       <span style={{ fontSize: "clamp(13px, 3.2vw, 15px)", color: "var(--text-secondary)" }}>
-        {loadLabel}: <b style={{ color: "var(--text-primary)" }}>{rpe} × {minutes} = {rpe * minutes}</b>
-      </span>
-      <span style={{ width: "100%", fontSize: 13, color: "var(--text-primary)", fontWeight: 600 }}>
-        {rpe} · {rpeDescription(rpe, pt)}
+        {loadLabel}:{" "}
+        <b style={{ color: "var(--text-primary)" }}>{rpe == null ? "—" : `${formatRpe(rpe, pt)} × ${minutes} = ${Math.round(rpe * minutes)}`}</b>
       </span>
       <span style={{ width: "100%", fontSize: 12, color: "var(--text-secondary)" }}>
         {pt ? RPE_LOAD_HINT.pt : RPE_LOAD_HINT.en}
       </span>
-      <SaveButton label={saveLabel} />
+      <SaveButton label={saveLabel} disabled={rpe == null} />
       <span id={`weight-hint-${attendanceId}`} style={{ width: "100%", fontSize: 12, color: "var(--text-secondary)" }}>
         {weightOptionalHint}
       </span>

@@ -1,3 +1,4 @@
+import { getSchoolScope, scopedSchoolIds, filterSchools } from "@/lib/school-scope";
 import Link from "next/link";
 import { QrCode } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -13,7 +14,9 @@ import {
   expandLessonsForDateRange,
   fetchLessonCancellations,
   rowsToLessonDefinitions,
+  ymdAddDays,
 } from "@/lib/lesson-occurrences";
+import { COACH_LATE_CHECK_IN_DAYS } from "@/lib/coach-late-check-in";
 import { loadEvaluationConfigForModality } from "@/lib/load-evaluation-config";
 import { getCachedLocations } from "@/lib/cached-reference-data";
 import type { Locale } from "@/lib/i18n";
@@ -24,6 +27,11 @@ import { CoachAulaRosterPanel } from "./CoachAulaRosterPanel";
 import { CoachAulaCrossModalityCheckIn } from "./CoachAulaCrossModalityCheckIn";
 import { getActiveSchoolAssistantForUserId } from "@/lib/school-assistant-coach";
 import { loadCoachLessonRoster, loadCrossModalityCandidates } from "@/lib/coach-lesson-eligible-students";
+import { loadTrainingSessions } from "@/lib/training-load.server";
+import { computeTrainingLoad } from "@/lib/training-load";
+import { calendarDateLisbon } from "@/lib/lesson-check-in-window";
+import { getLessonFocus } from "@/lib/lesson-focus.server";
+import type { LessonFocus } from "@/lib/rpe-labels";
 
 export default async function CoachAulaPage({
   searchParams,
@@ -42,11 +50,11 @@ export default async function CoachAulaPage({
   const selectedLessonId = params.lesson ?? null;
   const dateParam = params.date?.trim().slice(0, 10) ?? null;
 
-  let lessonsRaw = (await supabase
+  let lessonsRaw = (await filterSchools(supabase
     .from("Lesson")
     .select(
       "id, modality, date, weekday, startTime, endTime, locationId, schoolId, isOneOff, coachId, isOpenClass, athletesOnly, capacity, planningNotes"
-    )
+    ), scopedSchoolIds(await getSchoolScope()))
     .order("startTime", { ascending: true })).data ?? [];
 
   if (schoolAssistant) {
@@ -56,7 +64,11 @@ export default async function CoachAulaPage({
   const lessonIdsAll = (lessonsRaw ?? []).map((l) => (l as { id: string }).id);
   const cancellations = await fetchLessonCancellations(supabase, lessonIdsAll);
   const lessonsAsDefs = rowsToLessonDefinitions(lessonsRaw ?? []);
-  const lessons = expandLessonsForDateRange(lessonsAsDefs, cancellations, today, endOfWeek);
+  // Inclui as aulas dos últimos 2 dias para o coach poder marcar presenças esquecidas.
+  const pastStart = ymdAddDays(today, -COACH_LATE_CHECK_IN_DAYS);
+  const lessons = expandLessonsForDateRange(lessonsAsDefs, cancellations, pastStart, endOfWeek);
+  const upcomingLessons = lessons.filter((l) => l.occurrenceDate >= today);
+  const pastLessons = lessons.filter((l) => l.occurrenceDate < today).reverse();
 
   const locationIds = [...new Set(lessons.map((l) => l.locationId).filter(Boolean))] as string[];
   const allLocations = await getCachedLocations(supabase);
@@ -79,6 +91,7 @@ export default async function CoachAulaPage({
   const timerLocale = (locale === "en" ? "en" : "pt") as Locale;
 
   let rosterStudents: Awaited<ReturnType<typeof loadCoachLessonRoster>>["students"] = [];
+  let lessonFocus: LessonFocus[] = [];
   let crossModalityCandidates: Awaited<ReturnType<typeof loadCrossModalityCandidates>> = [];
 
   let evaluationConfig: Awaited<ReturnType<typeof loadEvaluationConfigForModality>> = null;
@@ -120,6 +133,14 @@ export default async function CoachAulaPage({
       athletesOnly: Boolean(selectedLesson.athletesOnly),
     });
     rosterStudents = roster.students;
+    // Carga de treino de cada aluno (mesmo cálculo da página «Carga»).
+    const loadToday = calendarDateLisbon(new Date());
+    const sessionsByStudent = await loadTrainingSessions(adminSupabase, rosterStudents.map((s) => s.studentId), loadToday);
+    lessonFocus = await getLessonFocus(lessonId, occurrenceYmd, adminSupabase);
+    rosterStudents = rosterStudents.map((s) => {
+      const load = computeTrainingLoad(sessionsByStudent.get(s.studentId) ?? [], loadToday);
+      return { ...s, trainingLoad: { zone: load.zone, ratio: load.ratio, trained7d: load.days.filter((d) => d.trained).length } };
+    });
     crossModalityCandidates = await loadCrossModalityCandidates(
       adminSupabase,
       selectedLesson.schoolId,
@@ -175,24 +196,38 @@ export default async function CoachAulaPage({
               <p style={{ margin: "0 0 12px 0", fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--text-secondary)" }}>
                 Clica numa aula para ver e gerir a lista de presenças.
               </p>
-              <ul className="coach-aula-lesson-list" role="list">
-                {lessons.map((l) => {
-                  const locName = l.locationId ? locationById.get(l.locationId) : null;
-                  return (
-                    <li key={l.occurrenceKey}>
-                      <Link
-                        href={`/coach/aula?lesson=${l.id}&date=${encodeURIComponent(l.occurrenceDate)}`}
-                        className="coach-aula-lesson-link"
-                      >
-                        <span className="coach-aula-lesson-modality">{MODALITY_LABELS[l.modality ?? ""] ?? l.modality ?? ""}</span>
-                        <span className="coach-aula-lesson-meta">
-                          {locName ? `${locName} · ` : ""}{formatLessonDate(l.occurrenceDate)} · {l.startTime}–{l.endTime}
-                        </span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
+              {[
+                { key: "upcoming", title: null as string | null, items: upcomingLessons },
+                { key: "past", title: "Aulas anteriores (presenças esquecidas)", items: pastLessons },
+              ]
+                .filter((g) => g.items.length > 0)
+                .map((g) => (
+                  <div key={g.key}>
+                    {g.title ? (
+                      <p style={{ margin: "20px 0 8px 0", fontSize: "clamp(13px, 3.3vw, 15px)", fontWeight: 600, color: "var(--text-secondary)" }}>
+                        {g.title}
+                      </p>
+                    ) : null}
+                    <ul className="coach-aula-lesson-list" role="list">
+                      {g.items.map((l) => {
+                        const locName = l.locationId ? locationById.get(l.locationId) : null;
+                        return (
+                          <li key={l.occurrenceKey}>
+                            <Link
+                              href={`/coach/aula?lesson=${l.id}&date=${encodeURIComponent(l.occurrenceDate)}`}
+                              className="coach-aula-lesson-link"
+                            >
+                              <span className="coach-aula-lesson-modality">{MODALITY_LABELS[l.modality ?? ""] ?? l.modality ?? ""}</span>
+                              <span className="coach-aula-lesson-meta">
+                                {locName ? `${locName} · ` : ""}{formatLessonDate(l.occurrenceDate)} · {l.startTime}–{l.endTime}
+                              </span>
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                ))}
             </section>
           ) : (
             <section className="coach-aula-presences" aria-labelledby="lista-presencas-heading">
@@ -452,6 +487,7 @@ export default async function CoachAulaPage({
 
               <CoachAulaRosterPanel
                 students={rosterStudents}
+                focus={lessonFocus}
                 lessonId={selectedLesson.id}
                 occurrenceDate={selectedLesson.occurrenceDate}
                 modality={selectedLesson.modality ?? ""}
