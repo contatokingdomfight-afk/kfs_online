@@ -9,7 +9,6 @@
   "kv_namespaces": [{ "binding": "NEXT_INC_CACHE_KV", "id": "73f31954dab74bda96131b981ba63faa" }],
   "observability": { "enabled": true },
   "limits": { "cpu_ms": 30000 }
-  // Crons DESLIGADOS no teste: o worker usa a BD de produção e duplicaria emails/cobranças.
-  // Ligar só quando a Vercel deixar de correr os crons:
-  // ,"triggers": { "crons": ["0 3 * * *", "0 6 * * *", "0 6 1 * *", "0 7 * * *", "30 7 * * *", "0 8 * * 1", "0 9 * * *", "0 10 * * *"] }
+  // Crons: os mesmos do vercel.json (horas em UTC). A Vercel já não os corre.
+  ,"triggers": { "crons": ["0 3 * * *", "0 6 * * *", "0 6 1 * *", "0 7 * * *", "30 7 * * *", "0 8 * * 1", "0 9 * * *", "0 10 * * *"] }
 }
