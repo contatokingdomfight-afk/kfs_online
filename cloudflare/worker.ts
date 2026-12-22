@@ -14,7 +14,7 @@ const CRON_ROUTES: Record<string, string[]> = {
   "0 6 * * *": ["/api/cron/lesson-reminders"],
   "30 7 * * *": ["/api/cron/payment-suspension"],
   "0 6 1 * *": ["/api/cron/generate-monthly-payments?force=1"],
-  "0 8 * * 1": ["/api/cron/insurance-expiry-check", "/api/cron/financial-weekly-alert"],
+  "0 8 * * MON": ["/api/cron/insurance-expiry-check", "/api/cron/financial-weekly-alert"],
   "0 9 * * *": ["/api/cron/reengagement-check", "/api/cron/arena-tournament"],
   "0 3 * * *": ["/api/cron/xp-snapshot"],
   "0 7 * * *": ["/api/cron/revolut-sync"],

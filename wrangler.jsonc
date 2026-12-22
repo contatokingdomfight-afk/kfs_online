@@ -10,5 +10,5 @@
   "observability": { "enabled": true },
   "limits": { "cpu_ms": 30000 }
   // Crons: os mesmos do vercel.json (horas em UTC). A Vercel já não os corre.
-  ,"triggers": { "crons": ["0 3 * * *", "0 6 * * *", "0 6 1 * *", "0 7 * * *", "30 7 * * *", "0 8 * * 1", "0 9 * * *", "0 10 * * *"] }
+  ,"triggers": { "crons": ["0 3 * * *", "0 6 * * *", "0 6 1 * *", "0 7 * * *", "30 7 * * *", "0 8 * * MON", "0 9 * * *", "0 10 * * *"] }
 }
