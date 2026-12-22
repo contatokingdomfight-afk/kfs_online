@@ -36,6 +36,8 @@ export type TuitionCharge = {
   /** true = paga no mês (conta para «recebido»); false = do mês e ainda por pagar (conta para a previsão). */
   paid: boolean;
   paidAt: string | null;
+  /** Parte do pagamento real (com IVA, já com descontos) que cabe a este aluno; nas famílias divide-se pelo preço de cada plano. */
+  amountPaid?: number;
 };
 
 export type CoachShareLine = {

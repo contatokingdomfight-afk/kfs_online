@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { WhatsAppFloatingButton } from "@/components/WhatsAppFloatingButton";
 import { getLocaleFromCookies } from "@/lib/theme-locale-server";
 import { getModalidadeContent, type ModalidadeSlug } from "@/lib/modalidades-content";
 import { getHomeContent } from "@/lib/home-content";
@@ -53,6 +54,7 @@ export async function ModalidadeLandingTemplate({ slug }: { slug: ModalidadeSlug
   return (
     <main className="min-h-screen bg-[var(--bg)]">
       <LocalBusinessJsonLd />
+      <WhatsAppFloatingButton label={locale === "en" ? "Questions? WhatsApp" : "Dúvidas? WhatsApp"} />
       <ModalidadeJsonLd content={content} />
 
       <ModalidadesHeader hubLabel={hubLabel} breadcrumbLabel={content.name} locale={locale} />

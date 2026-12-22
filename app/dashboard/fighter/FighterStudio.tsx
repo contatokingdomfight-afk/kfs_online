@@ -23,6 +23,9 @@ import type { FighterAttributes } from "@/lib/fighter/fighter-attributes.server"
 import { InlineInfoTip } from "@/components/ui/InlineInfoTip";
 import { ARENA_DAILY_SCORED_MATCHES } from "@/lib/fighter/arena/config";
 import { saveFighterLook } from "./actions";
+import { GraduationCeremony } from "./GraduationCeremony";
+import { TechniqueBook } from "./TechniqueBook";
+import type { RecentGraduation } from "@/lib/fighter/fighter.server";
 
 const HOW_IT_WORKS = `O teu Fighter é o espelho do teu treino. Os atributos vêm das tuas avaliações de performance; o golpe especial é a técnica que o coach marca em ti; o coach também marca o teu físico (pernas fortes, ombros largos…) e a braçadeira tem as cores do teu grau. O armário é só visual: as peças desbloqueiam-se a treinar. Na Arena ganhas Pontos de Arena (só nos primeiros ${ARENA_DAILY_SCORED_MATCHES} combates de cada dia), que não mexem no nível nem nos graus.`;
 
@@ -36,6 +39,10 @@ type Props = {
   level: LevelInfo;
   attributes: FighterAttributes | null;
   legend?: boolean;
+  /** Grau atribuído há pouco: mostra a cerimónia (uma vez). */
+  ceremony?: RecentGraduation | null;
+  /** Torneios da Arena ganhos. */
+  trophies?: number;
 };
 
 /** Ícone e efeito na Arena de cada atributo (o efeito aparece ao passar o rato / tocar e segurar). */
@@ -53,7 +60,7 @@ const card = "rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(-
 const label = "text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]";
 const stage = { background: "repeating-linear-gradient(0deg,#1a1f2b 0 8px,#171b26 8px 16px)" };
 
-export function FighterStudio({ name, schoolName, avatar, traits, grade, ctx, level, attributes, legend = false }: Props) {
+export function FighterStudio({ name, schoolName, avatar, traits, grade, ctx, level, attributes, legend = false, ceremony = null, trophies = 0 }: Props) {
   const initial = { skinTone: avatar.skinTone, hairStyle: avatar.hairStyle, hairColor: avatar.hairColor, equipped: avatar.equipped };
   const [skinTone, setSkinTone] = useState(avatar.skinTone);
   const [hairStyle, setHairStyle] = useState(avatar.hairStyle);
@@ -89,6 +96,15 @@ export function FighterStudio({ name, schoolName, avatar, traits, grade, ctx, le
 
   return (
     <div className="flex flex-col gap-4">
+      {ceremony && (
+        <GraduationCeremony
+          id={ceremony.id}
+          gradeName={ceremony.gradeName}
+          colors={ceremony.colors}
+          modalityName={ceremony.modalityName}
+          look={buildFighterLook({ skinTone, hairStyle, hairColor, equipped }, traits, ceremony.colors.length > 0 ? ceremony.colors : grade.colors, { legend })}
+        />
+      )}
       {/* ---------- Topo: o lutador e as duas ações ---------- */}
       <section className={`${card} flex flex-col sm:flex-row items-center gap-5`} style={{ background: "linear-gradient(135deg,#2a1a0e,var(--surface) 55%)" }}>
         <div className="relative flex items-end justify-center rounded-[var(--radius-md)] border-2 border-[var(--border)] px-4 pt-2 shrink-0" style={stage}>
@@ -99,6 +115,7 @@ export function FighterStudio({ name, schoolName, avatar, traits, grade, ctx, le
           <div className="flex flex-wrap items-center gap-2 justify-center sm:justify-start">
             <h1 className="text-2xl font-extrabold text-[var(--text-primary)]">{name}</h1>
             {legend && <span className="rounded-md border border-[#facc15] px-1.5 py-0.5 font-mono text-[11px] font-bold text-[#facc15]">⭐ LENDA</span>}
+            {trophies > 0 && <span className="rounded-md border border-[#eab308] px-1.5 py-0.5 font-mono text-[11px] font-bold text-[#eab308]" title="Torneios da Arena ganhos">🏆 ×{trophies}</span>}
             <InlineInfoTip ariaLabel="Como funciona o Fighter" detail={HOW_IT_WORKS} />
           </div>
           <p className="text-sm text-[var(--text-secondary)]">
@@ -219,6 +236,9 @@ export function FighterStudio({ name, schoolName, avatar, traits, grade, ctx, le
           </div>
         </section>
       )}
+
+      {/* ---------- Livro de técnicas (aulas → golpes) ---------- */}
+      <TechniqueBook classes={ctx.totalClasses} legend={legend} />
 
       {/* ---------- Atributos e identidade ---------- */}
       <div className="grid gap-4 md:grid-cols-[1.3fr_1fr]">

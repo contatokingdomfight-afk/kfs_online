@@ -1,4 +1,5 @@
 import { getAdminClientOrNull } from "@/lib/supabase/admin";
+import { loadPhysicalLogAverage } from "@/lib/physical-training/logs.server";
 import { getCriterionToCategory, getCriterionToDimensionCode } from "@/lib/evaluation-config";
 import { loadAllEvaluationConfigs } from "@/lib/load-evaluation-config";
 import {
@@ -183,7 +184,7 @@ export async function PerformanceContent({ studentId }: Props) {
         aggregateRows,
         configsForDetail,
         configByModality,
-        { normalizedPhysicalForm, generalLastN: GENERAL_LAST_N }
+        { normalizedPhysicalForm, generalLastN: GENERAL_LAST_N, physicalLogAverage: studentId ? await loadPhysicalLogAverage(studentId) : null }
       );
       if (bundle) {
         generalPerformanceScores = bundle.generalPerformanceScores;

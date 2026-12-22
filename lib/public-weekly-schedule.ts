@@ -10,6 +10,9 @@ import {
 
 export { PUBLIC_SCHEDULE_WEEKDAYS, weekdayLabelForPublicSchedule, weekdayShortLabelForPublicSchedule };
 
+/** Modalidades que a escola não oferece de momento — fora do horário público da home. */
+const HIDDEN_PUBLIC_MODALITIES = new Set(["BOXING"]);
+
 export type PublicScheduleLesson = {
   id: string;
   modality: string;
@@ -70,6 +73,7 @@ async function fetchPublicWeeklySchedule(): Promise<PublicSchoolSchedule[]> {
       locationId?: string | null;
     };
     if (!r.schoolId || !schoolIds.has(r.schoolId)) continue;
+    if (HIDDEN_PUBLIC_MODALITIES.has(r.modality)) continue;
     const wd = r.weekday;
     if (wd == null || wd < 1 || wd > 7) continue;
 

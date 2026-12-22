@@ -1,5 +1,7 @@
 import { getHomeContent } from "@/lib/home-content";
 import { Hero } from "@/components/home/Hero";
+import { CampaignBand } from "@/components/home/CampaignBand";
+import { WhatsAppFloatingButton } from "@/components/WhatsAppFloatingButton";
 import { HomePwaInstallBand } from "@/components/home/HomePwaInstallBand";
 import { Stats } from "@/components/home/Stats";
 import { About } from "@/components/home/About";
@@ -18,16 +20,18 @@ import { Footer } from "@/components/home/Footer";
 import { HomeHeader } from "@/components/home/HomeHeader";
 import { loadPublicWeeklySchedule } from "@/lib/public-weekly-schedule";
 import { loadPublicPlans } from "@/lib/public-plans";
+import { loadActiveHomeCampaign } from "@/lib/home-campaigns";
 import { loadPublicTribePhotos } from "@/lib/public-tribe-photos";
 import { LocalBusinessJsonLd } from "@/components/seo/LocalBusinessJsonLd";
 
 /** Conteúdo da página inicial pública. Usado por «/» (PT) e «/en» (EN), ambas estáticas. */
 export async function HomePageView({ locale }: { locale: "pt" | "en" }) {
   const content = getHomeContent(locale);
-  const [weeklySchedule, publicPlans, tribePhotos] = await Promise.all([
+  const [weeklySchedule, publicPlans, tribePhotos, campaign] = await Promise.all([
     loadPublicWeeklySchedule(),
     loadPublicPlans(),
     loadPublicTribePhotos(),
+    loadActiveHomeCampaign(locale),
   ]);
 
   return (
@@ -50,6 +54,8 @@ export async function HomePageView({ locale }: { locale: "pt" | "en" }) {
       />
 
       <Hero content={content} />
+      <CampaignBand campaign={campaign} />
+      <WhatsAppFloatingButton label={content.whatsappLabel} />
       <HomePwaInstallBand locale={locale} title={content.pwaBandTitle} subtitle={content.pwaBandSub} />
       <Stats content={content} />
       <HowItWorks content={content} />

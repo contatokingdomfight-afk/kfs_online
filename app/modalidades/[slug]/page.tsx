@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { WhatsAppFloatingButton } from "@/components/WhatsAppFloatingButton";
 import { notFound } from "next/navigation";
 import { getLocaleFromCookies } from "@/lib/theme-locale-server";
 import {
@@ -50,6 +51,7 @@ export default async function ModalidadePage({ params }: { params: Params }) {
   return (
     <main className="min-h-screen bg-[var(--bg)]">
       <LocalBusinessJsonLd />
+      <WhatsAppFloatingButton label={locale === "en" ? "Questions? WhatsApp" : "Dúvidas? WhatsApp"} />
       <ModalidadesHeader hubLabel={hubLabel} breadcrumbLabel={content.name} locale={locale} />
 
       <ModalidadeHero

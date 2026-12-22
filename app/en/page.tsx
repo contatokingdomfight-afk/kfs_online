@@ -14,12 +14,11 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true },
   title: "PM Team | Treine com Propósito. Lute com Disciplina.",
   description:
-    "Escola de artes marciais com base em valores cristãos, em Algueirão-Mem Martins, Sintra. Muay Thai, Boxe, Kickboxing. Metodologia estruturada, treinadores experientes.",
+    "Escola de artes marciais com base em valores cristãos, em Algueirão-Mem Martins, Sintra. Muay Thai, Jiu-Jitsu e Kids. Metodologia estruturada, treinadores experientes.",
   keywords: [
     "artes marciais Sintra",
     "Muay Thai Sintra",
-    "Boxe Sintra",
-    "Kickboxing Sintra",
+    "Jiu-Jitsu Sintra",
     "PM Team",
     "Algueirão-Mem Martins",
     "escola de luta",

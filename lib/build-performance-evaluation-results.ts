@@ -1,4 +1,5 @@
 import type { ModalityEvaluationConfigPayload } from "@/lib/evaluation-config";
+import { blendFisico } from "@/lib/physical-training/exercises";
 import {
   GENERAL_PERFORMANCE_AXES,
   computeGeneralPerformanceScores,
@@ -46,6 +47,8 @@ export function buildEvaluationResultsFromAthleteEvaluations(
   configByModality: Map<string, ModalityConfig>,
   options?: {
     normalizedPhysicalForm?: unknown | null;
+    /** Média dos registos físicos dos últimos 30 dias (pesa 25% no Físico). */
+    physicalLogAverage?: number | null;
     generalLastN?: number;
     lastNPerModality?: number;
   }
@@ -74,6 +77,9 @@ export function buildEvaluationResultsFromAthleteEvaluations(
       generalPerformanceScores,
       options.normalizedPhysicalForm
     );
+  }
+  if (generalPerformanceScores && options?.physicalLogAverage != null && generalPerformanceScores.fisico != null) {
+    generalPerformanceScores = { ...generalPerformanceScores, fisico: blendFisico(generalPerformanceScores.fisico, options.physicalLogAverage) };
   }
 
   const scoresByModality = computePerformanceScoresByModality(

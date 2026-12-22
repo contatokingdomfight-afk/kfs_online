@@ -39,8 +39,9 @@ function scoreNode(inputTokens: string[], inputNorm: string, node: AdminChatNode
   let best = 0;
   for (const phrase of phrases) {
     if (!phrase) continue;
-    // Match de frase inteira como substring (sinal forte).
-    if (inputNorm.includes(phrase) || phrase.includes(inputNorm)) {
+    // Match de frase inteira (sinal forte). Só em limites de palavra: senão «ana» (nome de aluna)
+    // casava com «financas» e o assistente nunca chegava a procurar a aluna.
+    if (` ${inputNorm} `.includes(` ${phrase} `) || ` ${phrase}`.includes(` ${inputNorm}`)) {
       best = Math.max(best, phrase.split(" ").length * 10);
       continue;
     }
@@ -55,7 +56,10 @@ function scoreNode(inputTokens: string[], inputNorm: string, node: AdminChatNode
   return best;
 }
 
-export type MatchResult = { node: AdminChatNode; path: AdminChatNode[]; score: number };
+/** Pontuação a partir da qual o texto é claramente um comando (frase inteira reconhecida). */
+export const STRONG_MATCH_SCORE = 10;
+
+export type MatchResult ={ node: AdminChatNode; path: AdminChatNode[]; score: number };
 
 /** Melhor(es) nó(s) candidato(s) para o texto livre, dentro de uma lista de nós. */
 export function matchAgainstNodes(input: string, nodes: AdminChatNode[]): MatchResult[] {

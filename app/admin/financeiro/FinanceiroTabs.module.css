@@ -1,54 +1,31 @@
 .wrapper {
   display: flex;
-  align-items: flex-end;
-  gap: 12px;
-  margin-bottom: 22px;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
 }
 
 .tabBar {
   display: flex;
-  gap: 2px;
-  border-bottom: 1px solid var(--border);
-  overflow-x: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--border) transparent;
-  padding-bottom: 2px;
+  gap: 4px;
   flex: 1;
   min-width: 0;
-}
-
-.tabBar::-webkit-scrollbar {
-  height: 5px;
-}
-
-.tabBar::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.tabBar::-webkit-scrollbar-thumb {
-  background: var(--border);
-  border-radius: 999px;
-}
-
-.tabBar::-webkit-scrollbar-thumb:hover {
-  background: #3f3f46;
+  padding: 4px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 12px;
 }
 
 .tab {
-  font-family: inherit;
-  background: none;
-  border: none;
+  flex: 1;
+  text-align: center;
   color: var(--text-secondary);
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
-  padding: 11px 16px;
-  cursor: pointer;
-  white-space: nowrap;
-  position: relative;
-  top: 1px;
-  border-bottom: 2px solid transparent;
+  padding: 9px 6px;
+  border-radius: 9px;
   text-decoration: none;
-  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .tab:hover {
@@ -57,38 +34,84 @@
 
 .tabActive {
   color: var(--text-primary);
-  border-bottom-color: var(--primary);
+  background: var(--surface-elevated, var(--bg));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
-.lojaLink {
+.gearWrap {
+  position: relative;
   flex-shrink: 0;
-  font-size: 12px;
-  font-weight: 500;
+}
+
+.gear {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
   color: var(--text-secondary);
-  text-decoration: none;
-  padding: 0 0 12px;
-  white-space: nowrap;
+  cursor: pointer;
 }
 
-.lojaLink:hover {
+.gear:hover,
+.gearActive {
   color: var(--text-primary);
+  border-color: var(--text-secondary);
 }
 
+.menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: min(290px, calc(100vw - 32px));
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 6px;
+  z-index: 40;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45);
+}
+
+.menuItem {
+  display: block;
+  padding: 9px 10px;
+  border-radius: 8px;
+  text-decoration: none;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.menuItem small {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 400;
+  margin-top: 1px;
+}
+
+.menuItem:hover,
+.menuItemActive {
+  background: var(--bg);
+}
+
+/* Telemóvel: os separadores ficam visíveis ao fazer scroll. */
 @media (max-width: 1023.98px) {
   .wrapper {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-    margin-bottom: 18px;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: var(--bg);
+    padding: 6px 0;
+    margin-top: -6px;
   }
+}
 
-  .tabBar {
-    width: 100%;
-  }
-
-  .lojaLink {
-    align-self: flex-start;
-    padding: 0;
+@media (max-width: 480px) {
+  .tab {
     font-size: 13px;
+    padding: 8px 2px;
   }
 }

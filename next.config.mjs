@@ -36,7 +36,11 @@ const nextConfig = {
     return [
       { source: "/julgamento", destination: "/arbitragem", permanent: true },
       { source: "/modalidades/muay-thai", destination: "/muay-thai-sintra", permanent: true },
-      { source: "/modalidades/boxe", destination: "/boxe-sintra", permanent: true },
+      // Boxe, Kickboxing e MMA saíram da oferta (dez/2026). Temporário (307), caso alguma volte.
+      { source: "/modalidades/boxe", destination: "/modalidades", permanent: false },
+      { source: "/boxe-sintra", destination: "/modalidades", permanent: false },
+      { source: "/kickboxing-sintra", destination: "/modalidades", permanent: false },
+      { source: "/mma-sintra", destination: "/modalidades", permanent: false },
       { source: "/modalidades/jiu-jitsu", destination: "/jiu-jitsu-sintra", permanent: true },
     ];
   },

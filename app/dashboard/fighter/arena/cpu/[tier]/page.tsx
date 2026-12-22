@@ -1,4 +1,6 @@
 import { redirect } from "next/navigation";
+import { canSeeStory } from "@/lib/fighter/arena/story-access.server";
+import { loadUnlockedStoryStages } from "@/lib/fighter/arena/story.server";
 import { getCurrentStudentId } from "@/lib/auth/get-current-student";
 import { requirePlan } from "@/lib/require-plan";
 import { ArenaGame } from "@/components/fighter/arena/ArenaGame";
@@ -23,7 +25,7 @@ export default async function ArenaCpuPage({ params }: Props) {
   const tier = getCpuTier(tierNum);
   if (!tier || !(await loadCpuLadder(studentId)).status(tierNum).open) redirect("/dashboard/fighter/arena");
 
-  const me = await loadArenaFighter(studentId);
+  const [me, extraStages] = await Promise.all([loadArenaFighter(studentId), loadUnlockedStoryStages(studentId).catch(() => [])]);
   if (!me) redirect("/dashboard/fighter");
 
   const modality = tier.modality ?? "muaythai";
@@ -36,7 +38,8 @@ export default async function ArenaCpuPage({ params }: Props) {
   return (
     <div className="max-w-[min(1040px,100%)] mx-auto pb-6">
       <ArenaGame
-        player={{ name: me.name, level: me.level, look: me.look, attrs: me.attrs, special: me.special, legend: me.legend }}
+        newSprites={await canSeeStory()}
+        player={{ name: me.name, level: me.level, look: me.look, attrs: me.attrs, special: me.special, legend: me.legend, techniques: me.techniques }}
         defaultModality={modality}
         opponent={{ name: tier.name, level: null, look: cpuLook(tier), attrs: tier.attrs, special: tier.special, ai: tier.ai, moveset: modality }}
         opponentNote={`${modalityName} · sparring ${rank} de ${ladder.length} · ${tier.style}`}
@@ -47,6 +50,7 @@ export default async function ArenaCpuPage({ params }: Props) {
         nextHref={next ? `/dashboard/fighter/arena/cpu/${next.tier}` : null}
         nextLabel={next ? `Enfrentar o ${next.name}` : null}
         defaultStage={stage}
+        extraStages={extraStages}
       />
     </div>
   );

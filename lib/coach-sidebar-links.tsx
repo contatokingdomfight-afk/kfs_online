@@ -2,6 +2,7 @@ import "server-only";
 
 import {
   Activity,
+  Swords,
   Banknote,
   Bell,
   Book,
@@ -107,6 +108,7 @@ export function getCoachNavAreas(t: TFn, options: Options): CoachNavArea[] {
         { label: t("navStudents"), href: "/coach/alunos", icon: <GraduationCap size={I} aria-hidden />, hint: "Fichas e avaliações" },
         { label: t("navAthletesCoach"), href: "/coach/atletas", icon: <Dumbbell size={I} aria-hidden /> },
         { label: "Carga de treino", href: "/coach/carga", icon: <Activity size={I} aria-hidden />, hint: "Quem está a treinar demais ou de menos" },
+        ...(showAdminEntry ? [{ label: "Desafios da história", href: "/coach/historia", icon: <Swords size={I} aria-hidden />, hint: "Confirmar desafios do Modo História (só admins, em teste)" }] : []),
         { label: t("navTrials"), href: "/coach/experimentais", icon: <FlaskConical size={I} aria-hidden /> },
         { label: "Cobertura de avaliações", href: "/coach/cobertura-avaliacoes", icon: <ListChecks size={I} aria-hidden />, hint: "Quem falta avaliar" },
         { label: t("navModalityInsights"), href: "/coach/desempenho-modalidades", icon: <LineChart size={I} aria-hidden /> },

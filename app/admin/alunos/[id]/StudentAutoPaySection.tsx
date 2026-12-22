@@ -35,7 +35,7 @@ export async function StudentAutoPaySection({ supabase, studentId, sectionTitle,
   const btn: React.CSSProperties = { minHeight: 36, padding: "0 12px", borderRadius: 10, border: "1px solid var(--border)", background: "var(--bg)", color: "var(--text-primary)", font: "inherit", fontSize: 13, fontWeight: 700, cursor: "pointer" };
 
   return (
-    <section style={{ marginTop: 18 }}>
+    <section id="pagamento-automatico" style={{ marginTop: 18, scrollMarginTop: 80 }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10 }}>
         <h2 style={sectionTitle}>Pagamento automático</h2>
         <strong style={{ fontSize: 12.5, color: st.color }}>{st.text}</strong>

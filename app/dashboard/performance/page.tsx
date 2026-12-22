@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { exerciseNames, loadPhysicalHistory, loadPhysicalLogAverage, loadPhysicalLogSummary } from "@/lib/physical-training/logs.server";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requirePlan } from "@/lib/require-plan";
@@ -289,7 +290,7 @@ export default async function DashboardPerformancePage() {
           aggregateRows,
           configsForDetail,
           configByModality,
-          { normalizedPhysicalForm, generalLastN: GENERAL_LAST_N }
+          { normalizedPhysicalForm, generalLastN: GENERAL_LAST_N, physicalLogAverage: studentId ? await loadPhysicalLogAverage(studentId) : null }
         );
         if (bundle) {
           generalPerformanceScores = bundle.generalPerformanceScores;
@@ -467,6 +468,18 @@ export default async function DashboardPerformancePage() {
 
   const modalityLabelsForDashboard: Record<string, string> = { ...Object.fromEntries(modalityLabels), GENERAL: "Geral" };
   const scoresForDetail = enrichScoresForDetail(generalPerformanceScores!, groupedOrder);
+  const [physSummary, physHistory] = studentId ? await Promise.all([loadPhysicalLogSummary(studentId), loadPhysicalHistory(studentId)]) : [null, []];
+  const exNames = physSummary?.logs.length ? await exerciseNames(physSummary.logs.map((l) => l.exercise)) : new Map<string, { name: string; unit: string }>();
+  const physicalTraining = physSummary && (physSummary.average != null || physHistory.length > 0)
+    ? {
+        average: physSummary.average,
+        evolution: physHistory,
+        logs: physSummary.logs.slice(0, 8).map((l) => {
+          const ex = exNames.get(l.exercise);
+          return { name: ex?.name ?? l.exercise, value: `${String(l.value).replace(".", ",")} ${ex?.unit ?? ""}`.trim(), score: l.score, date: l.performedOn.split("-").reverse().slice(0, 2).join("/") };
+        }),
+      }
+    : null;
   const [primaryGraduation] = await graduationsPromise;
 
   return (
@@ -515,6 +528,7 @@ export default async function DashboardPerformancePage() {
       }
       physicalAvatarCarousel={physicalAvatarCarousel}
       physicalKpiScores={physicalKpiScores}
+      physicalTraining={physicalTraining}
       physicalKpiAssessedAt={physicalKpiAssessedAt}
       physicalEvolutionRows={physicalEvolutionRows}
       physicalFichaReadOnlyLink={{

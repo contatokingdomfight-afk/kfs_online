@@ -2,6 +2,19 @@ import { filterSchools } from "@/lib/school-scope-rules";
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { fetchAllPages } from "@/lib/graduation/queries";
+
+type Paged = { data: Record<string, unknown>[] | null; error: { message: string } | null };
+/** PostgREST devolve no máximo 1000 linhas: as somas da Caixa têm de ler todas as páginas. */
+async function paged(
+  page: (from: number, to: number) => PromiseLike<{ data: Record<string, unknown>[] | null; error: { message: string } | null }>
+): Promise<Paged> {
+  try {
+    return { data: await fetchAllPages(page), error: null };
+  } catch (e) {
+    return { data: null, error: { message: e instanceof Error ? e.message : String(e) } };
+  }
+}
 import {
   FINANCE_PAYMENT_METHODS,
   type FinancePaymentMethod,
@@ -91,20 +104,26 @@ export async function getTreasuryBalances(
   let cashDepositsTotal = 0;
   let cashDepositsInMonth = 0;
 
-  const [tuitionRes, onboardingRes, manualRes, retailRes, expenseRes, depositRes] = await Promise.all([
-    filterSchools(supabase
-      .from("Payment")
-      .select("amount, paymentMethod, referenceMonth, status, paymentType"), schoolIds)
-      .eq("status", "PAID")
-      .eq("paymentType", "TUITION"),
-    filterSchools(supabase
-      .from("Payment")
-      .select("amount, paymentMethod, createdAt, status, paymentType"), schoolIds)
-      .eq("status", "PAID")
-      .in("paymentType", ["ENROLLMENT", "INSURANCE"]),
-    filterSchools(supabase.from("FinancialRevenue").select("amount, paymentMethod, occurredOn"), schoolIds),
-    filterSchools(supabase.from("RetailSale").select("totalAmount, paymentMethod, soldAt, status"), schoolIds).eq("status", "COMPLETED"),
-    filterSchools(supabase.from("FinancialExpense").select("amount, paymentMethod, occurredOn"), schoolIds),
+  const [tuitionRes, onboardingRes, manualRes, retailRes, expenseRes, depositRes, depositAllRes] = await Promise.all([
+    paged((f, t) =>
+      filterSchools(supabase.from("Payment").select("id, amount, paymentMethod, referenceMonth, status, paymentType"), schoolIds)
+        .eq("status", "PAID")
+        .eq("paymentType", "TUITION")
+        .order("id")
+        .range(f, t)
+    ),
+    paged((f, t) =>
+      filterSchools(supabase.from("Payment").select("id, amount, paymentMethod, createdAt, status, paymentType"), schoolIds)
+        .eq("status", "PAID")
+        .in("paymentType", ["ENROLLMENT", "INSURANCE"])
+        .order("id")
+        .range(f, t)
+    ),
+    paged((f, t) => filterSchools(supabase.from("FinancialRevenue").select("id, amount, paymentMethod, occurredOn"), schoolIds).order("id").range(f, t)),
+    paged((f, t) =>
+      filterSchools(supabase.from("RetailSale").select("id, totalAmount, paymentMethod, soldAt, status"), schoolIds).eq("status", "COMPLETED").order("id").range(f, t)
+    ),
+    paged((f, t) => filterSchools(supabase.from("FinancialExpense").select("id, amount, paymentMethod, occurredOn"), schoolIds).order("id").range(f, t)),
     filterSchools(supabase
       .from("TreasuryMovement")
       .select("id, amount, occurredOn, description, createdAt, kind"), schoolIds)
@@ -112,6 +131,8 @@ export async function getTreasuryBalances(
       .order("occurredOn", { ascending: false })
       .order("createdAt", { ascending: false })
       .limit(20),
+    // Total de TODOS os depósitos (a lista acima só mostra os 20 mais recentes).
+    paged((f, t) => filterSchools(supabase.from("TreasuryMovement").select("id, amount, occurredOn"), schoolIds).eq("kind", "CASH_DEPOSIT").order("id").range(f, t)),
   ]);
 
   if (tuitionRes.error?.message && !/paymentMethod|column/i.test(tuitionRes.error.message)) {
@@ -148,11 +169,11 @@ export async function getTreasuryBalances(
     else if (isBankPaymentMethod(resolved)) bankOutTotal += amt;
   };
 
-  for (const p of (tuitionRes.data ?? []) as Pay[]) {
+  for (const p of (tuitionRes.data ?? []) as unknown as Pay[]) {
     addInflow(p.paymentMethod, p.amount, p.referenceMonth === referenceMonth);
   }
 
-  for (const p of (onboardingRes.data ?? []) as Pay[]) {
+  for (const p of (onboardingRes.data ?? []) as unknown as Pay[]) {
     const created = p.createdAt ? String(p.createdAt) : "";
     addInflow(
       p.paymentMethod,
@@ -194,10 +215,8 @@ export async function getTreasuryBalances(
         createdAt: string;
       };
       const amt = Number(row.amount);
-      cashDepositsTotal += amt;
       const on =
         typeof row.occurredOn === "string" ? row.occurredOn.slice(0, 10) : String(row.occurredOn).slice(0, 10);
-      if (inMonthDate(on, start, end)) cashDepositsInMonth += amt;
       recentCashDeposits.push({
         id: row.id,
         amount: amt,
@@ -205,6 +224,16 @@ export async function getTreasuryBalances(
         description: row.description ?? null,
         createdAt: String(row.createdAt),
       });
+    }
+  }
+
+  if (!depositAllRes.error && depositAllRes.data) {
+    for (const d of depositAllRes.data) {
+      const row = d as { amount: number; occurredOn: string };
+      const amt = Number(row.amount);
+      if (!Number.isFinite(amt)) continue;
+      cashDepositsTotal += amt;
+      if (inMonthDate(String(row.occurredOn).slice(0, 10), start, end)) cashDepositsInMonth += amt;
     }
   }
 

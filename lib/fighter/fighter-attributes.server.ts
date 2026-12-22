@@ -1,4 +1,5 @@
 import "server-only";
+import { loadPhysicalLogAverage } from "@/lib/physical-training/logs.server";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getCachedModalityRefs } from "@/lib/cached-reference-data";
@@ -76,6 +77,7 @@ export async function loadFighterAttributes(supabase: SupabaseClient, studentId:
       const bundle = buildEvaluationResultsFromAthleteEvaluations(rows, configsForDetail, configByModality, {
         normalizedPhysicalForm,
         generalLastN: GENERAL_LAST_N,
+        physicalLogAverage: await loadPhysicalLogAverage(studentId, supabase),
       });
       general = bundle?.generalPerformanceScores ?? null;
       lastEvaluationAt = (evals![0] as { created_at?: string | null }).created_at ?? null;

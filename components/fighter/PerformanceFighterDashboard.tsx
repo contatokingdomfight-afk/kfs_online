@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { PhysicalEvolution, type PhysicalEvolutionItem } from "@/components/physical-training/PhysicalEvolution";
 import Link from "next/link";
 import { Swords, Target, Dumbbell, Brain, BookOpen, Trophy, ClipboardList, HeartPulse, type LucideIcon } from "lucide-react";
 import type { SwipeCarouselPanel } from "@/components/ui/SwipeCarousel";
@@ -116,6 +117,8 @@ type Props = {
   physicalRadarOnlyHint?: string | null;
   /** Notas 1–10 do treinador (força, resistência, velocidade, etc.) da última ficha física entregue. */
   physicalKpiScores?: PhysicalKpiScores | null;
+  /** Registos físicos dos últimos 30 dias (lançados pelo professor): média e lista. */
+  physicalTraining?: { average: number | null; logs: { name: string; value: string; score: number; date: string }[]; evolution?: PhysicalEvolutionItem[] } | null;
   /** Data da ficha de onde vêm as notas acima (para a legenda). */
   physicalKpiAssessedAt?: string | null;
   /** Histórico de fichas físicas entregues (≥2) para o gráfico de evolução. */
@@ -161,6 +164,7 @@ export function PerformanceFighterDashboard({
   physicalFichaReadOnlyLink = null,
   physicalRadarOnlyHint = null,
   physicalKpiScores = null,
+  physicalTraining = null,
   physicalKpiAssessedAt = null,
   physicalEvolutionRows = [],
   locale = "pt",
@@ -215,6 +219,36 @@ export function PerformanceFighterDashboard({
     </section>
   ) : null;
 
+  const physicalTrainingEl = physicalTraining ? (
+    <section className="rounded-2xl bg-bg-secondary border border-border p-4 sm:p-5 shadow-md">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+        <h2 className="text-base font-bold text-text-primary uppercase tracking-wider">{pt ? "Treino físico" : "Fitness training"}</h2>
+        {physicalTraining.average != null && <span className="font-mono text-sm font-bold text-[#22c55e]">{physicalTraining.average.toFixed(1).replace(".", ",")}</span>}
+      </div>
+      <p className="text-sm text-text-secondary mb-3">
+        {pt
+          ? physicalTraining.average != null
+            ? "Registos do professor nos últimos 30 dias. A média conta 25% no teu Físico (e no Fighter). Continua a treinar: registos com mais de 30 dias deixam de contar."
+            : "Não tens registos nos últimos 30 dias, por isso o Físico usa só a avaliação. Pede ao professor para registar o teu próximo treino."
+          : "Your coach's records from the last 30 days. The average counts 25% of your Physical score."}
+      </p>
+      <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm">
+        {physicalTraining.logs.map((l, i) => (
+          <li key={i} className="flex items-center justify-between gap-2">
+            <span className="min-w-0 truncate text-text-primary">{l.name} <span className="text-text-secondary">· {l.value} · {l.date}</span></span>
+            <span className="shrink-0 font-mono font-bold" style={{ color: l.score >= 7 ? "#22c55e" : l.score >= 5 ? "#eab308" : "#f87171" }}>{l.score.toFixed(1).replace(".", ",")}</span>
+          </li>
+        ))}
+      </ul>
+      {physicalTraining.evolution && physicalTraining.evolution.some((e) => e.points.length > 1) && (
+        <div className="mt-4">
+          <h3 className="mb-2 text-sm font-bold text-text-primary">{pt ? "A tua evolução" : "Your progress"}</h3>
+          <PhysicalEvolution items={physicalTraining.evolution.filter((e) => e.points.length > 1)} />
+        </div>
+      )}
+    </section>
+  ) : null;
+
   const fichaLinkEl = physicalFichaReadOnlyLink ? (
     <p className="m-0 text-center text-xs sm:text-left">
       <Link
@@ -228,7 +262,7 @@ export function PerformanceFighterDashboard({
 
   /** Painéis do carrossel que vêm da ficha física e do questionário pré-treino. */
   const extraPanels: SwipeCarouselPanel[] = [];
-  if (carousel && (physicalKpiScores || physicalAvatarCarousel || physicalEvolutionRows.length >= 1)) {
+  if (carousel && (physicalKpiScores || physicalTraining || physicalAvatarCarousel || physicalEvolutionRows.length >= 1)) {
     extraPanels.push({
       id: "fisico",
       label: pt ? "Físico e corpo" : "Body & fitness",
@@ -239,6 +273,7 @@ export function PerformanceFighterDashboard({
       icon: <Dumbbell size={20} />,
       content: (
         <div className="space-y-4">
+          {physicalTrainingEl}
           {physicalAvatarCarousel ? <PhysicalAssessmentBodyMapPanel payload={physicalAvatarCarousel} /> : null}
           {physicalKpisEl}
           {physicalEvolutionRows.length >= 1 && (

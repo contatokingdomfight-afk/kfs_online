@@ -74,26 +74,14 @@ export type ModalidadesHubContent = {
 };
 
 /** Todas as modalidades, na ordem do hub /modalidades e do rodapé. */
-const MODALIDADES_HUB_ORDER: readonly ModalidadeSlug[] = [
-  "muay-thai",
-  "boxe",
-  "kickboxing",
-  "jiu-jitsu",
-  "mma",
-  "kids",
-];
+/** Boxe, Kickboxing e MMA saíram da oferta (dez/2026): o conteúdo fica abaixo, mas não é listado nem tem página. */
+const MODALIDADES_HUB_ORDER: readonly ModalidadeSlug[] = ["muay-thai", "jiu-jitsu", "kids"];
 
 /** Slugs ainda servidos pela rota legada /modalidades/[slug] (só "kids"). */
 const MODALIDADES_DYNAMIC_SLUGS: readonly ModalidadeSlug[] = ["kids"];
 
 /** As 5 páginas novas de SEO local, a nível de topo (/muay-thai-sintra, etc.). */
-const MODALIDADE_LANDING_SLUGS: readonly ModalidadeSlug[] = [
-  "muay-thai",
-  "boxe",
-  "kickboxing",
-  "jiu-jitsu",
-  "mma",
-];
+const MODALIDADE_LANDING_SLUGS: readonly ModalidadeSlug[] = ["muay-thai", "jiu-jitsu"];
 
 const modalidadesContentData: Record<
   ModalidadesLocale,
@@ -103,14 +91,11 @@ const modalidadesContentData: Record<
     hub: {
       metaTitle: "Modalidades | Artes Marciais em Sintra | PM Team",
       metaDescription:
-        "Conheça as modalidades da PM Team, em Algueirão-Mem Martins, Sintra: Muay Thai, Boxe, Kickboxing, Jiu-Jitsu, MMA e Kids. Aulas estruturadas por nível, treinadores experientes.",
+        "Conheça as modalidades da PM Team, em Algueirão-Mem Martins, Sintra: Muay Thai, Jiu-Jitsu e Kids. Aulas estruturadas por nível, treinadores experientes.",
       metaKeywords: [
         "modalidades",
         "Muay Thai Sintra",
-        "Boxe Sintra",
-        "Kickboxing Sintra",
         "Jiu-Jitsu Sintra",
-        "MMA Sintra",
         "Kids",
         "artes marciais Sintra",
         "PM Team",
@@ -620,14 +605,11 @@ const modalidadesContentData: Record<
     hub: {
       metaTitle: "Martial Arts Programs in Sintra | PM Team",
       metaDescription:
-        "Discover PM Team's programs, in Algueirão-Mem Martins, Sintra: Muay Thai, Boxing, Kickboxing, Jiu-Jitsu, MMA and Kids. Level-based classes, experienced coaches.",
+        "Discover PM Team's programs, in Algueirão-Mem Martins, Sintra: Muay Thai, Jiu-Jitsu and Kids. Level-based classes, experienced coaches.",
       metaKeywords: [
         "martial arts programs",
         "Muay Thai Sintra",
-        "Boxing Sintra",
-        "Kickboxing Sintra",
         "Jiu-Jitsu Sintra",
-        "MMA Sintra",
         "Kids",
         "PM Team",
         "Algueirão-Mem Martins",

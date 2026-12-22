@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { WhatsAppFloatingButton } from "@/components/WhatsAppFloatingButton";
 import Link from "next/link";
 import { getLocaleFromCookies } from "@/lib/theme-locale-server";
 import { getAllModalidades, getModalidadesHubContent } from "@/lib/modalidades-content";
@@ -32,6 +33,7 @@ export default async function ModalidadesHubPage() {
   return (
     <main className="min-h-screen bg-[var(--bg)]">
       <LocalBusinessJsonLd />
+      <WhatsAppFloatingButton label={locale === "en" ? "Questions? WhatsApp" : "Dúvidas? WhatsApp"} />
       <ModalidadesHeader hubLabel={hubLabel} locale={locale} />
 
       <section className="py-16 text-center sm:py-20">

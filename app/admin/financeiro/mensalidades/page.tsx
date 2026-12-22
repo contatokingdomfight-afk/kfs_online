@@ -1,5 +1,4 @@
 import { getSchoolScope, scopedSchoolIds, filterSchools } from "@/lib/school-scope";
-import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { AdminConfigMissing } from "@/components/AdminConfigMissing";
@@ -11,7 +10,6 @@ import { fetchAllPages, inChunks } from "@/lib/graduation/queries";
 import { monthLabelPt } from "@/lib/admin-student-ficha";
 import { isTuitionOverdue } from "@/lib/admin-todo-rules";
 import { buildDueSoonMessage, buildPaymentOverdueMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
-import { MonthSelector } from "../_components/MonthSelector";
 import { PorReceberList, type PorReceberItem } from "../_components/PorReceberList";
 
 export const dynamic = "force-dynamic";
@@ -172,9 +170,6 @@ export default async function AdminFinanceiroMensalidadesPage({ searchParams }: 
       ) : null}
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 12px" }}>
         <h2 style={{ margin: 0, fontSize: "clamp(17px, 4.2vw, 19px)", fontWeight: 600 }}>Mensalidades em falta</h2>
-        <Suspense fallback={null}>
-          <MonthSelector currentMonth={month} label="Mês" />
-        </Suspense>
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: 12 }}>
