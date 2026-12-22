@@ -39,10 +39,8 @@ import { assignWeeklyTribePhotos } from "@/lib/tribe-lesson-photos";
 import { getMembershipDocumentsStatus } from "@/lib/membership-documents-status";
 import { PendingAdesaoCard } from "./PendingAdesaoCard";
 import { TrainingLoadAlert } from "./TrainingLoadAlert";
-import { HomeRpePrompt } from "./HomeRpePrompt";
 import { HomeExamStatus } from "./HomeExamStatus";
-import { HomeArenaCard } from "./HomeArenaCard";
-import { HomeWellnessPrompt } from "./HomeWellnessPrompt";
+import { HomeNextAction } from "./HomeNextAction";
 import { PendingAdesaoClickGuard } from "./PendingAdesaoClickGuard";
 
 const MODALITIES_LIST = ["MUAY_THAI", "BOXING", "KICKBOXING", "MMA"] as const;
@@ -355,15 +353,13 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           <HomeExamStatus studentId={studentId} />
         </Suspense>
       )}
-      {studentId && hasPlan && (
+      {studentId && (
         <Suspense fallback={null}>
-          <HomeArenaCard studentId={studentId} />
+          <HomeNextAction studentId={studentId} locale={locale as "pt" | "en"} hasPlan={!!hasPlan} hasCheckIn={!!(hasPlan && effectiveHasCheckIn)} />
         </Suspense>
       )}
       {studentId && hasPlan && effectiveHasCheckIn && (
         <Suspense fallback={null}>
-          <HomeRpePrompt studentId={studentId} locale={locale as "pt" | "en"} />
-          <HomeWellnessPrompt studentId={studentId} locale={locale as "pt" | "en"} />
           <TrainingLoadAlert studentId={studentId} locale={locale as "pt" | "en"} />
         </Suspense>
       )}
