@@ -7,6 +7,7 @@ import {
   resolveSupabaseCookieOptions,
 } from "@/lib/supabase/cookie-options";
 import { edgeCacheDelete, edgeCacheGet, edgeCacheSet } from "@/lib/edge-ttl-cache";
+import { isKnownAppRoute } from "@/lib/app-route-segments";
 import { isShopOnlyAllowedApi, isShopOnlyUser } from "@/lib/auth/shop-only";
 import { STUDENT_GATE_REFRESH_COOKIE, studentGateCacheKey } from "@/lib/student-gate-cache";
 import { DEMO_READONLY_MESSAGE, isDemoAllowedWrite, isDemoEmail } from "@/lib/demo";
@@ -44,6 +45,8 @@ const publicPaths = [
   "/kickboxing-sintra",
   "/jiu-jitsu-sintra",
   "/mma-sintra",
+  /** Imagem de partilha (WhatsApp, Facebook, Google): quem a pede não tem sessão. */
+  "/opengraph-image",
   "/robots.txt",
   "/sitemap.xml",
   "/diagnostico-sessao",
@@ -332,6 +335,13 @@ export async function middleware(request: NextRequest) {
       }
       if (isPublicBrowserPath(pathname)) {
         return response;
+      }
+      /** Endereço que não existe: 404 a sério (Google e links antigos), em vez do login. */
+      if (!isKnownAppRoute(pathname)) {
+        const missing = request.nextUrl.clone();
+        missing.pathname = "/pagina-nao-encontrada";
+        missing.search = "";
+        return NextResponse.rewrite(missing);
       }
       const url = request.nextUrl.clone();
       url.pathname = "/sign-in";

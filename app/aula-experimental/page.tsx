@@ -24,7 +24,7 @@ import { MetaPixelTrackEvent } from "@/components/MetaPixelTrackEvent";
 export const metadata: Metadata = publicPageMetadata({
   title: "Aula experimental | PM Team",
   description:
-    "Marca a tua aula experimental de Muay Thai, Boxe ou Kickboxing na PM Team, em Algueirão-Mem Martins, Sintra. Escolhe o dia e a hora online.",
+    "Marca a tua aula experimental de Muay Thai, Jiu-Jitsu ou Kids na PM Team, em Algueirão-Mem Martins, Sintra. Escolhe o dia e a hora online.",
   path: "/aula-experimental",
 });
 

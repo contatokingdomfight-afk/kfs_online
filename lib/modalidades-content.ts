@@ -533,24 +533,25 @@ const modalidadesContentData: Record<
         icon: Baby,
         name: "Kids",
         tagline: "Disciplina, confiança e diversão desde cedo",
-        metaTitle: "Kids — Artes Marciais para Crianças em Sintra | PM Team",
+        metaTitle: "Muay Thai e Jiu-Jitsu Kids em Mem Martins, Sintra | PM Team",
         metaDescription:
-          "Aulas de artes marciais para crianças em Sintra, em Algueirão-Mem Martins. Disciplina, confiança, coordenação motora e respeito, num ambiente seguro e divertido.",
+          "Aulas de Muay Thai e Jiu-Jitsu para crianças a partir dos 5-6 anos, em Algueirão-Mem Martins, Sintra. Vê horários e preços e marca uma aula grátis.",
         metaKeywords: [
           "Kids",
           "artes marciais para crianças",
           "Muay Thai crianças",
+          "Jiu-Jitsu crianças",
           "desporto de combate infantil",
           "PM Team",
           "Sintra",
           "Algueirão-Mem Martins",
         ],
-        heroTitle: "Kids",
+        heroTitle: "Artes marciais para crianças em Mem Martins",
         heroSubtitle:
           "Um programa pensado para os mais novos aprenderem artes marciais de forma divertida e segura — disciplina, confiança e respeito que ficam para a vida toda.",
         introTitle: "O que é o programa Kids",
         introText:
-          "As aulas Kids adaptam o Muay Thai e outras artes marciais a crianças, com pedagogia própria: exercícios lúdicos, jogos de coordenação e progressão técnica sem contacto pesado. O foco não é competir ou magoar — é ensinar postura, disciplina e trabalho em equipa através do movimento. As turmas são pequenas, o ritmo é adaptado à idade e o treinador acompanha de perto a evolução de cada criança, sempre com muita energia e boa disposição.",
+          "Na PM Team, em Algueirão-Mem Martins, as aulas Kids adaptam o Muay Thai e o Jiu-Jitsu a crianças, com pedagogia própria: exercícios lúdicos, jogos de coordenação e progressão técnica sem contacto pesado. O foco não é competir ou magoar — é ensinar postura, disciplina e trabalho em equipa através do movimento. As turmas são pequenas, o ritmo é adaptado à idade e o treinador acompanha de perto a evolução de cada criança, sempre com muita energia e boa disposição.",
         benefitsTitle: "Porque um desporto de combate faz bem ao teu filho ou filha",
         benefits: [
           {
@@ -596,7 +597,7 @@ const modalidadesContentData: Record<
         ctaSub: "Marca uma aula experimental gratuita e vê como as crianças se divertem a aprender.",
         ctaButton: "Aula Experimental",
         path: "/modalidades/kids",
-        scheduleModalityCodes: ["MTKIDS", "BKIDS"],
+        scheduleModalityCodes: ["MTKIDS", "BJJKIDS"],
         showFounders: false,
       },
     },
@@ -1045,9 +1046,9 @@ const modalidadesContentData: Record<
         icon: Baby,
         name: "Kids",
         tagline: "Discipline, confidence and fun from an early age",
-        metaTitle: "Kids — Martial Arts for Children in Sintra | PM Team",
+        metaTitle: "Kids Muay Thai & Jiu-Jitsu in Mem Martins, Sintra | PM Team",
         metaDescription:
-          "Martial arts classes for children in Sintra, in Algueirão-Mem Martins. Discipline, confidence, motor coordination and respect, in a safe and fun environment.",
+          "Muay Thai and Jiu-Jitsu classes for children from around 5-6 years old in Algueirão-Mem Martins, Sintra. See times and prices and book a free trial.",
         metaKeywords: [
           "Kids",
           "martial arts for kids",
@@ -1057,12 +1058,12 @@ const modalidadesContentData: Record<
           "Sintra",
           "Algueirão-Mem Martins",
         ],
-        heroTitle: "Kids",
+        heroTitle: "Martial arts for kids in Mem Martins",
         heroSubtitle:
           "A program designed for children to learn martial arts in a fun and safe way — discipline, confidence and respect that last a lifetime.",
         introTitle: "What the Kids program is",
         introText:
-          "Kids classes adapt Muay Thai and other martial arts to children, with their own teaching approach: playful exercises, coordination games and technical progression without heavy contact. The focus isn't competing or getting hurt — it's teaching posture, discipline and teamwork through movement. Classes are small, the pace is age-appropriate and the coach closely follows each child's progress, always with plenty of energy and fun.",
+          "At PM Team, in Algueirão-Mem Martins, Kids classes adapt Muay Thai and Jiu-Jitsu to children, with their own teaching approach: playful exercises, coordination games and technical progression without heavy contact. The focus isn't competing or getting hurt — it's teaching posture, discipline and teamwork through movement. Classes are small, the pace is age-appropriate and the coach closely follows each child's progress, always with plenty of energy and fun.",
         benefitsTitle: "Why a combat sport is good for your child",
         benefits: [
           {
@@ -1108,7 +1109,7 @@ const modalidadesContentData: Record<
         ctaSub: "Book a free trial class and see how much fun kids have while learning.",
         ctaButton: "Free Trial Class",
         path: "/modalidades/kids",
-        scheduleModalityCodes: ["MTKIDS", "BKIDS"],
+        scheduleModalityCodes: ["MTKIDS", "BJJKIDS"],
         showFounders: false,
       },
     },

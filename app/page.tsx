@@ -10,9 +10,10 @@ export const dynamic = "force-static";
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: "PM Team | Treina com Propósito. Luta com Disciplina.",
+  alternates: { canonical: "/" },
+  title: "Muay Thai e Jiu-Jitsu em Mem Martins, Sintra | PM Team",
   description:
-    "Escola de artes marciais com base em valores cristãos, em Algueirão-Mem Martins, Sintra. Muay Thai, Jiu-Jitsu e Kids. Metodologia estruturada, treinadores experientes.",
+    "Aulas de Muay Thai, Jiu-Jitsu e Kids em Algueirão-Mem Martins, Sintra. Escola com valores cristãos e treinadores experientes. 1.ª aula experimental gratuita.",
   keywords: [
     "artes marciais Sintra",
     "Muay Thai Sintra",
@@ -22,9 +23,9 @@ export const metadata: Metadata = {
     "escola de luta",
   ],
   openGraph: {
-    title: "PM Team | Treina com Propósito. Luta com Disciplina.",
+    title: "Muay Thai e Jiu-Jitsu em Mem Martins, Sintra | PM Team",
     description:
-      "Escola de artes marciais com base em valores cristãos. Metodologia estruturada, treinadores experientes.",
+      "Aulas de Muay Thai, Jiu-Jitsu e Kids em Algueirão-Mem Martins, Sintra. Escola com valores cristãos e treinadores experientes. 1.ª aula experimental gratuita.",
     type: "website",
   },
 };

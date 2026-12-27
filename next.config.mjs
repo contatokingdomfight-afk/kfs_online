@@ -36,11 +36,12 @@ const nextConfig = {
     return [
       { source: "/julgamento", destination: "/arbitragem", permanent: true },
       { source: "/modalidades/muay-thai", destination: "/muay-thai-sintra", permanent: true },
-      // Boxe, Kickboxing e MMA saíram da oferta (dez/2026). Temporário (307), caso alguma volte.
-      { source: "/modalidades/boxe", destination: "/modalidades", permanent: false },
-      { source: "/boxe-sintra", destination: "/modalidades", permanent: false },
-      { source: "/kickboxing-sintra", destination: "/modalidades", permanent: false },
-      { source: "/mma-sintra", destination: "/modalidades", permanent: false },
+      // Boxe, Kickboxing e MMA saíram da oferta (dez/2026). Permanente (308) para o Google as retirar dos resultados;
+      // se alguma voltar, tira daqui a linha dela (browsers que já a visitaram podem guardar o redirecionamento).
+      { source: "/modalidades/boxe", destination: "/modalidades", permanent: true },
+      { source: "/boxe-sintra", destination: "/modalidades", permanent: true },
+      { source: "/kickboxing-sintra", destination: "/modalidades", permanent: true },
+      { source: "/mma-sintra", destination: "/modalidades", permanent: true },
       { source: "/modalidades/jiu-jitsu", destination: "/jiu-jitsu-sintra", permanent: true },
     ];
   },

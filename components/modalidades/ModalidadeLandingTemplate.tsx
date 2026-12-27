@@ -12,7 +12,7 @@ import { ModalidadeBenefitsSection } from "@/components/modalidades/ModalidadeBe
 import { ModalidadeLocationSection } from "@/components/modalidades/ModalidadeLocationSection";
 import { ModalidadeTeamNote } from "@/components/modalidades/ModalidadeTeamNote";
 import { WeeklyScheduleSection } from "@/components/home/WeeklyScheduleSection";
-import { Plans } from "@/components/home/Plans";
+import { Plans, isKidsPlan } from "@/components/home/Plans";
 import { Founders } from "@/components/home/Founders";
 import { FAQSection } from "@/components/home/FAQSection";
 import { CTASection } from "@/components/home/CTASection";
@@ -51,6 +51,9 @@ export async function ModalidadeLandingTemplate({ slug }: { slug: ModalidadeSlug
   const [weeklySchedule, publicPlans] = await Promise.all([loadPublicWeeklySchedule(), loadPublicPlans()]);
   const filteredSchedule = filterScheduleByModality(weeklySchedule, content.scheduleModalityCodes);
 
+  /** Na página Kids só interessam os planos das crianças. */
+  const plans = slug === "kids" ? publicPlans.filter(isKidsPlan) : publicPlans;
+
   return (
     <main className="min-h-screen bg-[var(--bg)]">
       <LocalBusinessJsonLd />
@@ -83,7 +86,7 @@ export async function ModalidadeLandingTemplate({ slug }: { slug: ModalidadeSlug
       />
 
       <Plans
-        plans={publicPlans}
+        plans={plans}
         plansTitle={home.plansTitle}
         planPer={home.planPer}
         planCta={home.planCta}

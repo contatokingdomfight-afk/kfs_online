@@ -25,7 +25,7 @@ function formatPlanPrice(amount: number, locale: "pt" | "en") {
 
 /** Planos KIDS (nome com «Kids») vão para o carrossel das crianças; o resto (incl. família) para o dos adultos. */
 export function isKidsPlan(plan: Pick<PublicPlan, "name">): boolean {
-  return /kids/i.test(plan.name);
+  return /\bkids\b/i.test(plan.name);
 }
 
 export function Plans({

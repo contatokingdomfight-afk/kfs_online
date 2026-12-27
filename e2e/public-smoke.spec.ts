@@ -52,8 +52,8 @@ test("bot visita todas as páginas públicas", async ({ page }, testInfo) => {
   bot.report(testInfo);
 });
 
-test("página inexistente não dá erro 500 (sem sessão vai para o login)", async ({ page }) => {
+test("página inexistente dá 404", async ({ page }) => {
   const res = await page.goto("/esta-pagina-nao-existe-e2e", { timeout: 120_000 });
-  expect(res?.status() ?? 0).toBeLessThan(500);
-  await expect(page).toHaveURL(/\/sign-in|esta-pagina-nao-existe/);
+  expect(res?.status()).toBe(404);
+  await expect(page).toHaveURL(/esta-pagina-nao-existe/);
 });
