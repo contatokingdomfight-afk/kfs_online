@@ -1,4 +1,5 @@
 import "server-only";
+import { DEMO_SCHOOL_ID } from "@/lib/demo";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { calendarDateLisbon } from "@/lib/lesson-check-in-window";
 import { ACADEMY_PASS_PRICES } from "@/lib/academy/access";
@@ -69,10 +70,12 @@ export async function getShopAcademyStats(supabase: SupabaseClient, schoolId: st
   const since = `${months[0]}-01T00:00:00Z`;
   const [cy, cm] = thisMonth.split("-").map(Number);
 
+  // «Todas»: fora a Escola Demo (vendas sem escola contam).
+  const notDemo = `schoolId.is.null,schoolId.neq.${DEMO_SCHOOL_ID}`;
   let salesQ = supabase.from("RetailSale").select("id, soldAt, totalAmount").eq("status", "COMPLETED").gte("soldAt", since);
-  if (schoolId) salesQ = salesQ.eq("schoolId", schoolId);
+  salesQ = schoolId ? salesQ.eq("schoolId", schoolId) : salesQ.or(notDemo);
   let ordersQ = supabase.from("RetailOrder").select("status").in("status", ["PENDING_PAYMENT", "PAID", "READY"]);
-  if (schoolId) ordersQ = ordersQ.eq("schoolId", schoolId);
+  ordersQ = schoolId ? ordersQ.eq("schoolId", schoolId) : ordersQ.or(notDemo);
 
   const [salesRes, ordersRes, purchasesRes, passesRes, coursesRes, courseSalesRes, modulesRes] = await Promise.all([
     salesQ,

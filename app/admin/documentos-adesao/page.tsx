@@ -1,3 +1,4 @@
+import { filterSchoolOrReal } from "@/lib/school-scope-rules";
 import { getSchoolScope, resolveSchoolParam } from "@/lib/school-scope";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -6,7 +7,6 @@ import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { AdminConfigMissing } from "@/components/AdminConfigMissing";
 import { getCurrentDbUser } from "@/lib/auth/get-current-user";
 import { getCachedSchools } from "@/lib/cached-reference-data";
-import { AdminSchoolFilter } from "@/app/admin/AdminSchoolFilter";
 import { getInsuranceSettings, isMembershipAgreementCurrent } from "@/lib/insurance-settings";
 import { isEnrollmentFormCurrent } from "@/lib/enrollment-form";
 import { buildDocumentsPendingMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
@@ -42,7 +42,7 @@ export default async function AdminDocumentosAdesaoPage({ searchParams }: { sear
     .in("status", ["ATIVO", "INADIMPLENTE", "INATIVO"])
     .order("createdAt", { ascending: false })
     .limit(500);
-  if (schoolId) studentsQuery = studentsQuery.eq("schoolId", schoolId);
+  studentsQuery = filterSchoolOrReal(studentsQuery, schoolId);
 
   const { data: students } = await studentsQuery;
   const list = students ?? [];
@@ -68,7 +68,7 @@ export default async function AdminDocumentosAdesaoPage({ searchParams }: { sear
   if (studentIds.length === 0) {
     return (
       <div style={{ maxWidth: "min(820px, 100%)" }}>
-        <Header schools={schools} schoolId={schoolId} view={view} />
+        <Header schoolId={schoolId} view={view} />
         <p style={{ color: "var(--text-secondary)" }}>Sem alunos para mostrar.</p>
       </div>
     );
@@ -126,7 +126,7 @@ export default async function AdminDocumentosAdesaoPage({ searchParams }: { sear
 
   return (
     <div style={{ maxWidth: "min(820px, 100%)" }}>
-      <Header schools={schools} schoolId={schoolId} view={view} pendingCount={pendingRows.length} archiveCount={archiveRows.length} />
+      <Header schoolId={schoolId} view={view} pendingCount={pendingRows.length} archiveCount={archiveRows.length} />
 
       {rows.length === 0 ? (
         <p style={{ color: "var(--text-secondary)", display: "flex", alignItems: "center", gap: 8 }}>
@@ -285,13 +285,11 @@ function ArchiveRow({ row }: { row: Row }) {
 }
 
 function Header({
-  schools,
   schoolId,
   view,
   pendingCount,
   archiveCount,
 }: {
-  schools: { id: string; name: string }[];
   schoolId: string | null;
   view: "pendentes" | "arquivo";
   pendingCount?: number;
@@ -318,9 +316,6 @@ function Header({
         <h1 style={{ margin: 0, fontSize: "clamp(20px, 5vw, 24px)", fontWeight: 600, color: "var(--text-primary)" }}>
           Documentos de adesão
         </h1>
-        <div style={{ marginLeft: "auto" }}>
-          <AdminSchoolFilter schools={schools} currentSchoolId={schoolId} />
-        </div>
       </div>
       <nav style={{ display: "flex", gap: 8 }} aria-label="Vistas de documentos de adesão">
         <Link

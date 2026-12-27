@@ -1,3 +1,5 @@
+import { ShowMoreList } from "@/components/ui/ShowMoreList";
+import { filterSchoolOrReal } from "@/lib/school-scope-rules";
 import { getSchoolScope, resolveSchoolParam } from "@/lib/school-scope";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -5,7 +7,6 @@ import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { AdminConfigMissing } from "@/components/AdminConfigMissing";
 import { getCurrentDbUser } from "@/lib/auth/get-current-user";
 import { getCachedSchools } from "@/lib/cached-reference-data";
-import { AdminSchoolFilter } from "@/app/admin/AdminSchoolFilter";
 import { TribeAdminPostRow } from "./TribeAdminPostRow";
 
 type SearchParams = Promise<{ school?: string; status?: string }>;
@@ -36,7 +37,7 @@ export default async function AdminTriboPage({ searchParams }: { searchParams: S
     .select("id, schoolId, authorUserId, body, visibility, status, createdAt, hiddenAt, hiddenByUserId")
     .order("createdAt", { ascending: false })
     .limit(100);
-  if (schoolId) query = query.eq("schoolId", schoolId);
+  query = filterSchoolOrReal(query, schoolId);
   if (status !== "all") query = query.eq("status", status);
 
   const { data: rawPosts } = await query;
@@ -103,7 +104,6 @@ export default async function AdminTriboPage({ searchParams }: { searchParams: S
       </div>
 
       <div style={{ marginBottom: "clamp(16px, 4vw, 20px)", display: "flex", gap: 16, flexWrap: "wrap", alignItems: "center" }}>
-        <AdminSchoolFilter schools={schools} currentSchoolId={schoolId} />
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {STATUS_FILTERS.map((f) => {
             const qs = new URLSearchParams();
@@ -133,7 +133,7 @@ export default async function AdminTriboPage({ searchParams }: { searchParams: S
           Nenhuma publicação com este filtro.
         </p>
       ) : (
-        <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "clamp(10px, 2.5vw, 12px)" }}>
+        <ShowMoreList key={`${status}|${schoolId ?? ""}`} step={10} itemLabel="publicações" style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "clamp(10px, 2.5vw, 12px)" }}>
           {posts.map((p) => (
             <TribeAdminPostRow
               key={p.id as string}
@@ -157,7 +157,7 @@ export default async function AdminTriboPage({ searchParams }: { searchParams: S
               userMap={Object.fromEntries(userMap)}
             />
           ))}
-        </ul>
+        </ShowMoreList>
       )}
     </div>
   );

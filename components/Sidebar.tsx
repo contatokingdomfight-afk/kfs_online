@@ -122,6 +122,7 @@ export function Sidebar({
         {lead ? <div style={{ marginTop: 12 }}>{lead}</div> : null}
       </div>
       <nav
+        className="app-sidebar-nav"
         style={{
           display: "flex",
           flexDirection: "column",
@@ -219,15 +220,15 @@ export function Sidebar({
         style={{
           marginTop: "auto",
           flexShrink: 0,
-          paddingTop: 16,
+          paddingTop: 8,
           borderTop: "1px solid var(--border)",
           display: "flex",
           flexDirection: "column",
-          gap: 12,
+          gap: 4,
           backgroundColor: "var(--bg-secondary)",
         }}
       >
-        <SidebarPwaInstall locale={initialLocale} />
+        <SidebarPwaInstall locale={initialLocale} quiet />
         {logoutLabel && <LogoutButton label={logoutLabel} variant="sidebar" />}
         <ThemeLocaleSwitcher initialTheme={initialTheme} initialLocale={initialLocale} variant="inline" />
       </div>

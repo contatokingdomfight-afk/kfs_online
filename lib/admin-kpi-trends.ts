@@ -1,3 +1,4 @@
+import { filterSchoolOrReal } from "@/lib/school-scope-rules";
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAdminUserIdSet } from "@/lib/admin-dashboard-exclude-admins";
@@ -34,7 +35,7 @@ export async function getKpiTrends(supabase: SupabaseClient, schoolId: string | 
   const prevMonth = new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 7);
 
   let q = supabase.from("Student").select("id, userId, status, statusChangedAt, createdAt, planId");
-  if (schoolId) q = q.eq("schoolId", schoolId);
+  q = filterSchoolOrReal(q, schoolId);
   const [{ data }, adminIds] = await Promise.all([q, fetchAdminUserIdSet(supabase)]);
   const students = ((data ?? []) as { id: string; userId: string; status: string; statusChangedAt: string | null; createdAt: string; planId: string | null }[]).filter(
     (s) => !adminIds.has(s.userId)

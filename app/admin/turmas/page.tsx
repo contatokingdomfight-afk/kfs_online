@@ -1,16 +1,16 @@
+import { Plus } from "lucide-react";
+import { DEMO_SCHOOL_ID } from "@/lib/demo";
 import { BACKOFFICE_SCHOOLS_FILTER } from "@/lib/cached-reference-data";
 import { getSchoolScope, resolveSchoolParam, filterSchools, scopedSchoolIds } from "@/lib/school-scope";
 import { loadModalityOffering, offeredModalities } from "@/lib/school-modalities";
 import { modalitiesForSchools } from "@/lib/school-modalities-rules";
 import Link from "next/link";
-import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { getCurrentDbUser } from "@/lib/auth/get-current-user";
 import { redirect } from "next/navigation";
 import { CreateLessonForm } from "./CreateLessonForm";
 import { TurmasViewSwitcher } from "./TurmasViewSwitcher";
-import { TurmasSchoolFilter } from "./TurmasSchoolFilter";
 import { getWeekStartMondayLisbon } from "@/lib/lisbon-week";
 import { getWeekEndSunday } from "@/lib/lesson-utils";
 import { getCachedLocations, getCachedModalityRefs } from "@/lib/cached-reference-data";
@@ -158,7 +158,7 @@ export default async function AdminTurmasPage({
   const lessonsForView =
     schoolFilterParam && schools?.some((s) => s.id === schoolFilterParam)
       ? lessonsExpanded.filter((l) => l.schoolId === schoolFilterParam)
-      : lessonsExpanded;
+      : lessonsExpanded.filter((l) => l.schoolId !== DEMO_SCHOOL_ID);
 
   const editLessonQuery = buildTurmasListQueryFromState({
     view,
@@ -193,32 +193,24 @@ export default async function AdminTurmasPage({
         </h1>
       </div>
 
-      <section className="card" style={{ marginBottom: "clamp(24px, 6vw, 32px)", padding: "clamp(18px, 4.5vw, 24px)" }}>
-        <h2 style={{ margin: "0 0 clamp(16px, 4vw, 20px) 0", fontSize: "clamp(16px, 4vw, 18px)", fontWeight: 600, color: "var(--text-primary)" }}>
+      <details className="card" style={{ marginBottom: "clamp(16px, 4vw, 20px)", padding: "4px clamp(16px, 4vw, 20px)" }}>
+        <summary style={{ cursor: "pointer", minHeight: 44, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, fontSize: 16, fontWeight: 700, color: "var(--text-primary)" }}>
           Nova aula
-        </h2>
-        <CreateLessonForm
-          coaches={(coaches ?? []) as { id: string; name: string; schoolIds: string[] }[]}
-          modalities={createModalities}
-          schools={schools ?? []}
-        />
-      </section>
+          <Plus size={20} aria-hidden style={{ color: "var(--primary-text)" }} />
+        </summary>
+        <div style={{ padding: "12px 0 16px" }}>
+          <CreateLessonForm
+            coaches={(coaches ?? []) as { id: string; name: string; schoolIds: string[] }[]}
+            modalities={createModalities}
+            schools={schools ?? []}
+          />
+        </div>
+      </details>
 
       <section>
         <h2 style={{ margin: "0 0 clamp(12px, 3vw, 16px) 0", fontSize: "clamp(16px, 4vw, 18px)", fontWeight: 600, color: "var(--text-primary)" }}>
           Aulas
         </h2>
-        <div
-          className="card"
-          style={{
-            marginBottom: "clamp(14px, 3.5vw, 18px)",
-            padding: "clamp(14px, 3.5vw, 18px)",
-          }}
-        >
-          <Suspense fallback={<p style={{ color: "var(--text-secondary)", fontSize: 14 }}>A carregar filtro…</p>}>
-            <TurmasSchoolFilter schools={schools ?? []} weekFallback={weekMondayForLink} />
-          </Suspense>
-        </div>
         <TurmasViewSwitcher
           view={view}
           weekMonday={weekMonday}
@@ -232,7 +224,7 @@ export default async function AdminTurmasPage({
         )}
         {!lessonsError && (!lessonsRaw || lessonsRaw.length === 0) && (
           <p style={{ color: "var(--text-secondary)", fontSize: "clamp(14px, 3.5vw, 16px)" }}>
-            Nenhuma aula criada. Adiciona acima.
+            Nenhuma aula criada. Cria a primeira em «Nova aula».
           </p>
         )}
         {!lessonsError && view === "semana" && weekMonday && weekEnd && lessonsForView && (

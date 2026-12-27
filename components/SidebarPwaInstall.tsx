@@ -9,6 +9,8 @@ import { isNativeAppShell } from "@/lib/capacitor-native";
 
 type Props = {
   locale: Locale;
+  /** Menu do computador: linha discreta, para deixar espaço aos atalhos. */
+  quiet?: boolean;
 };
 
 /** Mesmo breakpoint do aviso inferior em `PwaInstallHint` */
@@ -19,7 +21,7 @@ const MOBILE_MAX_PX = 768;
  * - Chromium com `beforeinstallprompt`: botão abre o prompt nativo.
  * - Safari / outros: mesmo destaque; abre modal com passos (não existe API de instalação única).
  */
-export function SidebarPwaInstall({ locale }: Props) {
+export function SidebarPwaInstall({ locale, quiet = false }: Props) {
   const pwa = usePwaInstall();
   const t = getTranslations(locale);
   const [showBlock, setShowBlock] = useState<boolean | null>(null);
@@ -90,6 +92,9 @@ export function SidebarPwaInstall({ locale }: Props) {
     fontFamily: "inherit",
     boxShadow: "0 2px 10px rgba(193, 18, 31, 0.35)",
     WebkitTapHighlightColor: "transparent",
+    ...(quiet
+      ? { justifyContent: "flex-start", minHeight: 40, padding: "8px 24px", fontSize: 14, fontWeight: 500, color: "var(--text-secondary)", backgroundColor: "transparent", boxShadow: "none" }
+      : {}),
   };
 
   const helpButtonLabel =

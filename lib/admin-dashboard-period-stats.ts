@@ -3,6 +3,7 @@
  * período (7/15/30 dias ou N meses) + modalidade opcional. Independentes do "instantâneo"
  * em `lib/admin-dashboard-stats.ts` (alunos ativos, coaches, composição atual).
  */
+import { filterSchoolOrReal } from "@/lib/school-scope-rules";
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -123,7 +124,7 @@ export async function getAdminDashboardPeriodStats(
   let studentsQuery = supabase
     .from("Student")
     .select("id, userId, schoolId, primaryModality, planId, createdAt, status, statusChangedAt");
-  if (schoolId) studentsQuery = studentsQuery.eq("schoolId", schoolId);
+  studentsQuery = filterSchoolOrReal(studentsQuery, schoolId);
   const { data: rawStudents } = await studentsQuery;
   const students = (rawStudents ?? []).filter(
     (s) => !adminUserIds.has((s as { userId: string }).userId)
@@ -322,7 +323,7 @@ export async function getAdminDashboardPeriodStats(
     : studentsInPeriod;
 
   let plansQuery = supabase.from("Plan").select("id, name");
-  if (schoolId) plansQuery = plansQuery.eq("schoolId", schoolId);
+  plansQuery = filterSchoolOrReal(plansQuery, schoolId);
   const [{ data: plans }] = await Promise.all([plansQuery]);
 
   /** Ver `lib/admin-dashboard-stats.ts` — plano família conta no plano de referência de cada membro. */

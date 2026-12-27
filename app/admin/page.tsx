@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSchoolScope, isNetworkScope, resolveSchoolParam } from "@/lib/school-scope";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -10,14 +11,12 @@ import { getTranslations } from "@/lib/i18n";
 import { getCachedResolvedAdminAccess } from "@/lib/permissions/get-cached-resolved";
 import { canAccessAdminPathname, isGranularRestrictedDashboard } from "@/lib/permissions/paths";
 import { hasAllV1AdminPermissions } from "@/lib/permissions/resolve";
-import { getCachedSchools } from "@/lib/cached-reference-data";
 import { getAdminDashboardStatsCached } from "@/lib/admin-dashboard-stats";
 import { getTodayTrialClassesForAdmin } from "@/lib/today-trial-classes";
 import { MODALITY_LABELS } from "@/lib/lesson-utils";
 import { getAdminShellNav } from "@/lib/admin-nav-areas";
 import { AdminNavSearch } from "@/components/admin/AdminNavSearch";
 import { TodayTrialClassesHighlight } from "@/components/TodayTrialClassesHighlight";
-import { AdminSchoolFilter } from "./AdminSchoolFilter";
 import { AdminTodoSummary } from "./dashboard/AdminTodoSummary";
 import { AdminHojeToday } from "./AdminHojeToday";
 import { ShopAcademyTodayCard } from "./ShopAcademyTodayCard";
@@ -47,11 +46,7 @@ export default async function AdminHojePage({ searchParams }: { searchParams: Se
   const can = (href: string) => access.kind !== "granted" || canAccessAdminPathname(access, href);
   const { searchItems } = getAdminShellNav(t, access, isNetworkScope(await getSchoolScope()));
 
-  const [schools, todayTrials, stats] = await Promise.all([
-    getCachedSchools(client),
-    can("/admin/experimentais") ? getTodayTrialClassesForAdmin(client, schoolId) : Promise.resolve([]),
-    full ? getAdminDashboardStatsCached(client, schoolId) : Promise.resolve(null),
-  ]);
+  const todayTrials = can("/admin/experimentais") ? await getTodayTrialClassesForAdmin(client, schoolId) : [];
 
   const firstName = (dbUser?.name ?? "").trim().split(/\s+/)[0] || "Admin";
   const dateLabel = new Date().toLocaleDateString("pt-PT", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Lisbon" });
@@ -70,7 +65,6 @@ export default async function AdminHojePage({ searchParams }: { searchParams: Se
           <h1 style={{ margin: 0, fontSize: "clamp(22px, 5.5vw, 28px)", fontWeight: 800 }}>Olá, {firstName}</h1>
           <p className="cap-first" style={{ margin: "2px 0 0", fontSize: 14, color: "var(--text-secondary)" }}>{dateLabel}</p>
         </div>
-        {schools.length > 1 ? <AdminSchoolFilter schools={schools} currentSchoolId={schoolId} /> : null}
       </div>
 
       <div className="admin-mobile-only">
@@ -129,26 +123,36 @@ export default async function AdminHojePage({ searchParams }: { searchParams: Se
         </Suspense>
       ) : null}
 
-      {stats && (
-        <section aria-label="Este mês" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 160px), 1fr))", gap: 10 }}>
-          <Link href="/admin/alunos" className="card" style={{ padding: 14, textDecoration: "none", color: "var(--text-primary)" }}>
-            <div style={{ fontSize: 24, fontWeight: 800 }}>{stats.activeStudents}</div>
-            <div style={{ fontSize: 13, color: "var(--text-secondary)" }}>alunos ativos</div>
-          </Link>
-          <Link href="/admin/financeiro" className="card" style={{ padding: 14, textDecoration: "none", color: "var(--text-primary)" }}>
-            <div style={{ fontSize: 24, fontWeight: 800 }}>{euro(stats.receivedThisMonth)}</div>
-            <div style={{ fontSize: 13, color: "var(--text-secondary)" }}>recebido este mês · faltam {euro(Math.max(0, stats.projectedMonthlyRevenue - stats.receivedThisMonth))}</div>
-          </Link>
-          <Link href="/admin/dashboard" className="card" style={{ padding: 14, textDecoration: "none", color: "var(--text-primary)", display: "flex", alignItems: "center", gap: 10 }}>
-            <BarChart3 size={22} aria-hidden style={{ color: "var(--primary-text)" }} />
-            <span style={{ flex: 1 }}>
-              <span style={{ display: "block", fontSize: 15, fontWeight: 800 }}>Relatórios</span>
-              <span style={{ display: "block", fontSize: 13, color: "var(--text-secondary)" }}>KPIs, alunos, dinheiro e treino</span>
-            </span>
-            <ChevronRight size={18} aria-hidden style={{ color: "var(--text-secondary)" }} />
-          </Link>
-        </section>
-      )}
+      {full ? (
+        <Suspense fallback={<div className="card" style={{ minHeight: 76 }} aria-busy="true" />}>
+          <MonthNumbers client={client} schoolId={schoolId} />
+        </Suspense>
+      ) : null}
     </div>
+  );
+}
+
+/** Alunos ativos e recebido no mês: em separado, para a página abrir sem esperar pelas contas. */
+async function MonthNumbers({ client, schoolId }: { client: SupabaseClient; schoolId: string | null }) {
+  const stats = await getAdminDashboardStatsCached(client, schoolId);
+  return (
+    <section aria-label="Este mês" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 160px), 1fr))", gap: 10 }}>
+      <Link href="/admin/alunos" className="card" style={{ padding: 14, textDecoration: "none", color: "var(--text-primary)" }}>
+        <div style={{ fontSize: 24, fontWeight: 800 }}>{stats.activeStudents}</div>
+        <div style={{ fontSize: 13, color: "var(--text-secondary)" }}>alunos ativos</div>
+      </Link>
+      <Link href="/admin/financeiro" className="card" style={{ padding: 14, textDecoration: "none", color: "var(--text-primary)" }}>
+        <div style={{ fontSize: 24, fontWeight: 800 }}>{euro(stats.receivedThisMonth)}</div>
+        <div style={{ fontSize: 13, color: "var(--text-secondary)" }}>recebido este mês · faltam {euro(Math.max(0, stats.projectedMonthlyRevenue - stats.receivedThisMonth))}</div>
+      </Link>
+      <Link href="/admin/dashboard" className="card" style={{ padding: 14, textDecoration: "none", color: "var(--text-primary)", display: "flex", alignItems: "center", gap: 10 }}>
+        <BarChart3 size={22} aria-hidden style={{ color: "var(--primary-text)" }} />
+        <span style={{ flex: 1 }}>
+          <span style={{ display: "block", fontSize: 15, fontWeight: 800 }}>Relatórios</span>
+          <span style={{ display: "block", fontSize: 13, color: "var(--text-secondary)" }}>KPIs, alunos, dinheiro e treino</span>
+        </span>
+        <ChevronRight size={18} aria-hidden style={{ color: "var(--text-secondary)" }} />
+      </Link>
+    </section>
   );
 }

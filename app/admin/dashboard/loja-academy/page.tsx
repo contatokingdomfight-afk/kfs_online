@@ -3,9 +3,7 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { AdminConfigMissing } from "@/components/AdminConfigMissing";
-import { getCachedSchools } from "@/lib/cached-reference-data";
 import { getShopAcademyStats } from "@/lib/admin-shop-academy-stats";
-import { AdminSchoolFilter } from "../../AdminSchoolFilter";
 
 export const dynamic = "force-dynamic";
 
@@ -60,7 +58,7 @@ export default async function LojaAcademyDashboardPage({ searchParams }: { searc
 
   const result = getAdminClientOrNull();
   if (!result.client) return <AdminConfigMissing errorType={result.error} />;
-  const [schools, s] = await Promise.all([getCachedSchools(result.client), getShopAcademyStats(result.client, schoolId)]);
+  const s = await getShopAcademyStats(result.client, schoolId);
   const qs = (v: Vista) => `?vista=${v}${schoolId ? `&school=${schoolId}` : ""}`;
   const maxMonth = Math.max(1, ...s.loja.monthly.map((m) => m.value));
 
@@ -68,7 +66,6 @@ export default async function LojaAcademyDashboardPage({ searchParams }: { searc
     <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0, maxWidth: 1100 }}>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, justifyContent: "space-between" }}>
         <h1 style={{ margin: 0, fontSize: "clamp(20px, 5vw, 24px)", fontWeight: 600 }}>Relatórios</h1>
-        <AdminSchoolFilter schools={schools} currentSchoolId={schoolId} />
       </div>
 
       <nav aria-label="Relatórios" style={{ display: "flex", gap: 6, overflowX: "auto" }}>

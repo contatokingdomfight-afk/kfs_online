@@ -10,7 +10,7 @@ export function SeedMissionsForm() {
     <form action={formAction} className="rounded-xl bg-bg-secondary border border-border p-4 mb-6">
       <h2 className="text-base font-semibold text-text-primary mb-2">Importar missões padrão</h2>
       <p className="text-sm text-text-secondary mb-3">
-        Insere as missões do DOCS/MISSOES.md (assiduidade, avaliação, iniciantes, hardcore, mensais, Battle Pass).
+        Acrescenta as missões padrão da escola: assiduidade, avaliação, iniciantes, hardcore, mensais e Battle Pass.
         Missões com o mesmo nome já existentes são ignoradas.
       </p>
       {state?.error && (

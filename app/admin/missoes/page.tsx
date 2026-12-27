@@ -1,3 +1,4 @@
+import { lessonModalityLabel } from "@/lib/lesson-utils";
 import Link from "next/link";
 import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { AdminConfigMissing } from "@/components/AdminConfigMissing";
@@ -92,11 +93,16 @@ export default async function AdminMissoesPage() {
         (ex.: &quot;Subir Técnico para 5&quot;) são geradas automaticamente a partir das avaliações.
       </p>
 
-      <SeedMissionsForm />
-
-      <div className="mb-8">
-        <AdicionarMissaoForm modalityOptions={modalityOptions} />
-      </div>
+      <details className="mb-3">
+        <summary className="btn btn-primary cursor-pointer inline-flex items-center min-h-[44px]">Nova missão</summary>
+        <div className="mt-3">
+          <AdicionarMissaoForm modalityOptions={modalityOptions} />
+        </div>
+      </details>
+      <details className="fold mb-6">
+        <summary className="cursor-pointer text-sm text-text-secondary min-h-[44px] flex items-center">Importar as missões padrão…</summary>
+        <SeedMissionsForm />
+      </details>
 
       <h2 className="text-base font-semibold text-text-primary mb-3">Todas as missões (por nível)</h2>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
@@ -114,7 +120,7 @@ export default async function AdminMissoesPage() {
       </div>
 
       <details className="mb-4 rounded-lg border border-border bg-bg-secondary p-3 text-sm">
-        <summary className="cursor-pointer font-medium text-text-primary">Validar tabela no banco (diagnóstico)</summary>
+        <summary className="cursor-pointer font-medium text-text-primary">Diagnóstico técnico</summary>
         <dl className="mt-2 space-y-1 text-text-secondary">
           <div><dt className="inline font-medium">Tabela usada:</dt> <dd className="inline">{tableUsed}</dd></div>
           <div><dt className="inline font-medium">Total de linhas (count):</dt> <dd className="inline">{totalCount ?? "—"}</dd></div>
@@ -132,21 +138,21 @@ export default async function AdminMissoesPage() {
         </p>
       ) : null}
       {list.length === 0 && !missionsError ? (
-        <p className="text-sm text-text-secondary">Ainda não há missões. Cria uma acima.</p>
+        <p className="text-sm text-text-secondary">Ainda não há missões. Cria a primeira em «Nova missão».</p>
       ) : list.length > 0 ? (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-2">
           {orderedBeltKeys.map((key) => {
             const group = byBelt.get(key)!;
             const label = beltLabel(key);
             return (
-              <section key={key}>
-                <h3 className="text-sm font-semibold text-text-secondary uppercase tracking-wide mb-2">
+              <details key={key} className="fold rounded-xl border border-border px-4">
+                <summary className="cursor-pointer min-h-[48px] flex items-center justify-between gap-3 text-sm font-semibold text-text-primary">
                   {label}
                   <span className="font-normal text-text-secondary normal-case ml-1">
                     ({group.length} {group.length === 1 ? "missão" : "missões"})
                   </span>
-                </h3>
-                <ul className="list-none p-0 m-0 flex flex-col gap-3">
+                </summary>
+                <ul className="list-none p-0 pb-4 m-0 flex flex-col gap-3">
                   {group.map((m) => (
                     <li
                       key={m.id}
@@ -163,7 +169,7 @@ export default async function AdminMissoesPage() {
                           </span>
                           {m.modality != null && (
                             <span className="text-xs px-2 py-0.5 rounded bg-bg border border-border text-text-secondary">
-                              {m.modality}
+                              {lessonModalityLabel(m.modality)}
                             </span>
                           )}
                           {m.minLevel != null && (
@@ -177,7 +183,7 @@ export default async function AdminMissoesPage() {
                     </li>
                   ))}
                 </ul>
-              </section>
+              </details>
             );
           })}
         </div>

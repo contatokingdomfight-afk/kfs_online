@@ -1,7 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { setSelectedSchool } from "@/lib/school-scope-actions";
 
 type Props = {
@@ -11,17 +11,21 @@ type Props = {
   allowAll: boolean;
 };
 
+/** Listas e relatórios que se mantêm abertos ao trocar de escola (o resto volta ao início). */
+const STAY_ON = ["/admin/dashboard", "/admin/dashboard/loja-academy", "/admin/documentos-adesao", "/admin/tribo", "/admin/turmas", "/admin/alunos", "/admin/a-tratar"];
+
 /** Seletor de escola no topo do backoffice (Admin Geral, ou staff com mais de uma escola). */
 export function SchoolPicker({ schools, selectedSchoolId, allowAll }: Props) {
   const router = useRouter();
+  const pathname = usePathname() ?? "";
   const [pending, startTransition] = useTransition();
 
   function handleChange(e: React.ChangeEvent<HTMLSelectElement>) {
     const value = e.target.value;
     startTransition(async () => {
       await setSelectedSchool(value);
-      // Volta sempre ao início: a página aberta pode mostrar dados (ou uma ficha) de outra escola.
-      router.push("/admin");
+      // Fora das listas volta ao início: a página aberta pode ser uma ficha de outra escola. Sem query: tira um `?school=` antigo.
+      router.push(STAY_ON.includes(pathname) ? pathname : "/admin");
       router.refresh();
     });
   }
@@ -33,7 +37,7 @@ export function SchoolPicker({ schools, selectedSchoolId, allowAll }: Props) {
       onChange={handleChange}
       disabled={pending}
       style={{
-        maxWidth: "min(220px, 36vw)",
+        maxWidth: "min(220px, calc(100vw - 252px))",
         minWidth: 0,
         textOverflow: "ellipsis",
         padding: "6px 10px",

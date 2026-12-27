@@ -11,7 +11,6 @@ import { AdminDashboardPeriodSkeleton } from "./AdminDashboardPeriodSkeleton";
 import { AdminDashboardPeriodContent } from "./AdminDashboardPeriodContent";
 import { AdminDashboardPeriodFilter } from "./_components/AdminDashboardPeriodFilter";
 import { getCachedResolvedAdminAccess } from "@/lib/permissions/get-cached-resolved";
-import { AdminSchoolFilter } from "../AdminSchoolFilter";
 import { getCachedSchools, getCachedModalityRefs } from "@/lib/cached-reference-data";
 import { hasAllV1AdminPermissions } from "@/lib/permissions/resolve";
 import { isGranularRestrictedDashboard } from "@/lib/permissions/paths";
@@ -46,7 +45,6 @@ export default async function AdminMetricsDashboardPage({ searchParams }: { sear
         <h1 style={{ margin: 0, fontSize: "clamp(20px, 5vw, 24px)", fontWeight: 600, color: "var(--text-primary)" }}>
           Relatórios
         </h1>
-        <AdminSchoolFilter schools={schools} currentSchoolId={schoolId} />
       </div>
 
       {fullDashboard ? (

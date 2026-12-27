@@ -1,5 +1,6 @@
 "use client";
 
+import { ADMIN_CHAT_TOGGLE_EVENT } from "./admin-chat-visibility";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { X, MessageCircle } from "lucide-react";
@@ -476,6 +477,11 @@ export function AdminChatWidget() {
     },
     [busy, pushUser, handleAnswer, router]
   );
+
+  useEffect(() => {
+    window.addEventListener(ADMIN_CHAT_TOGGLE_EVENT, handleToggle);
+    return () => window.removeEventListener(ADMIN_CHAT_TOGGLE_EVENT, handleToggle);
+  }, [handleToggle]);
 
   return (
     <div className="admin-chat-fab-wrap" data-open={open ? "true" : undefined}>

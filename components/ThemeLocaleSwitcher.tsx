@@ -66,9 +66,9 @@ export function ThemeLocaleSwitcher({
     variant === "inline"
       ? {
           display: "flex",
-          flexDirection: "column",
-          gap: 12,
-          padding: "12px 16px",
+          flexWrap: "wrap",
+          gap: "10px 16px",
+          padding: "10px 16px",
           marginTop: "auto",
           borderTop: "1px solid var(--border)",
         }

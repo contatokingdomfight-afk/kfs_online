@@ -1,3 +1,4 @@
+import { AdminChatHeaderButton } from "@/components/admin-chat/AdminChatHeaderButton";
 import { redirect } from "next/navigation";
 import { getCurrentDbUser } from "@/lib/auth/get-current-user";
 import { getThemeFromCookies, getLocaleFromCookies } from "@/lib/theme-locale-server";
@@ -72,6 +73,7 @@ export default async function AdminLayout({
             ) : scope.kind === "school" ? (
               <SchoolBadge name={scope.schools[0].name} />
             ) : null}
+            <AdminChatHeaderButton />
             <CoachNotificationBell locale={locale as "pt" | "en"} />
             <span className="hidden md:inline" style={{ fontSize: 12, color: "var(--text-secondary)" }}>Admin</span>
           </div>

@@ -1,3 +1,4 @@
+import { DEMO_SCHOOL_ID } from "@/lib/demo";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { calendarDateLisbon } from "@/lib/lesson-check-in-window";
 import { getCoachSchoolIds } from "@/lib/coach-schools";
@@ -133,6 +134,11 @@ export async function getTodayTrialClassesForAdmin(
     const validLessonIds = new Set((lessons ?? []).map((l) => l.id));
     // Sem aula não há escola: essas inscrições (do site) ficam só para a Sede.
     filtered = filtered.filter((t) => (t.lessonId ? validLessonIds.has(t.lessonId) : schoolId === SEDE_SCHOOL_ID));
+  } else if (filtered.length > 0) {
+    // «Todas»: fora as da Escola Demo (dados fictícios).
+    const { data: demo } = await supabase.from("Lesson").select("id").eq("schoolId", DEMO_SCHOOL_ID);
+    const demoIds = new Set((demo ?? []).map((l) => l.id as string));
+    filtered = filtered.filter((t) => !t.lessonId || !demoIds.has(t.lessonId));
   }
 
   return (await enrichWithLessonTimes(supabase, filtered)).sort(sortTrials);

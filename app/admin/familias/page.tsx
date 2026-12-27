@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { getSchoolScope, scopedSchoolIds } from "@/lib/school-scope";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -14,8 +15,16 @@ export default async function AdminFamiliasPage() {
 
   const result = getAdminClientOrNull();
   if (!result.client) return <AdminConfigMissing errorType={result.error} />;
-  await repairOrphanFamilyTitulars(result.client);
-  await backfillFamilyGroupTuitions(result.client);
+  // Reparações (titulares sem grupo, cobranças em falta): depois de responder, para não atrasar a página.
+  const client = result.client;
+  after(async () => {
+    try {
+      await repairOrphanFamilyTitulars(client);
+      await backfillFamilyGroupTuitions(client);
+    } catch (e) {
+      console.error("[admin/familias] reparação", e);
+    }
+  });
   const schoolIds = scopedSchoolIds(await getSchoolScope());
   const [groups, requests] = await Promise.all([
     listFamilyGroups(result.client, schoolIds),

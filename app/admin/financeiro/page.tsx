@@ -48,7 +48,13 @@ export default async function AdminFinanceiroReceberPage({ searchParams }: { sea
   const autoActive = autoRows.filter((r) => r.state === "ACTIVE");
   const autoOverdue = autoRows.filter((r) => r.state === "OVERDUE").length;
   const autoMonthly = autoActive.reduce((t, r) => t + Number(r.amount), 0);
-  const lateTotal = items.filter((i) => i.group === "older").reduce((a, i) => a + i.amount, 0);
+  // Em atraso = já passou o dia de pagamento do aluno (deste mês ou de meses anteriores), a mesma regra de «Hoje»: sem inativos nem pausas.
+  for (const i of items) if (i.kind === "TUITION" && i.dueDate) i.group = i.overdue ? "older" : "month";
+  items.sort((a, b) => Number(b.group === "older") - Number(a.group === "older"));
+  const lateItems = items.filter((i) => i.group === "older");
+  const lateTotal = lateItems.reduce((a, i) => a + i.amount, 0);
+  const lateStudents = new Set(lateItems.map((i) => i.studentId)).size;
+  const notGenerated = lateItems.filter((i) => !i.paymentId).reduce((a, i) => a + i.amount, 0);
 
   const toReceive = items.reduce((a, i) => a + i.amount, 0);
   const alerts = await loadAlerts(supabase, scope, schoolIds, currentMonth);
@@ -58,7 +64,7 @@ export default async function AdminFinanceiroReceberPage({ searchParams }: { sea
       <FinanceAlerts alerts={alerts} />
       <FinanceKpis>
         <FinanceKpi label="Por receber" value={eur(toReceive)} sub={`${items.length} ${items.length === 1 ? "pagamento" : "pagamentos"}`} />
-        <FinanceKpi label="Em atraso" value={eur(lateTotal)} sub="meses anteriores" dot="neg" valueTone={lateTotal > 0 ? "neg" : undefined} />
+        <FinanceKpi label="Em atraso" value={eur(lateTotal)} sub={`${lateStudents} ${lateStudents === 1 ? "aluno" : "alunos"}${notGenerated > 0 ? ` · ${eur(notGenerated)} ainda sem cobrança criada` : " · já passou o dia de pagamento"}`} dot="neg" valueTone={lateTotal > 0 ? "neg" : undefined} />
         <FinanceKpi label={`Recebido em ${monthLabelPt(referenceMonth)}`} value={eur(overview.revenueCurrentMonth)} sub="mensalidades, seguros e matrículas" dot="pos" valueTone="pos" />
       </FinanceKpis>
 
@@ -77,7 +83,7 @@ export default async function AdminFinanceiroReceberPage({ searchParams }: { sea
           </h3>
           <FindStudentToPay referenceMonth={referenceMonth} />
         </div>
-        <PorReceberList items={items} groupTitles={{ older: "Em atraso", month: "Mensalidades deste mês" }} emptyText="🥋 Tudo em dia ✓ — ninguém deve nada. Bom treino!" />
+        <PorReceberList items={items} groupTitles={{ older: "Em atraso", month: "Outras mensalidades (no prazo, em pausa ou de inativos)" }} emptyText="🥋 Tudo em dia ✓ — ninguém deve nada. Bom treino!" />
         <p style={{ margin: 0, fontSize: 12, color: "var(--text-secondary)" }}>
           «Recebido» regista o valor indicado com a forma de pagamento escolhida (nas encomendas, confirma o pagamento como em Loja → Encomendas). Para outro valor, usa «Outro valor»; para vários meses de uma vez, «Vários meses».
         </p>
