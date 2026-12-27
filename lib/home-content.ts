@@ -30,7 +30,7 @@ export const homeContent = {
     heroSubheadline: "Primeira aula experimental gratuita, mesmo que nunca tenhas treinado. Turmas para iniciantes e avançados, e aulas Kids. Treino, disciplina e propósito — ao teu ritmo, desde o primeiro dia.",
     ctaStart: "Marcar aula experimental gratuita",
     ctaViewTrainings: "Ver planos",
-    heroProofReviews: "5,0 · 38 avaliações no Google",
+    heroProofReviews: "5,0 · 39 avaliações no Google",
     heroProofPlace: "Algueirão-Mem Martins, Sintra",
     whatsappLabel: "Dúvidas? WhatsApp",
 
@@ -38,7 +38,7 @@ export const homeContent = {
     statsYears: "20+ anos",
     statsYearsLabel: "de experiência",
     statsStudents: "5,0 ★",
-    statsStudentsLabel: "38 avaliações no Google",
+    statsStudentsLabel: "39 avaliações no Google",
     statsMethod: "Metodologia",
     statsMethodLabel: "estruturada",
     statsModalities: "Muay Thai, Jiu-Jitsu e Kids",
@@ -167,7 +167,7 @@ export const homeContent = {
         name: "Família Brother",
       },
     ],
-    testimonialsGoogleCta: "Ver todas as avaliações no Google (5,0 ★ · 38 avaliações)",
+    testimonialsGoogleCta: "Ver todas as avaliações no Google (5,0 ★ · 39 avaliações)",
 
     // FAQ
     faqTitle: "Perguntas frequentes",
@@ -280,7 +280,7 @@ export const homeContent = {
     heroSubheadline: "Your first trial class is free, even if you've never trained. Beginner and advanced classes, plus Kids classes. Training, discipline and purpose — at your own pace, from day one.",
     ctaStart: "Book a free trial class",
     ctaViewTrainings: "See plans",
-    heroProofReviews: "5.0 · 38 reviews on Google",
+    heroProofReviews: "5.0 · 39 reviews on Google",
     heroProofPlace: "Algueirão-Mem Martins, Sintra",
     whatsappLabel: "Questions? WhatsApp",
 
@@ -409,7 +409,7 @@ export const homeContent = {
         name: "Família Brother",
       },
     ],
-    testimonialsGoogleCta: "See all reviews on Google (5.0 ★ · 38 reviews)",
+    testimonialsGoogleCta: "See all reviews on Google (5.0 ★ · 39 reviews)",
 
     faqTitle: "Frequently asked questions",
     faqItems: [

@@ -26,7 +26,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(getPublicOrigin()),
   title: "PM Team",
   description:
-    "Escola de artes marciais em Algueirão-Mem Martins, Sintra: Muay Thai, Boxe e Kickboxing para adultos e crianças. Marca a tua aula experimental.",
+    "Escola de artes marciais em Algueirão-Mem Martins, Sintra: Muay Thai e Jiu-Jitsu para adultos e crianças. Marca a tua aula experimental.",
   openGraph: {
     siteName: "PM Team",
     locale: "pt_PT",
