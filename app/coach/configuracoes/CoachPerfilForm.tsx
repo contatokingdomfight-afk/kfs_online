@@ -188,7 +188,7 @@ export function CoachPerfilForm({ initial, locale, hasCoachRow, publicProfileUrl
                 href={publicProfileUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                style={{ fontSize: 13, fontWeight: 600, color: "var(--primary)" }}
+                style={{ fontSize: 13, fontWeight: 600, color: "var(--primary-text)" }}
               >
                 {locale === "pt" ? "Ver o meu perfil público →" : "View my public profile →"}
               </a>

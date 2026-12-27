@@ -123,6 +123,7 @@ export function SignUpForm({ initialLocale, initialNext }: { initialLocale: Loca
           <input
             type="text"
             placeholder={t("signUpFullNamePlaceholder")}
+              aria-label={t("signUpFullNamePlaceholder")}
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
@@ -132,6 +133,7 @@ export function SignUpForm({ initialLocale, initialNext }: { initialLocale: Loca
           <input
             type="email"
             placeholder={t("email")}
+              aria-label={t("email")}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
@@ -141,6 +143,7 @@ export function SignUpForm({ initialLocale, initialNext }: { initialLocale: Loca
             <input
               type={showPassword ? "text" : "password"}
               placeholder={t("passwordPlaceholder")}
+              aria-label={t("passwordPlaceholder")}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
@@ -184,11 +187,11 @@ export function SignUpForm({ initialLocale, initialNext }: { initialLocale: Loca
             />
             <span className="text-mobile-sm" style={{ color: "var(--text-secondary)", lineHeight: 1.45 }}>
               {initialLocale === "en" ? "I have read and accept the " : "Li e aceito os "}
-              <Link href="/termos" className="font-semibold" style={{ color: "var(--primary)" }} target="_blank">
+              <Link href="/termos" className="font-semibold" style={{ color: "var(--primary-text)" }} target="_blank">
                 {initialLocale === "en" ? "Terms of Service" : "Termos de Serviço"}
               </Link>
               {initialLocale === "en" ? " and the " : " e a "}
-              <Link href="/privacidade" className="font-semibold" style={{ color: "var(--primary)" }} target="_blank">
+              <Link href="/privacidade" className="font-semibold" style={{ color: "var(--primary-text)" }} target="_blank">
                 {initialLocale === "en" ? "Privacy Policy" : "Política de Privacidade"}
               </Link>
               .
@@ -216,13 +219,13 @@ export function SignUpForm({ initialLocale, initialNext }: { initialLocale: Loca
           <Link
             href={initialNext && initialNext.startsWith("/") ? `/sign-in?next=${encodeURIComponent(initialNext)}` : "/sign-in"}
             className="font-semibold"
-            style={{ color: "var(--primary)" }}
+            style={{ color: "var(--primary-text)" }}
           >
             {t("signIn")}
           </Link>
         </p>
         <p className="text-mobile-base text-center mt-3" style={{ color: "var(--text-secondary)" }}>
-          <Link href="/auth/forgot-password" style={{ color: "var(--primary)", textDecoration: "none" }}>
+          <Link href="/auth/forgot-password" style={{ color: "var(--primary-text)", textDecoration: "none" }}>
             {t("loginTrouble")}
           </Link>
         </p>

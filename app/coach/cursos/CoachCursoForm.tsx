@@ -13,7 +13,7 @@ const CATEGORIES = [
 const MODALITIES = [
   { value: "", label: "— Qualquer / Geral" },
   { value: "MUAY_THAI", label: "Muay Thai" },
-  { value: "BOXING", label: "Boxing" },
+  { value: "BOXING", label: "Boxe" },
   { value: "KICKBOXING", label: "Kickboxing" },
   { value: "MMA", label: "MMA" },
 ] as const;
@@ -138,7 +138,7 @@ export function CoachCursoForm({
       </label>
 
       <div style={{ padding: "clamp(12px, 3vw, 14px)", background: "var(--surface)", borderRadius: "var(--radius-md)", fontSize: 13, color: "var(--text-secondary)" }}>
-        O curso ficará em revisão após a criação. O administrador da KFS irá ativá-lo após verificação.
+        O curso ficará em revisão após a criação. O administrador da PM Team irá ativá-lo após verificação.
       </div>
 
       {state?.error && (

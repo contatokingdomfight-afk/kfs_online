@@ -3,7 +3,7 @@ import { getCurrentDbUser } from "@/lib/auth/get-current-user";
 import { redirect } from "next/navigation";
 import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { AdminConfigMissing } from "@/components/AdminConfigMissing";
-import { MODALITY_LABELS } from "@/lib/lesson-utils";
+import { lessonModalityLabel } from "@/lib/lesson-utils";
 
 const CATEGORY_LABELS: Record<string, string> = {
   TECHNIQUE: "Técnica",
@@ -68,7 +68,7 @@ export default async function AdminCursosPage() {
 
       {list.length === 0 ? (
         <p style={{ color: "var(--text-secondary)", fontSize: "clamp(15px, 3.8vw, 17px)" }}>
-          Ainda não há cursos. Cadastre o primeiro em &quot;Novo curso&quot;.
+          Ainda não há cursos. Cria o primeiro em &quot;Novo curso&quot;.
         </p>
       ) : (
         <ul
@@ -123,14 +123,14 @@ export default async function AdminCursosPage() {
                   </span>
                   {c.modality && (
                     <span style={{ fontSize: "clamp(13px, 3.2vw, 15px)", color: "var(--text-secondary)" }}>
-                      {MODALITY_LABELS[c.modality] ?? c.modality}
+                      {lessonModalityLabel(c.modality)}
                     </span>
                   )}
                   {c.level && (
                     <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>{LEVEL_LABELS[c.level] ?? c.level}</span>
                   )}
                   {c.included_in_digital_plan && (
-                    <span style={{ fontSize: 12, color: "var(--primary)" }}>Incl. plano digital</span>
+                    <span style={{ fontSize: 12, color: "var(--primary-text)" }}>Incl. plano digital</span>
                   )}
                   {c.available_for_purchase && c.price != null && (
                     <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>

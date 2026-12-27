@@ -142,7 +142,7 @@ export function PrimeiroPagamentoForm({
                   Plano: {r.planName ?? "—"}
                   {r.priceMonthly > 0 && <> · {r.priceMonthly.toFixed(2)} €/mês</>}
                   {r.hasPendingOnboarding && (
-                    <span style={{ display: "block", color: "var(--primary)", fontWeight: 500, marginTop: 4 }}>
+                    <span style={{ display: "block", color: "var(--primary-text)", fontWeight: 500, marginTop: 4 }}>
                       Pagamentos de inscrição pendentes
                     </span>
                   )}

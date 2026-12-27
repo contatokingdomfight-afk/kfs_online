@@ -525,7 +525,7 @@ export const KINGDOM_MUAY_THAI_GRADES: SeedGrade[] = [
         "Gestão de turmas",
         "Segurança no tatame",
         "Primeiros socorros aplicados às artes marciais",
-        "Planejamento de treino",
+        "Planeamento de treino",
         "Avaliação de atletas",
       ],
       FISICO: [

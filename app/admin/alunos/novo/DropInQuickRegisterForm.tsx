@@ -11,7 +11,7 @@ import {
   formatDropInPriceEur,
   type DropInPricingContext,
 } from "@/lib/drop-in-sessions-pricing";
-import { MODALITY_LABELS } from "@/lib/lesson-utils";
+import { lessonModalityLabel } from "@/lib/lesson-utils";
 import { currentReferenceMonthLisbon } from "@/lib/lisbon-payment-dates";
 
 const MODALITIES = ["MUAY_THAI", "BOXING", "KICKBOXING", "MMA"] as const;
@@ -122,7 +122,7 @@ export function DropInQuickRegisterForm({
               <option value="">Escolher modalidade</option>
               {MODALITIES.map((m) => (
                 <option key={m} value={m}>
-                  {MODALITY_LABELS[m] ?? m}
+                  {lessonModalityLabel(m)}
                 </option>
               ))}
             </select>

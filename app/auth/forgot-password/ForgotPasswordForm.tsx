@@ -46,6 +46,7 @@ export function ForgotPasswordForm({ initialLocale }: { initialLocale: Locale })
             type="email"
             name="email"
             placeholder={t("email")}
+              aria-label={t("email")}
             required
             autoComplete="email"
             className="input"
@@ -62,7 +63,7 @@ export function ForgotPasswordForm({ initialLocale }: { initialLocale: Locale })
           </button>
         </form>
         <p className="text-mobile-base text-center mt-6" style={{ color: "var(--text-secondary)" }}>
-          <Link href="/sign-in" className="font-semibold" style={{ color: "var(--primary)" }}>
+          <Link href="/sign-in" className="font-semibold" style={{ color: "var(--primary-text)" }}>
             {t("forgotPasswordBackToSignIn")}
           </Link>
         </p>

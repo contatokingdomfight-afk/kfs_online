@@ -44,7 +44,7 @@ export default async function ResultadoCandidatoPage({ params }: { params: Promi
         </div>
         <p style={{ margin: "6px 0 0", display: "flex", alignItems: "center", gap: 8, fontSize: "var(--text-sm)", color: "var(--text-secondary)", flexWrap: "wrap" }}>
           {placement ? (
-            <strong style={{ color: "var(--primary)" }}>🧭 Nivelamento</strong>
+            <strong style={{ color: "var(--primary-text)" }}>🧭 Nivelamento</strong>
           ) : (
             <>
               Exame para <BeltSwatch colors={sheet.targetGrade.colors} width={32} height={10} modality={event.modalityCode} />
@@ -101,7 +101,7 @@ export default async function ResultadoCandidatoPage({ params }: { params: Promi
                 {event.status === "SCHEDULED" && (
                   <>
                     {" · "}
-                    <Link href={`/coach/graduacao/${eventId}/avaliar/${candidateId}`} style={{ color: "var(--primary)", fontWeight: 600 }}>
+                    <Link href={`/coach/graduacao/${eventId}/avaliar/${candidateId}`} style={{ color: "var(--primary-text)", fontWeight: 600 }}>
                       Continuar a avaliar
                     </Link>
                   </>
@@ -131,7 +131,7 @@ export default async function ResultadoCandidatoPage({ params }: { params: Promi
             <p style={{ margin: "4px 0 0", fontSize: "var(--text-sm)", color: "var(--text-secondary)" }}>
               Completa a ficha para poder aprovar.{" "}
               {event.status === "SCHEDULED" && (
-                <Link href={`/coach/graduacao/${eventId}/avaliar/${candidateId}`} style={{ color: "var(--primary)", fontWeight: 600 }}>
+                <Link href={`/coach/graduacao/${eventId}/avaliar/${candidateId}`} style={{ color: "var(--primary-text)", fontWeight: 600 }}>
                   Continuar a avaliar
                 </Link>
               )}

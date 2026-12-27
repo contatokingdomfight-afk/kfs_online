@@ -20,7 +20,7 @@ export async function LegalPageShell({ title, children, updatedAt, locale = "pt"
         }}
       >
         <div style={{ padding: "16px clamp(16px, 4vw, 24px) 0" }}>
-          <Link href="/" style={{ color: "var(--primary)", textDecoration: "none", fontWeight: 600, fontSize: 15 }}>
+          <Link href="/" style={{ color: "var(--primary-text)", textDecoration: "none", fontWeight: 600, fontSize: 15 }}>
             ← PM Team
           </Link>
         </div>

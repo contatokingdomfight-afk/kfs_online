@@ -169,7 +169,7 @@ export function IngressoValidator({
       </p>
 
       {done ? (
-        <p style={{ margin: 0, fontSize: 15, fontWeight: 600, color: "var(--primary)" }}>{t("eventValidateDoneSuccess")}</p>
+        <p style={{ margin: 0, fontSize: 15, fontWeight: 600, color: "var(--primary-text)" }}>{t("eventValidateDoneSuccess")}</p>
       ) : (
         <>
           <button type="button" className="btn btn-primary" style={{ width: "100%", minHeight: 44 }} disabled={pending} onClick={onRedeem}>

@@ -40,7 +40,7 @@ import type { BeltTimeGateInfo } from "@/lib/xp-missions";
 import { getRankInfoForStudent } from "@/lib/get-rank-info";
 import { getApplicableMissionTemplates } from "@/lib/missions";
 import { getCachedModalityRefs } from "@/lib/cached-reference-data";
-import { MODALITY_LABELS } from "@/lib/lesson-utils";
+import { lessonModalityLabel } from "@/lib/lesson-utils";
 import { getAchievementUnlockContext, getAchievementsWithStatus } from "@/lib/achievements";
 import type { AchievementWithStatus } from "@/lib/achievements";
 import type { DimensionScore, CriterionScoreItem } from "@/lib/evaluation-results-data";
@@ -239,7 +239,7 @@ export default async function DashboardPerformancePage() {
       rankInfo = athleteState.rankInfo;
       const { data: student } = await supabase.from("Student").select("primaryModality, planId").eq("id", studentId).single();
       const primaryModality = (student?.primaryModality as string | null) ?? null;
-      primaryModalityLabel = primaryModality ? (modalityLabels.get(primaryModality) ?? MODALITY_LABELS[primaryModality] ?? primaryModality) : "Todas as modalidades";
+      primaryModalityLabel = primaryModality ? (modalityLabels.get(primaryModality) ?? lessonModalityLabel(primaryModality)) : "Todas as modalidades";
       customMissions = (
         await getApplicableMissionTemplates(
           supabase,
@@ -428,7 +428,7 @@ export default async function DashboardPerformancePage() {
                   <p className="m-0 text-center text-xs sm:text-left">
                     <Link
                       href="/dashboard/ficha-fisica"
-                      className="font-medium text-[var(--primary)] no-underline hover:underline"
+                      className="font-medium text-[var(--primary-text)] no-underline hover:underline"
                     >
                       {t("perfLinkFullPhysicalFicha")}
                     </Link>

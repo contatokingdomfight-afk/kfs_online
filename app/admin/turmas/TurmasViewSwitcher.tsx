@@ -78,7 +78,7 @@ export function TurmasViewSwitcher({
             {prevWeek && (
               <Link
                 href={`${base}?view=semana&week=${prevWeek}${ss}`}
-                className="whitespace-nowrap text-[clamp(13px,3.2vw,15px)] text-[var(--primary)] no-underline"
+                className="whitespace-nowrap text-[clamp(13px,3.2vw,15px)] text-[var(--primary-text)] no-underline"
               >
                 ← Semana anterior
               </Link>
@@ -86,7 +86,7 @@ export function TurmasViewSwitcher({
             {nextWeek && (
               <Link
                 href={`${base}?view=semana&week=${nextWeek}${ss}`}
-                className="whitespace-nowrap text-[clamp(13px,3.2vw,15px)] text-[var(--primary)] no-underline"
+                className="whitespace-nowrap text-[clamp(13px,3.2vw,15px)] text-[var(--primary-text)] no-underline"
               >
                 Próxima semana →
               </Link>

@@ -11,7 +11,7 @@ export function ModalidadesHeader({ hubLabel, breadcrumbLabel, locale = "pt" }: 
   return (
     <header className="border-b border-[var(--border)] bg-[var(--bg)]">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-4 sm:px-6 lg:px-8">
-        <Link href="/" className="text-sm font-semibold text-[var(--primary)] transition-opacity hover:opacity-80">
+        <Link href="/" className="text-sm font-semibold text-[var(--primary-text)] transition-opacity hover:opacity-80">
           ← PM Team
         </Link>
         <span className="text-[var(--text-secondary)]" aria-hidden>
@@ -19,7 +19,7 @@ export function ModalidadesHeader({ hubLabel, breadcrumbLabel, locale = "pt" }: 
         </span>
         <Link
           href="/modalidades"
-          className="text-sm text-[var(--text-secondary)] transition-colors hover:text-[var(--primary)]"
+          className="text-sm text-[var(--text-secondary)] transition-colors hover:text-[var(--primary-text)]"
         >
           {hubLabel}
         </Link>

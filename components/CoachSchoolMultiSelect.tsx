@@ -78,7 +78,7 @@ export function CoachSchoolMultiSelect({
                       fontWeight: 700,
                       textTransform: "uppercase",
                       letterSpacing: "0.04em",
-                      color: "var(--primary)",
+                      color: "var(--primary-text)",
                     }}
                   >
                     Principal

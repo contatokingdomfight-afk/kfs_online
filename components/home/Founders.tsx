@@ -36,15 +36,15 @@ function FounderCard({ name, role, imageSrc, bio }: FounderCardProps) {
             sizes="128px"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-[var(--primary)]/20 text-4xl font-bold text-[var(--primary)]">
+          <div className="flex h-full w-full items-center justify-center bg-[var(--primary)]/20 text-4xl font-bold text-[var(--primary-text)]">
             {name.charAt(0)}
           </div>
         )}
       </div>
       <h3 className="mt-4 font-semibold text-[var(--text-primary)]">{name}</h3>
-      <p className="mt-1 text-sm font-medium text-[var(--primary)]">{role}</p>
+      <p className="mt-1 text-sm font-medium text-[var(--primary-text)]">{role}</p>
       {bio && (
-        <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
+        <p className="mt-3 text-left text-sm leading-relaxed text-[var(--text-secondary)]">
           {bio}
         </p>
       )}
@@ -69,7 +69,7 @@ export function Founders({ content }: { content: Content }) {
   ];
 
   return (
-    <section className="border-t border-[var(--border)] py-16 sm:py-24">
+    <section className="border-t border-[var(--border)] py-10 sm:py-24">
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
         <h2 className="text-center text-2xl font-bold text-[var(--text-primary)] sm:text-3xl">
           {content.foundersTitle}
@@ -89,7 +89,7 @@ export function Founders({ content }: { content: Content }) {
         </div>
 
         {/* Cards dos fundadores */}
-        <div className="mt-12 grid gap-8 sm:grid-cols-2">
+        <div className="mt-8 grid gap-4 sm:mt-12 sm:grid-cols-2 sm:gap-8">
           {founders.map((founder, i) => (
             <FounderCard key={i} {...founder} />
           ))}

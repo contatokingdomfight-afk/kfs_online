@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentStudentId } from "@/lib/auth/get-current-student";
 import { getLocaleFromCookies } from "@/lib/theme-locale-server";
 import { getTranslations } from "@/lib/i18n";
-import { MODALITY_LABELS } from "@/lib/lesson-utils";
+import { lessonModalityLabel } from "@/lib/lesson-utils";
 import { extractYouTubeVideoId } from "@/lib/youtube-embed";
 import { BibliotecaFilters } from "./BibliotecaFilters";
 
@@ -252,7 +252,7 @@ export default async function BibliotecaPage({ searchParams }: Props) {
                     </span>
                     {c.modality && (
                       <span style={{ fontSize: 11, padding: "2px 8px", borderRadius: 999, border: "1px solid var(--border)", color: "var(--text-secondary)" }}>
-                        {MODALITY_LABELS[c.modality] ?? c.modality}
+                        {lessonModalityLabel(c.modality)}
                       </span>
                     )}
                     {c.level && (
@@ -284,7 +284,7 @@ export default async function BibliotecaPage({ searchParams }: Props) {
                         {c.lessonCount} {pt ? (c.lessonCount === 1 ? "aula" : "aulas") : c.lessonCount === 1 ? "lesson" : "lessons"}
                       </span>
                     )}
-                    <span style={{ marginLeft: "auto", fontWeight: 700, color: c.hasAccess || c.canOpen ? "var(--primary)" : "var(--text-secondary)" }}>
+                    <span style={{ marginLeft: "auto", fontWeight: 700, color: c.hasAccess || c.canOpen ? "var(--primary-text)" : "var(--text-secondary)" }}>
                       {c.hasAccess
                         ? c.donePct >= 100
                           ? pt

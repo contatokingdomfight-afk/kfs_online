@@ -5,6 +5,7 @@
  * Só reescreve URLs públicos do Storage (*.supabase.co/storage/v1/object/public/…); o resto fica igual.
  */
 
+/** Só q=75 é aceite por omissão (`images.qualities`); outro valor dá 400 na Cloudflare e a foto não abre. */
 /** Larguras aceites pelo /_next/image por omissão (imageSizes + deviceSizes do Next). */
 const ALLOWED_WIDTHS = [16, 32, 48, 64, 96, 128, 256, 384, 640, 750, 828, 1080, 1200, 1920, 2048, 3840];
 
@@ -22,14 +23,14 @@ function snapWidth(w: number): number {
 }
 
 /** URL otimizado para mostrar com a largura dada (em px reais). */
-export function optimizedImageSrc(url: string | null | undefined, width: number, quality = 70): string {
+export function optimizedImageSrc(url: string | null | undefined, width: number, quality = 75): string {
   if (!url) return "";
   if (!isSupabasePublicStorage(url)) return url;
   return `/_next/image?url=${encodeURIComponent(url)}&w=${snapWidth(width)}&q=${quality}`;
 }
 
 /** srcSet 1x/2x para uma imagem mostrada com `cssWidth` px. */
-export function optimizedImageSrcSet(url: string | null | undefined, cssWidth: number, quality = 70): string | undefined {
+export function optimizedImageSrcSet(url: string | null | undefined, cssWidth: number, quality = 75): string | undefined {
   if (!url || !isSupabasePublicStorage(url)) return undefined;
   return `${optimizedImageSrc(url, cssWidth, quality)} 1x, ${optimizedImageSrc(url, cssWidth * 2, quality)} 2x`;
 }

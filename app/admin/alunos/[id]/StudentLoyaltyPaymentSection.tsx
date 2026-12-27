@@ -145,7 +145,7 @@ export async function StudentLoyaltyPaymentSection({ supabase, studentId, phone,
               </form>
             )}
           </div>
-          <Link href={`/admin/alunos/${studentId}/plano-seguro`} style={{ display: "inline-block", marginTop: 6, color: "var(--primary)", fontWeight: 700, fontSize: 13, textDecoration: "none" }}>
+          <Link href={`/admin/alunos/${studentId}/plano-seguro`} style={{ display: "inline-block", marginTop: 6, color: "var(--primary-text)", fontWeight: 700, fontSize: 13, textDecoration: "none" }}>
             Registar pagamento à mão →
           </Link>
         </section>

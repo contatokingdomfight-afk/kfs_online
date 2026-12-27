@@ -8,7 +8,7 @@ import {
   GENERAL_PERFORMANCE_AXES,
   getAttendanceByModality,
 } from "@/lib/performance-utils";
-import { MODALITY_LABELS } from "@/lib/lesson-utils";
+import { lessonModalityLabel } from "@/lib/lesson-utils";
 import { getCachedModalityRefs } from "@/lib/cached-reference-data";
 import { buildEvaluationResultsFromAthleteEvaluations } from "@/lib/build-performance-evaluation-results";
 import { normalizePhysicalFormDataJson } from "@/lib/illustrative-body-silhouette";
@@ -146,7 +146,7 @@ export async function PerformanceStatsSection({ studentId }: Props) {
               .sort((a, b) => b[1] - a[1])
               .map(([mod, count]) => (
                 <li key={mod}>
-                  {MODALITY_LABELS[mod] ?? mod}: {count}
+                  {lessonModalityLabel(mod)}: {count}
                 </li>
               ))}
           </ul>

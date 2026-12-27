@@ -7,7 +7,7 @@ import { createPresenceConfirmedNotification } from "@/lib/notifications/in-app"
 import { sendCheckInConfirmation } from "@/lib/notifications/email";
 import { getPlanAccess } from "@/lib/plan-access";
 import { getMonthlyCheckInLimit } from "@/lib/monthly-checkin-limit";
-import { MODALITY_LABELS } from "@/lib/lesson-utils";
+import { lessonModalityLabel } from "@/lib/lesson-utils";
 import {
   isWithinLessonCheckInWindow,
   lessonCheckInWindowEnd,
@@ -91,7 +91,7 @@ export async function performCheckIn(
       return { error: "Modalidade não definida na tua ficha. Contacta a receção." };
     }
     if (lessonData.modality !== dropInModality) {
-      const modLabel = MODALITY_LABELS[dropInModality] ?? dropInModality;
+      const modLabel = lessonModalityLabel(dropInModality);
       return { error: "Só podes fazer check-in na tua modalidade (" + modLabel + ") ou em aulas livres." };
     }
   }
@@ -145,7 +145,7 @@ export async function performCheckIn(
     lessonData.modality !== studentPrimaryModality &&
     !planAccess.extraModalities.includes(lessonData.modality)
   ) {
-    const modLabel = MODALITY_LABELS[studentPrimaryModality] ?? studentPrimaryModality;
+    const modLabel = lessonModalityLabel(studentPrimaryModality);
     return { error: "Só podes fazer check-in na tua modalidade (" + modLabel + ") ou em aulas livres." };
   }
 

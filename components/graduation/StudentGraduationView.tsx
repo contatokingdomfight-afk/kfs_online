@@ -516,7 +516,7 @@ function ConvocationBanner({
       style={{ borderColor: "var(--primary)", background: "color-mix(in srgb, var(--primary) 10%, transparent)" }}
       aria-labelledby="convocatoria"
     >
-      <p className={eyebrow} id="convocatoria" style={{ color: "var(--primary)" }}>
+      <p className={eyebrow} id="convocatoria" style={{ color: "var(--primary-text)" }}>
         Estás convocado
       </p>
       <p className="m-0 mt-2 text-lg font-bold text-text-primary">{convocation.isPlacement ? "Exame de nivelamento" : `Exame para ${convocation.gradeName}`}</p>

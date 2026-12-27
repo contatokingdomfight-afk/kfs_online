@@ -140,7 +140,7 @@ export function CourseContentViewer({
               <div style={{ padding: "14px 16px", borderBottom: "1px solid var(--border)", display: "flex", flexDirection: "column", gap: 8 }}>
                 <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <span style={{ display: "block", fontSize: 11, fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--primary)" }}>
+                    <span style={{ display: "block", fontSize: 11, fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--primary-text)" }}>
                       Módulo {idx + 1}
                     </span>
                     <h3 style={{ margin: "2px 0 0", fontSize: "clamp(16px, 4vw, 18px)", fontWeight: 800, color: "var(--text-primary)", lineHeight: 1.3 }}>
@@ -313,7 +313,7 @@ export function CourseContentViewer({
                   {!lockedPreview &&
                     studentId &&
                     (completedModuleSet.has(mod.id) ? (
-                      <span style={{ fontSize: 14, color: "var(--primary)", fontWeight: 500, display: "inline-flex", alignItems: "center", gap: 4 }}><CheckCircle2 size={14} aria-hidden />Concluído</span>
+                      <span style={{ fontSize: 14, color: "var(--primary-text)", fontWeight: 500, display: "inline-flex", alignItems: "center", gap: 4 }}><CheckCircle2 size={14} aria-hidden />Concluído</span>
                     ) : (
                       <ConcluirModuloButton moduleId={mod.id} courseId={courseId} />
                     ))}

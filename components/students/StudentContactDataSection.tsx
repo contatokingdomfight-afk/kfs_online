@@ -19,7 +19,7 @@ function Row({
       <dt style={{ margin: 0, fontSize: 12, fontWeight: 600, color: "var(--text-secondary)" }}>{label}</dt>
       <dd style={{ margin: 0, fontSize: 14, color: "var(--text-primary)", lineHeight: 1.5, wordBreak: "break-word" }}>
         {href ? (
-          <a href={href} style={{ color: "var(--primary)", textDecoration: "none" }}>
+          <a href={href} style={{ color: "var(--primary-text)", textDecoration: "none" }}>
             {v}
           </a>
         ) : (

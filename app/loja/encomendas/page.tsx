@@ -33,7 +33,7 @@ export default async function LojaMinhasEncomendasPage() {
         <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800 }}>As minhas encomendas</h1>
         {orders.length === 0 ? (
           <p style={{ color: "var(--text-secondary)", fontSize: 14 }}>
-            Ainda não tens encomendas. <Link href="/loja" style={{ color: "var(--primary)", fontWeight: 600 }}>Ver a loja</Link>
+            Ainda não tens encomendas. <Link href="/loja" style={{ color: "var(--primary-text)", fontWeight: 600 }}>Ver a loja</Link>
           </p>
         ) : (
           <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 8 }}>

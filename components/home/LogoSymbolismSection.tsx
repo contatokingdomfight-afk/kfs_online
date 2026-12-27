@@ -141,7 +141,7 @@ export function LogoSymbolismSection({ content }: { content: HomeContent }) {
 
   return (
     <section
-      className="relative border-t border-red-900/25 bg-gradient-to-b from-[#070708] via-[#0c0c10] to-[#050506] py-16 sm:py-24"
+      className="relative border-t border-red-900/25 bg-gradient-to-b from-[#070708] via-[#0c0c10] to-[#050506] py-10 sm:py-24"
       aria-labelledby={`${uid}-heading`}
     >
       <div

@@ -1,7 +1,7 @@
 import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
 import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { getCachedLocations, getCachedModalityRefs, getCachedSchools } from "@/lib/cached-reference-data";
-import { MODALITY_LABELS } from "@/lib/lesson-utils";
+import { lessonModalityLabel } from "@/lib/lesson-utils";
 import {
   PUBLIC_SCHEDULE_WEEKDAYS,
   weekdayLabelForPublicSchedule,
@@ -84,7 +84,7 @@ async function fetchPublicWeeklySchedule(): Promise<PublicSchoolSchedule[]> {
     const publicLabel =
       wd === 6 && r.modality === "MMA"
         ? "Treino para competição"
-        : (modalityLabelByCode.get(r.modality) ?? MODALITY_LABELS[r.modality] ?? r.modality);
+        : (modalityLabelByCode.get(r.modality) ?? lessonModalityLabel(r.modality));
 
     sched.lessonsByWeekday[wd].push({
       id: r.id,

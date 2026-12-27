@@ -153,7 +153,7 @@ export function SwipeCarousel({
           >
             <div className="flex items-center gap-3">
               {p.icon ? (
-                <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--bg)] text-[var(--primary)]">
+                <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--bg)] text-[var(--primary-text)]">
                   {p.icon}
                 </span>
               ) : null}

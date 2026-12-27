@@ -56,13 +56,7 @@ export async function HomePageView({ locale }: { locale: "pt" | "en" }) {
       <Hero content={content} />
       <CampaignBand campaign={campaign} />
       <WhatsAppFloatingButton label={content.whatsappLabel} />
-      <HomePwaInstallBand locale={locale} title={content.pwaBandTitle} subtitle={content.pwaBandSub} />
       <Stats content={content} />
-      <HowItWorks content={content} />
-      <TribePhotoMarquee
-        content={{ tribeGalleryEyebrow: content.tribeGalleryEyebrow, tribeGalleryTitle: content.tribeGalleryTitle }}
-        photos={tribePhotos}
-      />
       <Plans
         plans={publicPlans}
         plansTitle={content.plansTitle}
@@ -77,14 +71,20 @@ export async function HomePageView({ locale }: { locale: "pt" | "en" }) {
         familyPlanNote={content.familyPlanNote}
       />
       <WeeklyScheduleSection content={content} schedule={weeklySchedule} locale={locale} />
-      <YouTubeShortsSection content={content} />
-      <WhyChoose content={content} />
+      <TribePhotoMarquee
+        content={{ tribeGalleryEyebrow: content.tribeGalleryEyebrow, tribeGalleryTitle: content.tribeGalleryTitle }}
+        photos={tribePhotos}
+      />
       <Testimonials content={content} />
+      <WhyChoose content={content} />
+      <HowItWorks content={content} />
+      <YouTubeShortsSection content={content} />
       <FAQSection content={content} />
       <About content={content} />
       <Founders content={content} />
       {/* Simbolismo do emblema antigo (KFS): escondido desde o rebrand PM Team (2026-11-25). */}
       <ArbitrationSection content={content} />
+      <HomePwaInstallBand locale={locale} title={content.pwaBandTitle} subtitle={content.pwaBandSub} />
       <CTASection content={content} />
       <Footer content={content} locale={locale} />
     </main>

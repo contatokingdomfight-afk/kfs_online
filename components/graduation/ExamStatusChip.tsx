@@ -6,7 +6,7 @@ const CANDIDATE: Record<string, { label: string; color: string }> = {
 };
 
 const EVENT: Record<string, { label: string; color: string }> = {
-  SCHEDULED: { label: "Agendado", color: "var(--primary)" },
+  SCHEDULED: { label: "Agendado", color: "var(--primary-text)" },
   COMPLETED: { label: "Concluído", color: "var(--success)" },
   CANCELLED: { label: "Cancelado", color: "var(--text-secondary)" },
 };

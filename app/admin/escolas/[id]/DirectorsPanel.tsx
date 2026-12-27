@@ -150,7 +150,7 @@ function NominateModal({ schoolId, schoolName, onClose }: { schoolId: string; sc
                 {nominationWarning(selected, schoolName)}
               </p>
             )}
-            <button type="button" onClick={() => setInviting(true)} style={{ alignSelf: "flex-start", padding: 0, background: "none", border: 0, cursor: "pointer", color: "var(--primary)", fontSize: "var(--text-sm)" }}>
+            <button type="button" onClick={() => setInviting(true)} style={{ alignSelf: "flex-start", padding: 0, background: "none", border: 0, cursor: "pointer", color: "var(--primary-text)", fontSize: "var(--text-sm)" }}>
               Não encontras? Convidar por email
             </button>
             <Feedback state={nominateState} />

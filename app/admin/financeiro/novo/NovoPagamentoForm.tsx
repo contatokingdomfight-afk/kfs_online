@@ -276,7 +276,7 @@ export function NovoPagamentoForm({ defaultReferenceMonth, initialRow, urlAmount
               </p>
             )}
             {selected.isInFamilyGroup && selected.familyRole === "TITULAR" && (
-              <p style={{ margin: "10px 0 0 0", fontSize: 13, color: "var(--primary)" }}>
+              <p style={{ margin: "10px 0 0 0", fontSize: 13, color: "var(--primary-text)" }}>
                 Titular do plano família — mensalidade única sugerida de {selected.priceMonthly.toFixed(2)} €/mês
                 {selected.familyMemberCount != null && selected.familyMemberCount > 0
                   ? ` (grupo com ${selected.familyMemberCount} pessoas)`
@@ -285,7 +285,7 @@ export function NovoPagamentoForm({ defaultReferenceMonth, initialRow, urlAmount
               </p>
             )}
             {selected.familyRole === "MEMBER" && (
-              <p style={{ margin: "10px 0 0 0", fontSize: 13, color: "var(--primary)" }}>
+              <p style={{ margin: "10px 0 0 0", fontSize: 13, color: "var(--primary-text)" }}>
                 Membro de um grupo familiar — não tem mensalidade própria.
               </p>
             )}
@@ -307,7 +307,7 @@ export function NovoPagamentoForm({ defaultReferenceMonth, initialRow, urlAmount
                     gerados.{" "}
                     <Link
                       href="/admin/financeiro/primeiro-pagamento"
-                      style={{ color: "var(--primary)", fontWeight: 600 }}
+                      style={{ color: "var(--primary-text)", fontWeight: 600 }}
                     >
                       Confirmar em «Primeiro pagamento»
                     </Link>
@@ -317,7 +317,7 @@ export function NovoPagamentoForm({ defaultReferenceMonth, initialRow, urlAmount
                     <strong>Primeiro pagamento</strong> — este aluno ainda não tem pagamentos registados.{" "}
                     <Link
                       href="/admin/financeiro/primeiro-pagamento"
-                      style={{ color: "var(--primary)", fontWeight: 600 }}
+                      style={{ color: "var(--primary-text)", fontWeight: 600 }}
                     >
                       Usar fluxo de inscrição (matrícula + seguro)
                     </Link>
@@ -358,7 +358,7 @@ export function NovoPagamentoForm({ defaultReferenceMonth, initialRow, urlAmount
               {selected.familyBillingStudentId && (
                 <Link
                   href={`/admin/financeiro/novo?studentId=${encodeURIComponent(selected.familyBillingStudentId)}&referenceMonth=${encodeURIComponent(referenceMonth)}`}
-                  style={{ color: "var(--primary)", fontWeight: 600 }}
+                  style={{ color: "var(--primary-text)", fontWeight: 600 }}
                 >
                   Ir para o perfil do titular
                 </Link>

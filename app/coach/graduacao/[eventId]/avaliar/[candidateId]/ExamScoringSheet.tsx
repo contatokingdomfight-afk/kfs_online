@@ -619,7 +619,7 @@ function EntryRow({
             background: "var(--bg)",
             borderRadius: "var(--radius-md)",
             cursor: "pointer",
-            color: state?.comment ? "var(--primary)" : "var(--text-secondary)",
+            color: state?.comment ? "var(--primary-text)" : "var(--text-secondary)",
           }}
         >
           <MessageSquareText size={16} />

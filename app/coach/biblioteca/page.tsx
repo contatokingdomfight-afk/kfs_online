@@ -4,7 +4,7 @@ import { getCurrentDbUser } from "@/lib/auth/get-current-user";
 import { redirect } from "next/navigation";
 import { getLocaleFromCookies } from "@/lib/theme-locale-server";
 import { getTranslations } from "@/lib/i18n";
-import { MODALITY_LABELS } from "@/lib/lesson-utils";
+import { lessonModalityLabel } from "@/lib/lesson-utils";
 import { CoachBibliotecaFilters } from "./BibliotecaFilters";
 
 const LEVEL_LABELS: Record<string, string> = {
@@ -98,7 +98,7 @@ export default async function CoachBibliotecaPage({ searchParams }: Props) {
                   </span>
                   {c.modality && (
                     <span style={{ fontSize: "clamp(13px, 3.2vw, 15px)", color: "var(--text-secondary)" }}>
-                      {MODALITY_LABELS[c.modality] ?? c.modality}
+                      {lessonModalityLabel(c.modality)}
                     </span>
                   )}
                   {c.level && (
@@ -106,7 +106,7 @@ export default async function CoachBibliotecaPage({ searchParams }: Props) {
                       {LEVEL_LABELS[c.level] ?? c.level}
                     </span>
                   )}
-                  <span style={{ marginLeft: "auto", fontSize: "clamp(13px, 3.2vw, 15px)", color: "var(--primary)" }}>
+                  <span style={{ marginLeft: "auto", fontSize: "clamp(13px, 3.2vw, 15px)", color: "var(--primary-text)" }}>
                     {t("viewCourse")} →
                   </span>
                 </div>

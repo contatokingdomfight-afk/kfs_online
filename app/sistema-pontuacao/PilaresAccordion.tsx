@@ -120,7 +120,7 @@ export function PilaresAccordion() {
                   padding: "0 16px 16px 16px",
                 }}
               >
-                <p style={{ margin: "0 0 8px 0", fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--primary)", fontWeight: 500, lineHeight: 1.5 }}>
+                <p style={{ margin: "0 0 8px 0", fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--primary-text)", fontWeight: 500, lineHeight: 1.5 }}>
                   {p.resumo}
                 </p>
                 <p style={{ margin: 0, fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--text-secondary)", lineHeight: 1.6 }}>

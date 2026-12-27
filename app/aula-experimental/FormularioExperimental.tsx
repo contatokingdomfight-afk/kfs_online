@@ -312,7 +312,7 @@ export function FormularioExperimental({
                           : `${m.daysPerWeek} ${m.daysPerWeek === 1 ? "dia" : "dias"} por semana`}
                       </span>
                     </span>
-                    {on ? <CheckCircle2 size={22} color="var(--primary)" aria-hidden /> : null}
+                    {on ? <CheckCircle2 size={22} color="var(--primary-text)" aria-hidden /> : null}
                   </button>
                 );
               })}

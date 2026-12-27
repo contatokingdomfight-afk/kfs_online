@@ -48,7 +48,7 @@ export default async function AdminNotificationsPage() {
       <div>
         <Link
           href="/admin"
-          style={{ fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--primary)", textDecoration: "none", fontWeight: 500 }}
+          style={{ fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--primary-text)", textDecoration: "none", fontWeight: 500 }}
         >
           ← {t("back")}
         </Link>

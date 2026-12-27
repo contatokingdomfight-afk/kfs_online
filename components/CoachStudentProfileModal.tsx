@@ -11,7 +11,7 @@ import {
   categoryToPerformanceAxisId,
   type GeneralPerformanceAxisId,
 } from "@/lib/performance-utils";
-import { MODALITY_LABELS } from "@/lib/lesson-utils";
+import { lessonModalityLabel } from "@/lib/lesson-utils";
 import type { ModalityEvaluationConfigPayload } from "@/lib/evaluation-config";
 import type { CategoryConfig, CriterionConfig } from "@/lib/evaluation-config";
 import { getAllCriterionIds } from "@/lib/evaluation-config";
@@ -482,7 +482,7 @@ export function CoachStudentProfileModal(props: Props) {
 
             <section className="flex flex-col gap-4">
               <h3 className="text-sm font-semibold text-[var(--text-secondary)] mb-3">
-                {isStandalone ? "Avaliar (escolhe a modalidade)" : `Avaliar nesta aula (${MODALITY_LABELS[selectedModality] ?? selectedModality})`}
+                {isStandalone ? "Avaliar (escolhe a modalidade)" : `Avaliar nesta aula (${lessonModalityLabel(selectedModality)})`}
               </h3>
               {!isStandalone && (
                 <p className="text-xs text-[var(--text-secondary)] -mt-2 mb-2">
@@ -737,7 +737,7 @@ function CriterionRow({ criterion, value, baseline, isTouched, onValueChange, in
             <button
               type="button"
               onClick={() => onShowAnchor(axisId)}
-              className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--border)] text-[11px] font-semibold text-[var(--text-secondary)] hover:border-[var(--primary)] hover:text-[var(--primary)]"
+              className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--border)] text-[11px] font-semibold text-[var(--text-secondary)] hover:border-[var(--primary)] hover:text-[var(--primary-text)]"
               aria-label={`O que significa a nota de ${criterion.label}?`}
               title="O que significa cada nota?"
             >
@@ -748,7 +748,7 @@ function CriterionRow({ criterion, value, baseline, isTouched, onValueChange, in
         <span className="text-sm font-medium text-[var(--text-primary)] tabular-nums">
           {value}
           {delta !== 0 && (
-            <span className="ml-1 text-[var(--primary)] font-semibold">({delta > 0 ? "+" : ""}{delta})</span>
+            <span className="ml-1 text-[var(--primary-text)] font-semibold">({delta > 0 ? "+" : ""}{delta})</span>
           )}
         </span>
         {isUnrated && (
@@ -851,7 +851,7 @@ function ScoreAnchorModal({ axisId, onClose }: { axisId: GeneralPerformanceAxisI
         <ul className="m-0 list-none p-0 flex flex-col gap-3">
           {anchors.map((a) => (
             <li key={a.range} className="flex gap-3">
-              <span className="shrink-0 w-12 text-sm font-semibold tabular-nums text-[var(--primary)]">{a.range}</span>
+              <span className="shrink-0 w-12 text-sm font-semibold tabular-nums text-[var(--primary-text)]">{a.range}</span>
               <span className="text-sm text-[var(--text-primary)]">{a.description}</span>
             </li>
           ))}

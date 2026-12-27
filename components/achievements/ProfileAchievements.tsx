@@ -23,7 +23,7 @@ export function ProfileAchievements({ achievements, backHref = "/dashboard" }: P
         </h2>
         <Link
           href="/dashboard/conquistas"
-          className="text-sm font-medium text-[var(--primary)] no-underline hover:underline"
+          className="text-sm font-medium text-[var(--primary-text)] no-underline hover:underline"
         >
           Ver todas →
         </Link>
@@ -63,7 +63,7 @@ export function ProfileAchievements({ achievements, backHref = "/dashboard" }: P
         <span className="font-semibold text-[var(--text-primary)]">{total}</span>
         {" desbloqueadas"}
         {" · "}
-        <span className="text-[var(--primary)]">{pct}%</span>
+        <span className="text-[var(--primary-text)]">{pct}%</span>
       </p>
     </section>
   );

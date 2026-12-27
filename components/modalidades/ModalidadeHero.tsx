@@ -18,7 +18,7 @@ export function ModalidadeHero({ icon: Icon, title, subtitle, ctaLabel }: Props)
         }}
       />
       <div className="mx-auto max-w-3xl px-4 text-center sm:px-6 lg:px-8">
-        <span className="flex justify-center text-[var(--primary)]" aria-hidden>
+        <span className="flex justify-center text-[var(--primary-text)]" aria-hidden>
           <Icon className="w-12 h-12" />
         </span>
         <h1 className="mt-4 text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl md:text-5xl">

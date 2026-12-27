@@ -124,7 +124,7 @@ export default async function CoachEditarCursoPage({ params }: Props) {
           color: "var(--text-secondary)",
         }}
       >
-        Receita por venda: <strong style={{ color: "var(--primary)" }}>{course.coach_revenue_pct ?? 65}% para ti</strong> · {kfsPct}% para a KFS
+        Receita por venda: <strong style={{ color: "var(--primary-text)" }}>{course.coach_revenue_pct ?? 65}% para ti</strong> · {kfsPct}% para a KFS
         {course.price && (
           <span> · Preço: <strong style={{ color: "var(--text-primary)" }}>€{Number(course.price).toFixed(0)}</strong></span>
         )}

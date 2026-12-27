@@ -15,7 +15,7 @@ const SHORTS_VIDEO_IDS = [
 
 export function YouTubeShortsSection({ content }: { content: Content }) {
   return (
-    <section className="border-t border-[var(--border)] py-16 sm:py-24">
+    <section className="border-t border-[var(--border)] py-10 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <h2 className="text-center text-2xl font-bold text-[var(--text-primary)] sm:text-3xl">
           {content.youtubeShortsTitle}

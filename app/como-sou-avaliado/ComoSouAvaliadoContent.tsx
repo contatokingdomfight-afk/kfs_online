@@ -178,7 +178,7 @@ export function ComoSouAvaliadoContent({
             key={s.title}
             style={{ borderRadius: 16, border: "1px solid var(--border)", background: "var(--bg-secondary)", padding: "14px 10px", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, textAlign: "center" }}
           >
-            <span aria-hidden style={{ position: "relative", width: 42, height: 42, borderRadius: 21, background: "rgba(193,18,31,0.16)", color: "var(--primary)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <span aria-hidden style={{ position: "relative", width: 42, height: 42, borderRadius: 21, background: "rgba(193,18,31,0.16)", color: "var(--primary-text)", display: "flex", alignItems: "center", justifyContent: "center" }}>
               {s.icon}
               <span style={{ position: "absolute", top: -4, right: -6, width: 18, height: 18, borderRadius: 9, background: "var(--primary)", color: "#fff", fontSize: 11, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>
                 {i + 1}
@@ -397,7 +397,7 @@ export function ComoSouAvaliadoContent({
         href={hasScores ? "/dashboard/performance" : "/dashboard"}
         style={{ borderRadius: 16, border: "1px solid var(--border)", background: "var(--bg-secondary)", padding: "14px 16px", display: "flex", alignItems: "center", gap: 12, textDecoration: "none", color: "inherit" }}
       >
-        <span aria-hidden style={{ width: 40, height: 40, borderRadius: 12, background: "rgba(193,18,31,0.16)", color: "var(--primary)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+        <span aria-hidden style={{ width: 40, height: 40, borderRadius: 12, background: "rgba(193,18,31,0.16)", color: "var(--primary-text)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
           <TrendingUp size={20} />
         </span>
         <span style={{ flex: 1, fontSize: 14, fontWeight: 700 }}>

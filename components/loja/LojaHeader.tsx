@@ -6,11 +6,11 @@ export function LojaHeader({ loggedIn, crumb, section = "loja" }: { loggedIn: bo
   return (
     <header className="border-b border-[var(--border)] bg-[var(--bg)]">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-4 sm:px-6 lg:px-8">
-        <Link href="/" className="text-sm font-semibold text-[var(--primary)] hover:opacity-80">
+        <Link href="/" className="text-sm font-semibold text-[var(--primary-text)] hover:opacity-80">
           ← PM Team
         </Link>
         <span className="text-[var(--text-secondary)]" aria-hidden>/</span>
-        <Link href={root.href} className="text-sm text-[var(--text-secondary)] hover:text-[var(--primary)]">
+        <Link href={root.href} className="text-sm text-[var(--text-secondary)] hover:text-[var(--primary-text)]">
           {root.label}
         </Link>
         {crumb ? (
@@ -21,7 +21,7 @@ export function LojaHeader({ loggedIn, crumb, section = "loja" }: { loggedIn: bo
         ) : null}
         <span className="flex-1" />
         {loggedIn ? (
-          <Link href={section === "academy" ? "/academy/meus-cursos" : "/loja/encomendas"} className="text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--primary)]">
+          <Link href={section === "academy" ? "/academy/meus-cursos" : "/loja/encomendas"} className="text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--primary-text)]">
             {section === "academy" ? "Meus cursos" : "As minhas encomendas"}
           </Link>
         ) : null}

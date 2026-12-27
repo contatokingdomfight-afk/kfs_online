@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
+import { useCookieConsentAnswered } from "@/lib/cookie-consent";
 import {
   StudentOnboardingWizard,
   getOnboardingDone,
@@ -24,6 +25,8 @@ type Props = {
 export function StudentOnboardingGate({ steps, labels, children }: Props) {
   const [showWizard, setShowWizard] = useState(false);
   const [mounted, setMounted] = useState(false);
+  // Uma janela de cada vez: a visita guiada só abre depois de respondido o aviso de cookies.
+  const cookiesAnswered = useCookieConsentAnswered();
   const searchParams = useSearchParams();
 
   useEffect(() => {
@@ -48,7 +51,7 @@ export function StudentOnboardingGate({ steps, labels, children }: Props) {
     setShowWizard(false);
   };
 
-  if (!mounted || !showWizard) return <>{children}</>;
+  if (!mounted || !showWizard || !cookiesAnswered) return <>{children}</>;
 
   return (
     <>

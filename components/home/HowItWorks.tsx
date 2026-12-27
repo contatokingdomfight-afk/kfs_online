@@ -19,7 +19,7 @@ const steps = [
 
 export function HowItWorks({ content }: { content: Content }) {
   return (
-    <section id="como-funciona" className="border-t border-[var(--border)] py-16 sm:py-24">
+    <section id="como-funciona" className="border-t border-[var(--border)] py-10 sm:py-24">
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
         <h2 className="text-center text-2xl font-bold text-[var(--text-primary)] sm:text-3xl">
           {content.howTitle}
@@ -32,7 +32,7 @@ export function HowItWorks({ content }: { content: Content }) {
                 key={i}
                 className="group relative flex flex-col items-center text-center"
               >
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-[var(--primary)] bg-[var(--bg)] text-lg font-bold text-[var(--primary)] transition-all group-hover:bg-[var(--primary)] group-hover:text-white">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-[var(--primary)] bg-[var(--bg)] text-lg font-bold text-[var(--primary-text)] transition-all group-hover:bg-[var(--primary)] group-hover:text-white">
                   {i + 1}
                 </div>
                 <h3 className="mt-4 font-semibold text-[var(--text-primary)]">

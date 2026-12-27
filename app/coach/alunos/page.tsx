@@ -150,7 +150,7 @@ export default async function CoachAlunosPage({ searchParams }: { searchParams: 
       {filtered.length === 0 ? (
         <p style={{ color: "var(--text-secondary)", fontSize: "clamp(15px, 3.8vw, 17px)" }}>
           {students.length === 0
-            ? "Ainda não há alunos cadastrados."
+            ? "Ainda não há alunos registados."
             : "Nenhum aluno com estes filtros."}
         </p>
       ) : (

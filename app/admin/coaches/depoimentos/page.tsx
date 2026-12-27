@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 function Stars({ rating }: { rating: number }) {
   return (
-    <span aria-hidden style={{ color: "var(--primary)", letterSpacing: 1 }}>
+    <span aria-hidden style={{ color: "var(--primary-text)", letterSpacing: 1 }}>
       {"★".repeat(rating)}
       {"☆".repeat(5 - rating)}
     </span>

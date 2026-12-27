@@ -38,7 +38,7 @@ export function AddModuleSection({ courseId, initialSortOrder, hasModules }: Pro
             gap: 8,
             fontSize: "clamp(15px, 3.8vw, 17px)",
             fontWeight: 600,
-            color: "var(--primary)",
+            color: "var(--primary-text)",
           }}
         >
           + Adicionar módulo

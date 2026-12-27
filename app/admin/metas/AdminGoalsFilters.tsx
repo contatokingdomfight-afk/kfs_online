@@ -47,7 +47,7 @@ export function AdminGoalsFilters({ schools }: Props) {
         </select>
       </label>
       {(school || (status && status !== "ALL")) && (
-        <Link href="/admin/metas" style={{ fontSize: 14, color: "var(--primary)", fontWeight: 600, textDecoration: "none" }}>
+        <Link href="/admin/metas" style={{ fontSize: 14, color: "var(--primary-text)", fontWeight: 600, textDecoration: "none" }}>
           Limpar filtros
         </Link>
       )}

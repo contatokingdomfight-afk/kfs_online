@@ -67,10 +67,9 @@ export function StudentOnboardingWizard({ steps, onComplete, onSkip, labels }: P
 
           <div className="flex gap-2 mb-6">
             {steps.map((_, i) => (
-              <button
+              <span
                 key={i}
-                type="button"
-                aria-label={i === step ? "Passo atual" : `Passo ${i + 1}`}
+                aria-hidden
                 className="flex-1 h-1.5 rounded-full transition-colors"
                 style={{
                   backgroundColor: i === step ? "var(--primary)" : "var(--border)",

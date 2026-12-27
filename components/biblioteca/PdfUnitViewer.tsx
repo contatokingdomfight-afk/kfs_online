@@ -33,7 +33,7 @@ export function PdfUnitViewer({ url, title, fallbackMessage = "Este documento nÃ
         href={url}
         target="_blank"
         rel="noopener noreferrer"
-        style={{ fontSize: 14, color: "var(--primary)", textDecoration: "none", fontWeight: 500 }}
+        style={{ fontSize: 14, color: "var(--primary-text)", textDecoration: "none", fontWeight: 500 }}
       >
         Abrir em nova aba â†’
       </a>

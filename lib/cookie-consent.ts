@@ -52,3 +52,17 @@ export function useHasAnalyticsConsent(): boolean {
 
   return consent === "all";
 }
+
+/** true quando o utilizador já respondeu ao aviso de cookies (para não abrir outras janelas por cima). */
+export function useCookieConsentAnswered(): boolean {
+  const [answered, setAnswered] = useState(false);
+
+  useEffect(() => {
+    const sync = () => setAnswered(getStoredCookieConsent() !== null);
+    sync();
+    window.addEventListener(COOKIE_CONSENT_CHANGE_EVENT, sync);
+    return () => window.removeEventListener(COOKIE_CONSENT_CHANGE_EVENT, sync);
+  }, []);
+
+  return answered;
+}

@@ -154,7 +154,7 @@ export function CoachEventosBoard({ events, locale, schoolCheckInEventIds = [] }
                     >
                       {typeLabel}
                     </span>
-                    <span style={{ marginLeft: "auto", fontSize: "clamp(15px, 3.8vw, 17px)", fontWeight: 600, color: "var(--primary)" }}>
+                    <span style={{ marginLeft: "auto", fontSize: "clamp(15px, 3.8vw, 17px)", fontWeight: 600, color: "var(--primary-text)" }}>
                       €{e.price.toFixed(0)}
                     </span>
                   </div>

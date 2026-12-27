@@ -2,6 +2,7 @@
  * Notificações in-app (tabela Supabase `Notification`, visíveis na central do aluno).
  */
 
+import { lessonModalityLabel } from "@/lib/lesson-utils";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type NotificationType =
@@ -161,13 +162,7 @@ export async function createPresenceConfirmedNotification(
   studentId: string,
   payload: { modality: string; date: string; startTime: string; endTime: string }
 ): Promise<void> {
-  const modalityLabels: Record<string, string> = {
-    MUAY_THAI: "Muay Thai",
-    BOXING: "Boxing",
-    KICKBOXING: "Kickboxing",
-    MMA: "MMA",
-  };
-  const modalityLabel = modalityLabels[payload.modality] ?? payload.modality;
+  const modalityLabel = lessonModalityLabel(payload.modality);
   const dateFormatted = formatDateShort(payload.date);
   const title = "Presença confirmada";
   const body = `${modalityLabel}, ${dateFormatted}, ${payload.startTime} – ${payload.endTime}`;

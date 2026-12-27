@@ -69,7 +69,7 @@ export function FamilyPlanBanner({
           style={{
             fontSize: 14,
             fontWeight: 600,
-            color: "var(--primary)",
+            color: "var(--primary-text)",
             textDecoration: "none",
           }}
         >
@@ -81,7 +81,7 @@ export function FamilyPlanBanner({
             style={{
               fontSize: 14,
               fontWeight: 600,
-              color: "var(--primary)",
+              color: "var(--primary-text)",
               textDecoration: "none",
             }}
           >

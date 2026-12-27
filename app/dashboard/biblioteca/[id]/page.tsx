@@ -4,7 +4,7 @@ import { getCurrentStudentId } from "@/lib/auth/get-current-student";
 import { getLocaleFromCookies } from "@/lib/theme-locale-server";
 import { getTranslations } from "@/lib/i18n";
 import { getCachedPlanAccess } from "@/lib/plan-access";
-import { MODALITY_LABELS } from "@/lib/lesson-utils";
+import { lessonModalityLabel } from "@/lib/lesson-utils";
 import { CourseContentViewer } from "../CourseContentViewer";
 import { VideoPlayer } from "@/components/biblioteca/VideoPlayer";
 import { ExpandableText } from "@/components/ui/ExpandableText";
@@ -180,7 +180,7 @@ export default async function CursoDetailPage({ params, searchParams }: Props) {
         <div style={{ position: "relative", padding: "0 18px 18px", display: "flex", flexDirection: "column", gap: 10 }}>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
             <span style={chip}>{CATEGORY_LABEL[course.category] ?? course.category}</span>
-            {course.modality ? <span style={chip}>{MODALITY_LABELS[course.modality] ?? course.modality}</span> : null}
+            {course.modality ? <span style={chip}>{lessonModalityLabel(course.modality)}</span> : null}
             {level ? <span style={chip}>{LEVEL[level] ?? level}</span> : null}
           </div>
           <h1 style={{ margin: 0, fontSize: "clamp(22px, 5.5vw, 30px)", fontWeight: 800, color: "#fff", lineHeight: 1.2 }}>{course.name}</h1>
@@ -192,11 +192,11 @@ export default async function CursoDetailPage({ params, searchParams }: Props) {
         <section className="card" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 14 }}>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "center" }}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 14, fontWeight: 700 }}>
-              <PlayCircle size={18} color="var(--primary)" aria-hidden />
+              <PlayCircle size={18} color="var(--primary-text)" aria-hidden />
               {totalLessons} {pt ? (totalLessons === 1 ? "aula" : "aulas") : totalLessons === 1 ? "lesson" : "lessons"}
             </span>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 14, fontWeight: 700 }}>
-              <Layers size={18} color="var(--primary)" aria-hidden />
+              <Layers size={18} color="var(--primary-text)" aria-hidden />
               {moduleList.length} {pt ? (moduleList.length === 1 ? "módulo" : "módulos") : moduleList.length === 1 ? "module" : "modules"}
             </span>
             {typeChips.map((c) => (

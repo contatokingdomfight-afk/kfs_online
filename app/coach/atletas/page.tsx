@@ -129,7 +129,7 @@ export default async function CoachAtletasPage() {
                         {LEVEL_LABEL[row.level] ?? row.level}
                       </span>
                     )}
-                    <span style={{ marginLeft: "auto", fontSize: "clamp(13px, 3.2vw, 15px)", color: "var(--primary)" }}>
+                    <span style={{ marginLeft: "auto", fontSize: "clamp(13px, 3.2vw, 15px)", color: "var(--primary-text)" }}>
                       Ver perfil →
                     </span>
                   </div>

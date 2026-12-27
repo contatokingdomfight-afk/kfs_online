@@ -67,7 +67,7 @@ export default async function TermosPage() {
         </LegalSection>
         <p style={{ marginTop: 8, fontSize: 14 }}>
           Questions:{" "}
-          <a href="mailto:contato@kingdomfight.com" style={{ color: "var(--primary)" }}>
+          <a href="mailto:contato@kingdomfight.com" style={{ color: "var(--primary-text)" }}>
             contato@kingdomfight.com
           </a>
           . Also see the <Link href="/privacidade">Privacy Policy</Link>.
@@ -131,7 +131,7 @@ export default async function TermosPage() {
       </LegalSection>
       <p style={{ marginTop: 8, fontSize: 14 }}>
         Questões:{" "}
-        <a href="mailto:contato@kingdomfight.com" style={{ color: "var(--primary)" }}>
+        <a href="mailto:contato@kingdomfight.com" style={{ color: "var(--primary-text)" }}>
           contato@kingdomfight.com
         </a>
         . Consulta também a <Link href="/privacidade">Política de Privacidade</Link>.

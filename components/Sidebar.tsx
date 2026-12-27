@@ -79,7 +79,7 @@ export function Sidebar({
     minHeight: "clamp(44px, 11vw, 48px)",
     padding: "12px 20px",
     fontSize: "clamp(14px, 3.5vw, 16px)",
-    color: isActive ? "var(--primary)" : "var(--text-primary)",
+    color: isActive ? "var(--primary-text)" : "var(--text-primary)",
     textDecoration: "none" as const,
     fontWeight: isActive ? 600 : 500,
     backgroundColor: isActive ? "var(--bg)" : "transparent",

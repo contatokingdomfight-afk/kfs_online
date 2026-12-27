@@ -102,7 +102,7 @@ export default async function CoachLayout({
         mainClassName="coach-main"
         mobileBottomNav={mobileBottomNav}
       >
-        {showCoachAdesaoNotice && (
+        {showCoachAdesaoNotice && !isDemoEmail(dbUser.email) && (
           <div
             className="card"
             style={{ padding: "12px 14px", marginBottom: 16, borderLeft: "3px solid var(--primary)", display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}

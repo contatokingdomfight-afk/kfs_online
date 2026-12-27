@@ -173,7 +173,7 @@ export default async function LojaPage({ searchParams }: Props) {
       {products.length === 0 ? (
         /* Ainda sem produtos no catálogo */
         <section className="card" style={{ padding: "clamp(20px, 5vw, 28px)", display: "flex", flexDirection: "column", gap: 16, alignItems: "flex-start" }}>
-          <span aria-hidden style={{ width: 56, height: 56, borderRadius: 16, backgroundColor: "var(--bg)", border: "1px solid var(--border)", color: "var(--primary)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <span aria-hidden style={{ width: 56, height: 56, borderRadius: 16, backgroundColor: "var(--bg)", border: "1px solid var(--border)", color: "var(--primary-text)", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <ShoppingBag size={28} />
           </span>
           <div>
@@ -190,7 +190,7 @@ export default async function LojaPage({ searchParams }: Props) {
           </div>
           <p style={{ margin: 0, fontSize: 14, color: "var(--text-secondary)" }}>
             {t("storeMeanwhile")}{" "}
-            <Link href="/dashboard/biblioteca" style={{ color: "var(--primary)", fontWeight: 600 }}>
+            <Link href="/dashboard/biblioteca" style={{ color: "var(--primary-text)", fontWeight: 600 }}>
               {t("libraryTitle")}
             </Link>
           </p>
@@ -260,7 +260,7 @@ export default async function LojaPage({ searchParams }: Props) {
                 <div style={{ padding: "12px 14px 14px", display: "flex", flexDirection: "column", gap: 8, flex: 1 }}>
                   <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
                     <span style={{ flex: 1, fontSize: 15, fontWeight: 700, lineHeight: 1.3 }}>{p.name}</span>
-                    <span style={{ fontSize: 15, fontWeight: 800, color: "var(--primary)", whiteSpace: "nowrap" }}>
+                    <span style={{ fontSize: 15, fontWeight: 800, color: "var(--primary-text)", whiteSpace: "nowrap" }}>
                       {p.minPrice === p.maxPrice ? euro(p.minPrice) : `${pt ? "desde" : "from"} ${euro(p.minPrice)}`}
                     </span>
                   </div>

@@ -43,7 +43,7 @@ export async function StudentAutoPaySection({ supabase, studentId, sectionTitle,
       {payer.isFamilyMember ? (
         <div style={{ ...row, color: "var(--text-secondary)" }}>
           Pago pelo titular do grupo familiar.{" "}
-          <Link href={`/admin/alunos/${payer.payerStudentId}`} style={{ color: "var(--primary)", fontWeight: 700, textDecoration: "none" }}>
+          <Link href={`/admin/alunos/${payer.payerStudentId}`} style={{ color: "var(--primary-text)", fontWeight: 700, textDecoration: "none" }}>
             Ver titular
           </Link>
         </div>

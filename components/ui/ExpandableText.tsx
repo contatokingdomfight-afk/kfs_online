@@ -37,7 +37,7 @@ export function ExpandableText({
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          style={{ border: 0, background: "none", padding: "8px 0 0", color: "var(--primary)", fontSize: 14, fontWeight: 700, cursor: "pointer" }}
+          style={{ border: 0, background: "none", padding: "8px 0 0", color: "var(--primary-text)", fontSize: 14, fontWeight: 700, cursor: "pointer" }}
         >
           {open ? (pt ? "Ler menos" : "Show less") : pt ? "Ler mais" : "Read more"}
         </button>

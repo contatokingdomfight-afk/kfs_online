@@ -105,7 +105,7 @@ export function RankBoard({ entries, youLabel, footer }: { entries: RankBoardEnt
                     overflow: "hidden",
                     textOverflow: "ellipsis",
                     whiteSpace: "nowrap",
-                    color: e.isMe ? "var(--primary)" : "var(--text-primary)",
+                    color: e.isMe ? "var(--primary-text)" : "var(--text-primary)",
                   }}
                 >
                   {e.isMe ? youLabel : e.isNickname ? e.name : e.name.split(/\s+/)[0]}
@@ -147,13 +147,13 @@ export function RankBoard({ entries, youLabel, footer }: { entries: RankBoardEnt
             gap: 12,
           }}
         >
-          <span style={{ fontSize: 22, fontWeight: 900, minWidth: 40, color: "var(--primary)" }}>#{me.rank}</span>
+          <span style={{ fontSize: 22, fontWeight: 900, minWidth: 40, color: "var(--primary-text)" }}>#{me.rank}</span>
           <span style={{ flex: 1, minWidth: 0 }}>
             <span style={{ display: "block", fontSize: 15, fontWeight: 800 }}>{youLabel}</span>
             <span style={{ display: "block", fontSize: 12, color: "var(--text-secondary)" }}>{me.name}</span>
           </span>
           <span style={{ textAlign: "right" }}>
-            <span style={{ display: "block", fontSize: 16, fontWeight: 800, color: me.valueColor ?? "var(--primary)" }}>{me.value}</span>
+            <span style={{ display: "block", fontSize: 16, fontWeight: 800, color: me.valueColor ?? "var(--primary-text)" }}>{me.value}</span>
             {me.valueHint ? <span style={{ display: "block", fontSize: 11, color: "var(--text-secondary)" }}>{me.valueHint}</span> : null}
           </span>
         </div>
@@ -187,7 +187,7 @@ export function RankBoard({ entries, youLabel, footer }: { entries: RankBoardEnt
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span style={{ display: "block", fontSize: 14, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {e.name || "—"}
-                  {e.isMe ? <span style={{ marginLeft: 6, fontSize: 12, color: "var(--primary)" }}>({youLabel})</span> : null}
+                  {e.isMe ? <span style={{ marginLeft: 6, fontSize: 12, color: "var(--primary-text)" }}>({youLabel})</span> : null}
                 </span>
                 {e.belt ? <span style={{ display: "block", fontSize: 12, color: "var(--text-secondary)", marginTop: 2 }}>{e.belt}</span> : null}
               </span>

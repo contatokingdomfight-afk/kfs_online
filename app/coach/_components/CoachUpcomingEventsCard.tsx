@@ -30,7 +30,7 @@ export async function CoachUpcomingEventsCard({ locale }: Props) {
         </h2>
         <Link
           href="/coach/eventos"
-          style={{ fontSize: 14, fontWeight: 500, color: "var(--primary)", textDecoration: "none" }}
+          style={{ fontSize: 14, fontWeight: 500, color: "var(--primary-text)", textDecoration: "none" }}
         >
           {t("coachViewEventsCalendar")}
         </Link>
@@ -58,7 +58,7 @@ export async function CoachUpcomingEventsCard({ locale }: Props) {
                   {e.location ? ` · ${e.location}` : ""}
                 </span>
               </div>
-              <span style={{ fontSize: 14, fontWeight: 600, color: "var(--primary)", flexShrink: 0 }}>
+              <span style={{ fontSize: 14, fontWeight: 600, color: "var(--primary-text)", flexShrink: 0 }}>
                 €{e.price.toFixed(0)}
               </span>
             </li>

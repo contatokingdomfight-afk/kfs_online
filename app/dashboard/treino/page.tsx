@@ -18,7 +18,7 @@ import { getCurrentStudentId } from "@/lib/auth/get-current-student";
 import { getLocaleFromCookies } from "@/lib/theme-locale-server";
 import { getPlanAccess } from "@/lib/plan-access";
 import { getWeekStartMondayLisbon } from "@/lib/lisbon-week";
-import { MODALITY_LABELS } from "@/lib/lesson-utils";
+import { MODALITY_LABELS, lessonModalityLabel } from "@/lib/lesson-utils";
 import { normalizeModalityCode } from "@/lib/modality-normalize";
 import { getAccessibleLibraryCoursesForStudent } from "@/lib/accessible-library-courses";
 import { BENCHMARK_PRESETS } from "@/lib/benchmark-presets";
@@ -318,7 +318,7 @@ export default async function TreinoPage() {
           <h2 id="treino-corpo" style={{ margin: 0, fontSize: 17, fontWeight: 800 }}>
             {pt ? "Corpo e recuperação" : "Body and recovery"}
           </h2>
-          <Link href="/dashboard/bem-estar" style={{ fontSize: 13, fontWeight: 600, color: "var(--primary)", textDecoration: "none" }}>
+          <Link href="/dashboard/bem-estar" style={{ fontSize: 13, fontWeight: 600, color: "var(--primary-text)", textDecoration: "none" }}>
             {pt ? "Ver tudo" : "See all"}
           </Link>
         </div>
@@ -376,7 +376,7 @@ export default async function TreinoPage() {
           <h2 id="treino-biblioteca" style={{ margin: 0, fontSize: 17, fontWeight: 800 }}>
             {pt ? "Para treinares em casa" : "Train at home"}
           </h2>
-          <Link href="/dashboard/biblioteca" style={{ fontSize: 13, fontWeight: 600, color: "var(--primary)", textDecoration: "none" }}>
+          <Link href="/dashboard/biblioteca" style={{ fontSize: 13, fontWeight: 600, color: "var(--primary-text)", textDecoration: "none" }}>
             {pt ? "Abrir biblioteca" : "Open library"}
           </Link>
         </div>
@@ -399,7 +399,7 @@ export default async function TreinoPage() {
                     <span style={{ display: "block", fontSize: 12, color: "var(--text-secondary)", marginTop: 3 }}>
                       {isThemeCourse ? (pt ? "Tema da semana · " : "Theme of the week · ") : ""}
                       {pt ? cat.pt : cat.en}
-                      {c.modality ? ` · ${MODALITY_LABELS[c.modality] ?? c.modality}` : ""}
+                      {c.modality ? ` · ${lessonModalityLabel(c.modality)}` : ""}
                     </span>
                   </span>
                 </Link>
@@ -408,7 +408,7 @@ export default async function TreinoPage() {
           </div>
         ) : (
           <Link href="/dashboard/biblioteca" style={{ ...card, padding: 16, display: "flex", alignItems: "center", gap: 12, textDecoration: "none", color: "inherit" }}>
-            <BookOpen size={22} color="var(--primary)" aria-hidden />
+            <BookOpen size={22} color="var(--primary-text)" aria-hidden />
             <span style={{ flex: 1, fontSize: 14 }}>
               {pt ? "Explora os vídeos e cursos da biblioteca." : "Explore the library videos and courses."}
             </span>

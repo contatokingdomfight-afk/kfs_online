@@ -2,7 +2,7 @@ import { getSchoolScope, scopedSchoolIds, filterSchools } from "@/lib/school-sco
 import Link from "next/link";
 import { getPublicOrigin } from "@/lib/site-public-url";
 import { createClient } from "@/lib/supabase/server";
-import { getThisWeekRange, formatLessonDate, MODALITY_LABELS } from "@/lib/lesson-utils";
+import { getThisWeekRange, formatLessonDate, lessonModalityLabel } from "@/lib/lesson-utils";
 import { getCachedLocations } from "@/lib/cached-reference-data";
 import {
   expandLessonsForDateRange,
@@ -126,7 +126,7 @@ export default async function CoachAulaQrPage({ searchParams }: Props) {
                     boxSizing: "border-box",
                   }}
                 >
-                  {MODALITY_LABELS[l.modality ?? ""] ?? l.modality ?? ""}
+                  {lessonModalityLabel(l.modality)}
                   {l.locationId && locationById.get(l.locationId) ? ` · ${locationById.get(l.locationId)}` : ""}
                   {" · "}{formatLessonDate(l.occurrenceDate)} · {l.startTime}–{l.endTime}
                 </Link>
@@ -144,7 +144,7 @@ export default async function CoachAulaQrPage({ searchParams }: Props) {
               }}
             >
               <p style={{ margin: "0 0 16px 0", fontSize: "clamp(16px, 4vw, 18px)", fontWeight: 600, color: "var(--text-primary)" }}>
-                {MODALITY_LABELS[selectedLesson.modality ?? ""] ?? selectedLesson.modality ?? ""}
+                {lessonModalityLabel(selectedLesson.modality)}
               </p>
               <p style={{ margin: "0 0 20px 0", fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--text-secondary)" }}>
                 {selectedLesson.locationId && locationById.get(selectedLesson.locationId)

@@ -159,7 +159,7 @@ export function FamiliaDetailClient({ detail, breakdown, referencePlanOptions }:
           {members.map((m) => (
             <li key={m.id} className="card" style={{ padding: 12, display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
               <div style={{ flex: 1 }}>
-                <Link href={`/admin/alunos/${m.studentId}`} style={{ fontWeight: 600, color: "var(--primary)" }}>
+                <Link href={`/admin/alunos/${m.studentId}`} style={{ fontWeight: 600, color: "var(--primary-text)" }}>
                   {m.name}
                 </Link>
                 <span style={{ marginLeft: 8, fontSize: 12, padding: "2px 8px", borderRadius: 6, background: "rgba(255,255,255,0.08)" }}>

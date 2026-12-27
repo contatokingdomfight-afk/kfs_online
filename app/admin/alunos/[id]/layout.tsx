@@ -9,7 +9,7 @@ import { getFamilyContext } from "@/lib/family-group";
 import { computeFamilyGroupMonthlyTuition, type FamilyPricingBreakdown } from "@/lib/family-tuition";
 import { buildDocumentsPendingMessage, buildFeesOverdueMessage, buildPaymentOverdueMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
 import { loadStudentAdminSummary, type SummaryTone } from "@/lib/admin-student-ficha";
-import { MODALITY_LABELS } from "@/lib/lesson-utils";
+import { lessonModalityLabel } from "@/lib/lesson-utils";
 import { getPublicOrigin } from "@/lib/site-public-url";
 import { AdminAlunoTabs } from "./AdminAlunoTabs";
 import { CopyTextButton } from "@/components/ui/CopyTextButton";
@@ -139,7 +139,7 @@ export default async function AdminAlunoLayout({ children, params }: Props) {
             </p>
           ) : null}
           <p style={{ margin: "2px 0 0", fontSize: 13, color: "var(--text-secondary)" }}>
-            {[modality ? MODALITY_LABELS[modality] ?? modality : null, summary.planName ?? "sem plano"].filter(Boolean).join(" · ")} ·{" "}
+            {[modality ? lessonModalityLabel(modality) : null, summary.planName ?? "sem plano"].filter(Boolean).join(" · ")} ·{" "}
             <strong style={{ color: student.status === "ATIVO" ? "var(--success)" : student.status === "INADIMPLENTE" ? "var(--danger)" : "var(--text-secondary)" }}>
               {STATUS_LABEL[student.status] ?? student.status}
             </strong>

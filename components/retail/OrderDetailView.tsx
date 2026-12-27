@@ -158,7 +158,7 @@ export async function OrderDetailView({ id, nova, pago, basePath }: { id: string
           {transfer && (
             <>
               <div style={{ display: "flex", gap: 10, alignItems: "center", fontSize: 14, fontWeight: 700 }}>
-                <Landmark size={18} aria-hidden style={{ color: "var(--primary)" }} />
+                <Landmark size={18} aria-hidden style={{ color: "var(--primary-text)" }} />
                 {transfer.iban && transfer.revolutTag ? "Transferência ou Revolut" : transfer.iban ? "Transferência" : "Revolut"}
               </div>
               {transfer.iban && <CopyRow label="IBAN" value={transfer.iban} />}
@@ -179,7 +179,7 @@ export async function OrderDetailView({ id, nova, pago, basePath }: { id: string
           )}
           {payment.cash && (
             <div style={{ display: "flex", gap: 10, alignItems: "center", fontSize: 14, fontWeight: 700, marginTop: 4 }}>
-              <Store size={18} aria-hidden style={{ color: "var(--primary)" }} />
+              <Store size={18} aria-hidden style={{ color: "var(--primary-text)" }} />
               {payment.isSede ? "Ou paga na secretaria (dinheiro ou MBWay)" : "Ou paga na secretaria (dinheiro)"}
             </div>
           )}

@@ -157,7 +157,7 @@ export function ComprovativoForm({ prefill, paymentInfo, schoolIdentity, action 
             {!prefill.fullName ? (
               <p style={{ margin: "6px 0 0", fontSize: 12, color: "var(--danger)" }}>
                 Falta o teu nome no perfil.{" "}
-                <Link href="/dashboard/perfil" style={{ color: "var(--primary)", fontWeight: 600 }}>
+                <Link href="/dashboard/perfil" style={{ color: "var(--primary-text)", fontWeight: 600 }}>
                   Atualiza aqui
                 </Link>{" "}
                 antes de continuares.
@@ -267,7 +267,7 @@ export function ComprovativoForm({ prefill, paymentInfo, schoolIdentity, action 
               Seguro obrigatório para federados.
             </p>
             <details>
-              <summary style={{ cursor: "pointer", fontSize: 13, color: "var(--primary)", fontWeight: 500 }}>
+              <summary style={{ cursor: "pointer", fontSize: 13, color: "var(--primary-text)", fontWeight: 500 }}>
                 Ver coberturas completas do seguro
               </summary>
               <InsuranceCoverageBlock compact annualAmount={prefill.insuranceAmount} />

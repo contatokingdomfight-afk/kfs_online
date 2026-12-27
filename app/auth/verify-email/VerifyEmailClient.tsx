@@ -64,7 +64,7 @@ export function VerifyEmailClient({ email, locale }: Props) {
           {loading ? t("loading") : t("verifyEmailResend")}
         </button>
         <p className="text-mobile-base text-center" style={{ color: "var(--text-secondary)" }}>
-          <Link href="/sign-in" className="font-semibold" style={{ color: "var(--primary)" }}>
+          <Link href="/sign-in" className="font-semibold" style={{ color: "var(--primary-text)" }}>
             {t("verifyEmailBackToSignIn")}
           </Link>
         </p>

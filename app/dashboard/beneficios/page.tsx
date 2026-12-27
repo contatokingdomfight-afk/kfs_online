@@ -77,7 +77,7 @@ export default async function BeneficiosPage() {
       </ul>
 
       <div className="card" style={{ padding: 14, display: "flex", alignItems: "center", gap: 12 }}>
-        <MessageCircle size={22} color="var(--primary)" aria-hidden />
+        <MessageCircle size={22} color="var(--primary-text)" aria-hidden />
         <span style={{ flex: 1, fontSize: 14, color: "var(--text-secondary)" }}>
           {pt
             ? "Para saber o que está disponível agora, fala com a secretaria ou com o teu coach."

@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { getCurrentDbUser } from "@/lib/auth/get-current-user";
 import { redirect } from "next/navigation";
-import { MODALITY_LABELS, formatLessonDate } from "@/lib/lesson-utils";
+import { lessonModalityLabel, formatLessonDate } from "@/lib/lesson-utils";
 import { PresencaLessonList, type PresencaLessonItem } from "@/components/attendance/PresencaLessonList";
 import {
   expandLessonsForDateRange,
@@ -41,7 +41,7 @@ export default async function CoachPresencaPage({ searchParams }: { searchParams
   const supabase = adminResult.client ?? (await createClient());
   const today = new Date().toISOString().slice(0, 10);
   const params = await searchParams;
-  const rangeStart = params.start && /^\d{4}-\d{2}-\d{2}$/.test(params.start) ? params.start : today;
+  const rangeStart = params.start && /^\d{4}-\d{2}-\d{2}$/.test(params.start) ? params.start : addDaysYmd(today, 1 - WINDOW_DAYS);
   const rangeEnd = addDaysYmd(rangeStart, WINDOW_DAYS);
   const prevStart = addDaysYmd(rangeStart, -WINDOW_DAYS);
   const nextStart = addDaysYmd(rangeStart, WINDOW_DAYS);
@@ -112,7 +112,7 @@ export default async function CoachPresencaPage({ searchParams }: { searchParams
       .sort(byStudentName);
     return {
       key: lesson.occurrenceKey,
-      modalityLabel: MODALITY_LABELS[lesson.modality ?? ""] ?? lesson.modality ?? "",
+      modalityLabel: lessonModalityLabel(lesson.modality),
       dateLabel: formatLessonDate(lesson.occurrenceDate),
       timeLabel: `${lesson.startTime}–${lesson.endTime}`,
       manageHref:
@@ -143,7 +143,7 @@ export default async function CoachPresencaPage({ searchParams }: { searchParams
         }}
       >
         <Link
-          href="/coach"
+          href="/coach/agenda"
           style={{
             color: "var(--text-secondary)",
             fontSize: "clamp(15px, 3.8vw, 17px)",
@@ -154,13 +154,12 @@ export default async function CoachPresencaPage({ searchParams }: { searchParams
           ← Voltar
         </Link>
         <h1 style={{ margin: 0, fontSize: "clamp(20px, 5vw, 24px)", fontWeight: 600, color: "var(--text-primary)" }}>
-          Presença
+          Histórico de presenças
         </h1>
       </div>
 
       <p style={{ margin: "0 0 clamp(12px, 3vw, 16px) 0", fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--text-secondary)" }}>
-        Clica numa aula para ver quem esteve presente. Para gerir presenças de aulas de hoje em diante, usa
-        Ver/confirmar dentro do detalhe. Navega para trás para ver o histórico de aulas passadas.
+        Últimos 14 dias. Clica numa aula para ver quem esteve presente. Para marcar presenças, abre a aula na Agenda.
       </p>
 
       <div style={{ marginBottom: "clamp(16px, 4vw, 20px)", display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
@@ -181,8 +180,8 @@ export default async function CoachPresencaPage({ searchParams }: { searchParams
         >
           Seguintes →
         </Link>
-        {rangeStart !== today && (
-          <Link href="/coach/presenca" style={{ fontSize: "clamp(13px, 3.2vw, 15px)", color: "var(--primary)", textDecoration: "none" }}>
+        {rangeStart !== addDaysYmd(today, 1 - WINDOW_DAYS) && (
+          <Link href="/coach/presenca" style={{ fontSize: "clamp(13px, 3.2vw, 15px)", color: "var(--primary-text)", textDecoration: "none" }}>
             Hoje
           </Link>
         )}
@@ -193,7 +192,7 @@ export default async function CoachPresencaPage({ searchParams }: { searchParams
           Nenhuma aula neste período.
         </p>
       ) : (
-        <PresencaLessonList lessons={presencaLessons} statusLabel={STATUS_LABEL} />
+        <PresencaLessonList lessons={[...presencaLessons].reverse()} statusLabel={STATUS_LABEL} />
       )}
     </div>
   );

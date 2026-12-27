@@ -3,7 +3,7 @@
  * Usado para: confirmação de presença, lembretes de aulas, aceite de aula experimental.
  */
 
-import { MODALITY_LABELS } from "@/lib/lesson-utils";
+import { lessonModalityLabel } from "@/lib/lesson-utils";
 import { isDemoEmail } from "@/lib/demo";
 /** Contas demo (só leitura) nunca recebem emails: o envio é ignorado em silêncio. */
 function withoutDemoRecipients<T extends { emails: { send: (...args: any[]) => Promise<any> } }>(resend: T): T {
@@ -18,7 +18,7 @@ function withoutDemoRecipients<T extends { emails: { send: (...args: any[]) => P
 
 
 function modalityLabel(code: string): string {
-  return MODALITY_LABELS[code] ?? code;
+  return lessonModalityLabel(code);
 }
 
 /** Cor primária da marca (alinhada com app/globals.css) — usar inline nos emails. */

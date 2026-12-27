@@ -42,7 +42,7 @@ export default async function CoachCursosPage() {
           ) : (
             <>
               <p style={{ margin: 0, color: "var(--text-secondary)", fontSize: "clamp(14px, 3.5vw, 16px)" }}>
-                Ainda não tens permissão para criar cursos. Fala com o administrador da KFS para solicitar autorização.
+                Ainda não tens permissão para criar cursos. Fala com o administrador da PM Team para solicitar autorização.
               </p>
               <p style={{ margin: "12px 0 0 0", fontSize: 13, color: "var(--text-secondary)" }}>
                 Quando autorizado, podes publicar cursos na plataforma e receber 65% da receita de cada venda.
@@ -62,7 +62,7 @@ export default async function CoachCursosPage() {
         </h1>
         <div className="card" style={{ padding: "clamp(20px, 5vw, 24px)" }}>
           <p style={{ margin: 0, color: "var(--text-secondary)", fontSize: "clamp(14px, 3.5vw, 16px)" }}>
-            Ainda não tens permissão para criar cursos. Fala com o administrador da KFS para solicitar autorização.
+            Ainda não tens permissão para criar cursos. Fala com o administrador da PM Team para solicitar autorização.
           </p>
           <p style={{ margin: "12px 0 0 0", fontSize: 13, color: "var(--text-secondary)" }}>
             Quando autorizado, podes publicar cursos na plataforma e receber 65% da receita de cada venda.
@@ -132,7 +132,7 @@ export default async function CoachCursosPage() {
         }}
       >
         <p style={{ margin: 0, fontSize: 14, color: "var(--text-secondary)" }}>
-          Divisão de receita: <strong style={{ color: "var(--primary)" }}>65% para ti</strong> · 35% para a KFS por cada venda.
+          Divisão de receita: <strong style={{ color: "var(--primary-text)" }}>65% para ti</strong> · 35% para a KFS por cada venda.
           Os cursos ficam em revisão até o admin aprovar e ativar a publicação.
         </p>
       </div>
@@ -184,13 +184,13 @@ export default async function CoachCursosPage() {
                       {c.is_active ? "Ativo" : "Em revisão"}
                     </span>
                     {c.price && (
-                      <span style={{ fontSize: 14, fontWeight: 600, color: "var(--primary)" }}>
+                      <span style={{ fontSize: 14, fontWeight: 600, color: "var(--primary-text)" }}>
                         €{Number(c.price).toFixed(0)}
                       </span>
                     )}
                     <Link
                       href={`/coach/cursos/${c.id}`}
-                      style={{ fontSize: 14, color: "var(--primary)", textDecoration: "none", fontWeight: 500 }}
+                      style={{ fontSize: 14, color: "var(--primary-text)", textDecoration: "none", fontWeight: 500 }}
                     >
                       Editar →
                     </Link>

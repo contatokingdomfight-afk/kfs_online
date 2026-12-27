@@ -100,7 +100,7 @@ export default async function FamiliaHubPage() {
                 padding: "3px 10px",
                 borderRadius: 999,
                 border: "1px solid var(--border)",
-                color: m.role === "TITULAR" ? "var(--primary)" : "var(--text-secondary)",
+                color: m.role === "TITULAR" ? "var(--primary-text)" : "var(--text-secondary)",
               }}
             >
               {m.role === "TITULAR" ? "Titular" : "Membro"}

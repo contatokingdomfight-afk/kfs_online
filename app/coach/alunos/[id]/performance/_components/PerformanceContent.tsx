@@ -25,7 +25,7 @@ import { loadStudentLevel } from "@/lib/student-xp-total";
 import { syncAthleteDisplayBelt } from "@/lib/sync-athlete-display-belt";
 import { getApplicableMissionTemplates } from "@/lib/missions";
 import { getCachedModalityRefs } from "@/lib/cached-reference-data";
-import { MODALITY_LABELS } from "@/lib/lesson-utils";
+import { lessonModalityLabel } from "@/lib/lesson-utils";
 import { resolveCoachFeedbackForStudentView } from "@/lib/resolve-coach-feedback";
 import { getLocaleFromCookies } from "@/lib/theme-locale-server";
 import { getTranslations } from "@/lib/i18n";
@@ -108,7 +108,7 @@ export async function PerformanceContent({ studentId }: Props) {
     rankInfo = { level: lv.level, rankIndex: lv.level - 1, xpCurrent: lv.xpIntoLevel, xpNext: lv.xpForNext };
 
     const primaryModality = (student.primaryModality as string | null) ?? null;
-    primaryModalityLabel = primaryModality ? (modalityLabels.get(primaryModality) ?? MODALITY_LABELS[primaryModality] ?? primaryModality) : "Todas as modalidades";
+    primaryModalityLabel = primaryModality ? (modalityLabels.get(primaryModality) ?? lessonModalityLabel(primaryModality)) : "Todas as modalidades";
 
     const athleteXpForMissions = synced?.xp ?? ((athlete.xp as number | null) ?? 0);
 

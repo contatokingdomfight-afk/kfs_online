@@ -4,7 +4,7 @@ import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { AdminConfigMissing } from "@/components/AdminConfigMissing";
 import { getCurrentDbUser } from "@/lib/auth/get-current-user";
 import { redirect } from "next/navigation";
-import { MODALITY_LABELS } from "@/lib/lesson-utils";
+import { lessonModalityLabel } from "@/lib/lesson-utils";
 import { SchoolAssistantBadge } from "@/components/SchoolAssistantBadge";
 import { AlunoTabs } from "./AlunoTabs";
 
@@ -116,7 +116,7 @@ export default async function CoachAlunoLayout({ children, params }: Props) {
                 color: "var(--text-primary)",
               }}
             >
-              {MODALITY_LABELS[primaryModality] ?? primaryModality}
+              {lessonModalityLabel(primaryModality)}
             </span>
           )}
           <SchoolAssistantBadge active={assistantActive} />

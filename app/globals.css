@@ -17,6 +17,8 @@
     --text-primary: #ffffff;
     --text-secondary: #a1a1aa;
     --primary: #c1121f;
+    /* Vermelho para texto e ícones: o --primary só tem 3:1 sobre preto (mínimo 4,5:1). */
+    --primary-text: #f0525c;
     --danger: #e11d48;
     --success: #22c55e;
     --warning: #facc15;
@@ -31,6 +33,7 @@
     --text-primary: #09090b;
     --text-secondary: #52525b;
     --primary: #c1121f;
+    --primary-text: #c1121f;
     --danger: #be123c;
     --success: #16a34a;
     --warning: #eab308;
@@ -116,6 +119,11 @@
    ======================================== */
 
 @layer components {
+  /* Só a primeira letra em maiúscula («Domingo, 27 de dezembro»); capitalize daria «27 De Dezembro». */
+  .cap-first::first-letter {
+    text-transform: uppercase;
+  }
+
   /* Button - Componente base */
   .btn {
     @apply inline-flex items-center justify-center;
@@ -200,7 +208,7 @@
   }
 
   .cookie-consent-banner__link {
-    color: var(--primary);
+    color: var(--primary-text);
     font-weight: 500;
     text-decoration: underline;
     text-underline-offset: 2px;
@@ -712,7 +720,7 @@
 .home-value-title {
   display: block;
   font-size: 0.9375rem;
-  color: var(--primary);
+  color: var(--primary-text);
 }
 
 .home-value-quote {
@@ -1646,7 +1654,7 @@ html[data-kfs-native="capacitor"] body {
 }
 
 .unit-markdown a {
-  color: var(--primary);
+  color: var(--primary-text);
   text-decoration: underline;
 }
 

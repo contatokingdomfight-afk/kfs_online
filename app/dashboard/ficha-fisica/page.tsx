@@ -145,7 +145,7 @@ export default async function DashboardFichaFisicaPage() {
   return (
     <div className="mx-auto w-full max-w-3xl px-4 pb-10 pt-2 sm:px-6 lg:max-w-4xl lg:px-8 lg:pb-14">
       <div className="flex flex-wrap items-center gap-3 pb-4 pt-2">
-        <Link href="/dashboard/performance" className="text-sm text-[var(--text-secondary)] hover:text-[var(--primary)] no-underline">
+        <Link href="/dashboard/performance" className="text-sm text-[var(--text-secondary)] hover:text-[var(--primary-text)] no-underline">
           ← {t("fichaFisicaBackPerformance")}
         </Link>
       </div>

@@ -4,7 +4,7 @@ import { fetchAdminUserIdSet } from "@/lib/admin-dashboard-exclude-admins";
 import { getInsuranceSettings, isMembershipAgreementCurrent } from "@/lib/insurance-settings";
 import { isEnrollmentFormCurrent } from "@/lib/enrollment-form";
 import { calendarDateLisbon } from "@/lib/lesson-check-in-window";
-import { MODALITY_LABELS } from "@/lib/lesson-utils";
+import { lessonModalityLabel } from "@/lib/lesson-utils";
 import { getPublicOrigin } from "@/lib/site-public-url";
 import {
   buildBirthdayMessage,
@@ -383,7 +383,7 @@ export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string |
         studentId: s.id,
         name: nameOf(s),
         cells: [
-          { text: s.primaryModality ? MODALITY_LABELS[s.primaryModality] ?? s.primaryModality : "—" },
+          { text: s.primaryModality ? lessonModalityLabel(s.primaryModality) : "—" },
           {
             // Só lemos 6 meses de presenças: sem treinos nesse período e conta mais antiga = «há mais de 6 meses».
             text: r.neverTrained ? (r.daysSince > 180 ? "há mais de 6 meses" : "nunca treinou") : `há ${r.daysSince} ${dayWord(r.daysSince)}`,
@@ -412,7 +412,7 @@ export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string |
         studentId: s.id,
         name: nameOf(s),
         cells: [
-          { text: s.primaryModality ? MODALITY_LABELS[s.primaryModality] ?? s.primaryModality : "—" },
+          { text: s.primaryModality ? lessonModalityLabel(s.primaryModality) : "—" },
           { text: days === 0 ? "hoje" : `há ${days} ${dayWord(days)}` },
           { text: hasPhone ? "com telefone" : "sem telefone", tone: hasPhone ? undefined : ("amber" as const) },
         ],
@@ -437,7 +437,7 @@ export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string |
       studentId: s.id,
       name: nameOf(s),
       cells: [
-        { text: s.primaryModality ? MODALITY_LABELS[s.primaryModality] ?? s.primaryModality : "—" },
+        { text: s.primaryModality ? lessonModalityLabel(s.primaryModality) : "—" },
         { text: `${load.ratio!.toFixed(2).replace(".", ",")}×`, tone: "red" as const },
         { text: `${load.sessions7d} treinos em 7 dias` },
       ],
@@ -572,7 +572,7 @@ export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string |
         studentId: s.id,
         name: nameOf(s),
         cells: [
-          { text: s.primaryModality ? MODALITY_LABELS[s.primaryModality] ?? s.primaryModality : "—" },
+          { text: s.primaryModality ? lessonModalityLabel(s.primaryModality) : "—" },
           // Só lemos 6 meses de avaliações: sem nenhuma nesse período = «nunca / há mais de 6 meses».
           { text: days == null ? "nunca (ou há mais de 6 meses)" : `há ${days} ${dayWord(days)}`, tone: days == null || days >= 60 ? ("red" as const) : ("amber" as const) },
           { text: trainDays === 0 ? "hoje" : `há ${trainDays} ${dayWord(trainDays)}` },
@@ -615,7 +615,7 @@ export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string |
       const date = (t.lessonDate as string).slice(0, 10);
       const daysAhead = daysBetween(today, date);
       const time = t.lessonId ? trialTime.get(t.lessonId) ?? "" : "";
-      const modality = t.modality ? MODALITY_LABELS[t.modality] ?? t.modality : "a aula";
+      const modality = t.modality ? lessonModalityLabel(t.modality) : "a aula";
       const dayLabel =
         daysAhead === 0
           ? "hoje"
@@ -658,7 +658,7 @@ export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string |
     .map((t) => {
       const r = trialToConvert(today, t.lessonDate, Boolean(t.convertedToStudent));
       if (!r) return null;
-      const modality = t.modality ? MODALITY_LABELS[t.modality] ?? t.modality : "a aula";
+      const modality = t.modality ? lessonModalityLabel(t.modality) : "a aula";
       return {
         kind: "experimentais" as const,
         key: todoDoneKey("experimentais", { id: t.id, today }),
@@ -750,7 +750,7 @@ export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string |
         studentId: s.id,
         name: nameOf(s),
         cells: [
-          { text: s.primaryModality ? MODALITY_LABELS[s.primaryModality] ?? s.primaryModality : "—" },
+          { text: s.primaryModality ? lessonModalityLabel(s.primaryModality) : "—" },
           { text: `há ${lead.days} ${dayWord(lead.days)}`, tone: lead.days >= 7 ? ("amber" as const) : undefined },
           { text: phoneByStudent.get(s.id) ? "com telefone" : "sem telefone", tone: phoneByStudent.get(s.id) ? undefined : ("amber" as const) },
         ],
@@ -777,7 +777,7 @@ export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string |
         studentId: r.studentId,
         name: r.name,
         cells: [
-          { text: MODALITY_LABELS[t.modalityCode] ?? t.modalityCode },
+          { text: lessonModalityLabel(t.modalityCode) },
           { text: r.progress.current?.name ?? "sem graduação" },
           { text: r.progress.next.name, tone: "green" },
         ],

@@ -120,7 +120,7 @@ export function StudentInsuranceSection({
           <p style={{ margin: "0 0 8px" }}>
             <Link
               href={`/admin/alunos/${studentId}/comprovativo`}
-              style={{ display: "inline-block", fontSize: 13, color: "var(--primary)" }}
+              style={{ display: "inline-block", fontSize: 13, color: "var(--primary-text)" }}
             >
               Ver / imprimir comprovativo →
             </Link>
@@ -130,7 +130,7 @@ export function StudentInsuranceSection({
           <strong>Comprovativo de pagamento:</strong>{" "}
           {paymentProofSignedUrl && enrollmentForm?.paymentProofFileName ? (
             <>
-              <a href={paymentProofSignedUrl} target="_blank" rel="noopener noreferrer" style={{ color: "var(--primary)" }}>
+              <a href={paymentProofSignedUrl} target="_blank" rel="noopener noreferrer" style={{ color: "var(--primary-text)" }}>
                 Ver ficheiro ({enrollmentForm.paymentProofFileName})
               </a>
               {enrollmentForm.paymentProofUploadedAt
@@ -160,7 +160,7 @@ export function StudentInsuranceSection({
           {membershipAgreement?.agreementSigned ? (
             <Link
               href={`/admin/alunos/${studentId}/contrato`}
-              style={{ display: "inline-block", marginTop: 6, fontSize: 13, color: "var(--primary)" }}
+              style={{ display: "inline-block", marginTop: 6, fontSize: 13, color: "var(--primary-text)" }}
             >
               Ver documentos de adesão →
             </Link>

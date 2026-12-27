@@ -39,7 +39,7 @@ export async function HomeTribePreview({ locale }: { locale: "pt" | "en" }) {
         <h2 id="home-tribe" style={{ margin: 0, fontSize: 17, fontWeight: 800 }}>
           {pt ? "Na tribo" : "In the tribe"}
         </h2>
-        <Link href="/dashboard/tribo" style={{ fontSize: 13, fontWeight: 600, color: "var(--primary)", textDecoration: "none" }}>
+        <Link href="/dashboard/tribo" style={{ fontSize: 13, fontWeight: 600, color: "var(--primary-text)", textDecoration: "none" }}>
           {pt ? "Ver tudo" : "See all"}
         </Link>
       </div>
@@ -99,7 +99,7 @@ export async function HomeTribePreview({ locale }: { locale: "pt" | "en" }) {
                   </span>
                 ) : null}
                 <span style={{ display: "flex", gap: 12, fontSize: 12, color: "var(--text-secondary)", marginTop: 6 }}>
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: p.likedByMe ? "var(--primary)" : undefined }}>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: p.likedByMe ? "var(--primary-text)" : undefined }}>
                     <Heart size={13} aria-hidden fill={p.likedByMe ? "currentColor" : "none"} />
                     {p.likeCount}
                   </span>

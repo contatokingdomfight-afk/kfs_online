@@ -51,7 +51,7 @@ export default async function AdminComponentesGeraisPage() {
       </div>
 
       <p style={{ margin: "0 0 clamp(16px, 4vw, 20px) 0", fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--text-secondary)" }}>
-        Estas componentes são padrão em todas as modalidades (Técnico, Tático, Físico, Mental, Teórico). Podes adicionar novas. Em cada modalidade, os critérios dentro de cada componente são configuráveis em <Link href="/admin/avaliacao" style={{ color: "var(--primary)", textDecoration: "underline" }}>Critérios de avaliação</Link>.
+        Estas componentes são padrão em todas as modalidades (Técnico, Tático, Físico, Mental, Teórico). Podes adicionar novas. Em cada modalidade, os critérios dentro de cada componente são configuráveis em <Link href="/admin/avaliacao" style={{ color: "var(--primary-text)", textDecoration: "underline" }}>Critérios de avaliação</Link>.
       </p>
 
       <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "clamp(10px, 2.5vw, 12px)" }}>

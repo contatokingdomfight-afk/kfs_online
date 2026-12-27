@@ -145,7 +145,7 @@ export default async function ComprasInscricoesPage() {
                     <span style={{ fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--text-secondary)" }}>
                       {course?.name ?? p.courseId}
                     </span>
-                    <span style={{ marginLeft: "auto", fontSize: "clamp(14px, 3.5vw, 16px)", fontWeight: 600, color: "var(--primary)" }}>
+                    <span style={{ marginLeft: "auto", fontSize: "clamp(14px, 3.5vw, 16px)", fontWeight: 600, color: "var(--primary-text)" }}>
                       €{amount.toFixed(0)}
                     </span>
                   </div>
@@ -156,7 +156,7 @@ export default async function ComprasInscricoesPage() {
                         const name = coCreatorNameByStudentId.get(cc.student_id) ?? "—";
                         return (
                           <span key={cc.student_id} style={{ fontSize: 13, padding: "2px 8px", borderRadius: "var(--radius-md)", background: "var(--surface)", color: "var(--text-secondary)" }}>
-                            {name}: <strong style={{ color: "var(--primary)" }}>€{coachEarns.toFixed(2)}</strong> ({cc.revenue_pct}%)
+                            {name}: <strong style={{ color: "var(--primary-text)" }}>€{coachEarns.toFixed(2)}</strong> ({cc.revenue_pct}%)
                           </span>
                         );
                       })}
@@ -168,7 +168,7 @@ export default async function ComprasInscricoesPage() {
                   {isCoachCourse && creators.length === 0 && (
                     <div style={{ display: "flex", gap: 8, marginTop: 6, flexWrap: "wrap" }}>
                       <span style={{ fontSize: 13, padding: "2px 8px", borderRadius: "var(--radius-md)", background: "var(--surface)", color: "var(--text-secondary)" }}>
-                        Coach: <strong style={{ color: "var(--primary)" }}>€{((amount * 65) / 100).toFixed(2)}</strong> (65%)
+                        Coach: <strong style={{ color: "var(--primary-text)" }}>€{((amount * 65) / 100).toFixed(2)}</strong> (65%)
                       </span>
                       <span style={{ fontSize: 13, padding: "2px 8px", borderRadius: "var(--radius-md)", background: "var(--surface)", color: "var(--text-secondary)" }}>
                         KFS: <strong>€{((amount * 35) / 100).toFixed(2)}</strong> (35%)
@@ -226,7 +226,7 @@ export default async function ComprasInscricoesPage() {
                   </p>
                   <Link
                     href={`/admin/eventos/${r.eventId}`}
-                    style={{ marginTop: 8, display: "inline-block", fontSize: 14, color: "var(--primary)", textDecoration: "underline" }}
+                    style={{ marginTop: 8, display: "inline-block", fontSize: 14, color: "var(--primary-text)", textDecoration: "underline" }}
                   >
                     Ver evento →
                   </Link>

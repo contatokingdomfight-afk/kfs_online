@@ -239,7 +239,7 @@ export default async function AdminAtletasPage({ searchParams }: { searchParams:
                         Coach: {row.coachName}
                       </span>
                     )}
-                    <span style={{ marginLeft: "auto", fontSize: "clamp(13px, 3.2vw, 15px)", color: "var(--primary)" }}>
+                    <span style={{ marginLeft: "auto", fontSize: "clamp(13px, 3.2vw, 15px)", color: "var(--primary-text)" }}>
                       Ver perfil →
                     </span>
                   </div>

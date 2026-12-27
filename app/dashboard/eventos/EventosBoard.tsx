@@ -365,7 +365,7 @@ export function EventosBoard({
                     <span style={{ flex: 1, fontSize: "clamp(16px, 4vw, 18px)", fontWeight: 700, color: "var(--text-primary)", lineHeight: 1.3 }}>
                       {e.name}
                     </span>
-                    <span style={{ fontSize: "clamp(15px, 3.8vw, 17px)", fontWeight: 800, color: "var(--primary)", whiteSpace: "nowrap" }}>
+                    <span style={{ fontSize: "clamp(15px, 3.8vw, 17px)", fontWeight: 800, color: "var(--primary-text)", whiteSpace: "nowrap" }}>
                       {Number(e.price) > 0 ? `€${Number(e.price).toFixed(0)}` : locale === "en" ? "Free" : "Grátis"}
                     </span>
                   </div>
@@ -421,7 +421,7 @@ export function EventosBoard({
                     <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 8 }}>
                       {reg?.status === "CONFIRMED" && e.type === "OTHER" ? (
                         <>
-                          <p style={{ margin: 0, fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--primary)", fontWeight: 500, display: "flex", alignItems: "center", gap: 6 }}>
+                          <p style={{ margin: 0, fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--primary-text)", fontWeight: 500, display: "flex", alignItems: "center", gap: 6 }}>
                             <CheckCircle2 size={16} aria-hidden />
                             {t("registered")}
                           </p>
@@ -431,7 +431,7 @@ export function EventosBoard({
                         </>
                       ) : reg?.status === "CONFIRMED" && reg.checkin_token?.trim() ? (
                         <>
-                          <p style={{ margin: 0, fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--primary)", fontWeight: 500, display: "flex", alignItems: "center", gap: 6 }}>
+                          <p style={{ margin: 0, fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--primary-text)", fontWeight: 500, display: "flex", alignItems: "center", gap: 6 }}>
                             <CheckCircle2 size={16} aria-hidden />
                             {t("registered")}
                           </p>
@@ -444,7 +444,7 @@ export function EventosBoard({
                           />
                         </>
                       ) : reg?.status === "CONFIRMED" ? (
-                        <p style={{ margin: 0, fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--primary)", fontWeight: 500, display: "flex", alignItems: "center", gap: 6 }}>
+                        <p style={{ margin: 0, fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--primary-text)", fontWeight: 500, display: "flex", alignItems: "center", gap: 6 }}>
                           <CheckCircle2 size={16} aria-hidden />
                           {t("registered")}
                         </p>

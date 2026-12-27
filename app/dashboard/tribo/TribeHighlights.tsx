@@ -89,7 +89,7 @@ export async function TribeHighlights({
             {pt ? "Marca «Vou» na tua próxima aula" : "Tap «Going» on your next class"}
           </span>
         </span>
-        <Link href="/dashboard" style={{ fontSize: 13, fontWeight: 700, color: "var(--primary)", textDecoration: "none", whiteSpace: "nowrap" }}>
+        <Link href="/dashboard" style={{ fontSize: 13, fontWeight: 700, color: "var(--primary-text)", textDecoration: "none", whiteSpace: "nowrap" }}>
           {pt ? "Ver aulas" : "Classes"}
         </Link>
       </div>
@@ -98,7 +98,7 @@ export async function TribeHighlights({
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <span style={{ fontSize: 15, fontWeight: 800 }}>{pt ? "Próximos eventos" : "Upcoming events"}</span>
-            <Link href="/dashboard/eventos" style={{ fontSize: 13, fontWeight: 600, color: "var(--primary)", textDecoration: "none" }}>
+            <Link href="/dashboard/eventos" style={{ fontSize: 13, fontWeight: 600, color: "var(--primary-text)", textDecoration: "none" }}>
               {pt ? "Ver todos" : "See all"}
             </Link>
           </div>
@@ -133,7 +133,7 @@ export async function TribeHighlights({
       <div style={{ display: "grid", gridTemplateColumns: STORE_ENABLED && hasExclusiveBenefits ? "repeat(2, minmax(0, 1fr))" : "repeat(1, minmax(0, 1fr))", gap: 8 }}>
         {STORE_ENABLED && (
           <Link href="/dashboard/loja" style={{ ...card, padding: 12, display: "flex", alignItems: "center", gap: 10, textDecoration: "none", color: "inherit" }}>
-            <ShoppingBag size={20} color="var(--primary)" aria-hidden />
+            <ShoppingBag size={20} color="var(--primary-text)" aria-hidden />
             <span style={{ fontSize: 14, fontWeight: 700 }}>{pt ? "Loja" : "Store"}</span>
           </Link>
         )}

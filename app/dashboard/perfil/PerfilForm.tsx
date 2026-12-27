@@ -68,7 +68,7 @@ export function PerfilForm({ initial, locale }: Props) {
       }}
     >
       <p style={{ margin: 0, display: "flex", alignItems: "center", gap: 8, fontSize: 16, fontWeight: 800, color: "var(--text-primary)" }}>
-        <UserRound size={18} color="var(--primary)" aria-hidden />
+        <UserRound size={18} color="var(--primary-text)" aria-hidden />
         {t("personalDataTitle")}
       </p>
       <ProfileAvatarField initialAvatarUrl={initial.avatarUrl} displayName={initial.name} locale={locale} />
@@ -143,7 +143,7 @@ export function PerfilForm({ initial, locale }: Props) {
         </label>
         <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
           <span style={{ fontSize: "clamp(14px, 3.5vw, 16px)", fontWeight: 500, color: "var(--text-primary)" }}>
-            {locale === "en" ? "Registered modality" : "Modalidade cadastrada"}
+            {locale === "en" ? "Registered modality" : "Modalidade registada"}
           </span>
           <input
             type="text"
@@ -157,7 +157,7 @@ export function PerfilForm({ initial, locale }: Props) {
       </div>
 
       <p style={{ margin: "8px 0 0 0", display: "flex", alignItems: "center", gap: 8, fontSize: 16, fontWeight: 800, color: "var(--text-primary)" }}>
-        <Ruler size={18} color="var(--primary)" aria-hidden />
+        <Ruler size={18} color="var(--primary-text)" aria-hidden />
         {t("profileBodyMeasurementsTitle")}
       </p>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 140px), 1fr))", gap: "clamp(12px, 3vw, 16px)" }}>
@@ -204,7 +204,7 @@ export function PerfilForm({ initial, locale }: Props) {
       </label>
       </div>
       <p style={{ margin: "8px 0 0 0", display: "flex", alignItems: "center", gap: 8, fontSize: 16, fontWeight: 800, color: "var(--text-primary)" }}>
-        <HeartPulse size={18} color="var(--primary)" aria-hidden />
+        <HeartPulse size={18} color="var(--primary-text)" aria-hidden />
         {locale === "en" ? "Health and emergency" : "Saúde e emergência"}
       </p>
       <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>

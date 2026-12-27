@@ -56,7 +56,7 @@ export default async function AdminConfiguracoesPage() {
         <p style={{ margin: "0 0 clamp(12px, 3vw, 16px) 0", fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--text-secondary)" }}>
           A faixa vermelha por baixo do topo do site: textos, botão e datas de cada campanha.
         </p>
-        <Link href="/admin/configuracoes/campanhas" style={{ fontSize: 14, fontWeight: 600, color: "var(--primary)", textDecoration: "none" }}>
+        <Link href="/admin/configuracoes/campanhas" style={{ fontSize: 14, fontWeight: 600, color: "var(--primary-text)", textDecoration: "none" }}>
           Ver campanhas →
         </Link>
       </section>
@@ -68,7 +68,7 @@ export default async function AdminConfiguracoesPage() {
         <p style={{ margin: "0 0 clamp(12px, 3vw, 16px) 0", fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--text-secondary)" }}>
           Objectivos quantitativos ou monetários com lançamentos manuais — global ou por unidade.
         </p>
-        <Link href="/admin/metas" style={{ fontSize: 14, fontWeight: 600, color: "var(--primary)", textDecoration: "none" }}>
+        <Link href="/admin/metas" style={{ fontSize: 14, fontWeight: 600, color: "var(--primary-text)", textDecoration: "none" }}>
           Ver metas →
         </Link>
       </section>

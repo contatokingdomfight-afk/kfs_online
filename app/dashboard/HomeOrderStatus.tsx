@@ -47,7 +47,7 @@ export async function HomeOrderStatus({ studentId }: { studentId: string }) {
               border: ready ? "2px solid var(--success)" : pay ? "2px solid var(--warning)" : "1px solid var(--border)",
             }}
           >
-            <ShoppingBag size={22} aria-hidden style={{ flexShrink: 0, color: ready ? "var(--success)" : "var(--primary)" }} />
+            <ShoppingBag size={22} aria-hidden style={{ flexShrink: 0, color: ready ? "var(--success)" : "var(--primary-text)" }} />
             <span style={{ flex: 1, minWidth: 0 }}>
               <strong style={{ display: "block", fontSize: 14 }}>
                 {STATUS_HINT[o.status] ?? o.status}

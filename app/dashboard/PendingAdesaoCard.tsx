@@ -101,7 +101,7 @@ export function PendingAdesaoCard({
               style={{
                 fontSize: 12,
                 fontWeight: 700,
-                color: s.done ? "var(--success)" : "var(--primary)",
+                color: s.done ? "var(--success)" : "var(--primary-text)",
                 whiteSpace: "nowrap",
               }}
             >

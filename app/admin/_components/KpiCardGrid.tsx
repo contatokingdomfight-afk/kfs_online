@@ -48,7 +48,7 @@ export function KpiCardGrid({ cards }: Props) {
               <InlineInfoTip trigger="click" detail={c.info} ariaLabel={c.label} />
             </span>
           )}
-          <span style={{ marginBottom: 8, display: "block", color: "var(--primary)" }} aria-hidden>
+          <span style={{ marginBottom: 8, display: "block", color: "var(--primary-text)" }} aria-hidden>
             {c.icon}
           </span>
           <div style={{ fontSize: "clamp(18px, 4.5vw, 24px)", fontWeight: 700, color: "var(--text-primary)" }}>
