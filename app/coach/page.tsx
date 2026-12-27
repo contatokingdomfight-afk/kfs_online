@@ -4,6 +4,7 @@ import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { getCurrentDbUser } from "@/lib/auth/get-current-user";
 import { getCurrentCoachId } from "@/lib/auth/get-current-coach";
 import { getCurrentSchoolId } from "@/lib/auth/get-current-school";
+import { getCachedResolvedAdminAccess } from "@/lib/permissions/get-cached-resolved";
 import { getSchoolScope } from "@/lib/school-scope";
 import { SEDE_SCHOOL_ID } from "@/lib/school-payment-rules";
 import { getLocaleFromCookies } from "@/lib/theme-locale-server";
@@ -60,6 +61,19 @@ function getCurrentOrNextScenario(
 
 export default async function CoachHomePage() {
   const dbUser = await getCurrentDbUser();
+  // Conta limitada sem nenhuma permissão: parar antes de ler dados. Tem de ser aqui e não no layout,
+  // porque o conteúdo da página segue para o browser mesmo quando o layout não o mostra.
+  const access = await getCachedResolvedAdminAccess();
+  if (access.kind === "granted" && access.codes.size === 0) {
+    return (
+      <div className="card" style={{ maxWidth: 560, padding: 20 }}>
+        <h1 style={{ margin: "0 0 8px", fontSize: 20, fontWeight: 700 }}>Sem áreas atribuídas</h1>
+        <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: "var(--text-secondary)" }}>
+          A tua conta ainda não tem nenhuma área atribuída. Pede ao Admin Geral para te dar acesso.
+        </p>
+      </div>
+    );
+  }
   const supabase = await createClient();
   /** Student/User têm RLS restritivo; admin client para nomes dos atletas (como em coach/aula). */
   const userReadClient = getAdminClientOrNull().client ?? supabase;
