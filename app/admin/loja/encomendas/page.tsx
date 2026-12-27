@@ -457,7 +457,7 @@ export default async function AdminEncomendasPage({ searchParams }: { searchPara
         {preorderProducts.length === 0 ? (
           <p style={{ margin: 0, fontSize: 14, color: "var(--text-secondary)" }}>
             Nenhum produto em pré-encomenda. Ativa «Pré-encomenda» num produto em{" "}
-            <Link href="/admin/loja/produtos" style={{ color: "var(--primary)" }}>
+            <Link href="/admin/loja/produtos" style={{ color: "var(--primary-text)" }}>
               Produtos
             </Link>
             .

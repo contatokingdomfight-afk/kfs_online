@@ -368,7 +368,7 @@ export function ResponsiveShell({
               minWidth: 0,
               ...(isMobile
                 ? {
-                    paddingTop: headerHidden ? 0 : mobileHeaderHeight,
+                    paddingTop: headerHidden ? 16 : mobileHeaderHeight + 16,
                   }
                 : {}),
             }}

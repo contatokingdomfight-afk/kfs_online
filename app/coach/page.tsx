@@ -387,14 +387,14 @@ export default async function CoachHomePage() {
         <h1 style={{ margin: 0, fontSize: "clamp(22px, 5.5vw, 28px)", fontWeight: 800 }}>
           {pt ? "Olá" : "Hi"}, {firstName}
         </h1>
-        <p style={{ margin: "2px 0 0", fontSize: 14, color: "var(--text-secondary)", textTransform: "capitalize" }}>{dateLabel}</p>
+        <p className="cap-first" style={{ margin: "2px 0 0", fontSize: 14, color: "var(--text-secondary)" }}>{dateLabel}</p>
       </header>
 
       <section
         aria-label={pt ? "Aula em foco" : "Class in focus"}
         style={{ padding: "16px", borderRadius: 18, background: "color-mix(in srgb, var(--primary) 12%, var(--bg-secondary))", border: "1px solid color-mix(in srgb, var(--primary) 45%, transparent)", display: "flex", flexDirection: "column", gap: 10 }}
       >
-        <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.05em", color: "var(--primary)" }}>{heroKicker}</span>
+        <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.05em", color: "var(--primary-text)" }}>{heroKicker}</span>
         {focusLesson ? (
           <>
             <div>
@@ -467,7 +467,7 @@ export default async function CoachHomePage() {
               </Link>
             );
           })}
-          <Link href="/coach/agenda" style={{ fontSize: 13, color: "var(--primary)", fontWeight: 700, textDecoration: "none", alignSelf: "flex-end" }}>
+          <Link href="/coach/agenda" style={{ fontSize: 13, color: "var(--primary-text)", fontWeight: 700, textDecoration: "none", alignSelf: "flex-end" }}>
             {t("coachViewFullAgenda")}
           </Link>
         </section>
@@ -498,7 +498,7 @@ export default async function CoachHomePage() {
               <span style={{ flex: 1, minWidth: 0 }}>
                 {pt ? "Esforço da aula por dar" : "Class effort to rate"} · {rpeMissing.label} · {rpeMissing.count} {pt ? (rpeMissing.count === 1 ? "aluno" : "alunos") : "students"}
               </span>
-              <strong style={{ color: "var(--primary)", fontSize: 13 }}>{pt ? "Dar" : "Rate"}</strong>
+              <strong style={{ color: "var(--primary-text)", fontSize: 13 }}>{pt ? "Dar" : "Rate"}</strong>
             </Link>
           )}
           {trialsForHomeCard.length > 0 && (
@@ -506,7 +506,7 @@ export default async function CoachHomePage() {
               <span style={{ flex: 1, minWidth: 0 }}>
                 {trialsForHomeCard.length} {pt ? (trialsForHomeCard.length === 1 ? "experimental por associar a uma aula" : "experimentais por associar a uma aula") : "trial classes without a class"}
               </span>
-              <strong style={{ color: "var(--primary)", fontSize: 13 }}>{pt ? "Ver" : "View"}</strong>
+              <strong style={{ color: "var(--primary-text)", fontSize: 13 }}>{pt ? "Ver" : "View"}</strong>
             </Link>
           )}
           {physicalAssessmentPendingRows.length > 0 && (
@@ -528,7 +528,7 @@ export default async function CoachHomePage() {
             <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>{t("navWeekTheme")} · {modalityLabels[mainModality] ?? mainModality}</span>
             <span style={{ display: "block", fontWeight: 700 }}>{theme?.title ?? t("coachNoThemeHint")}</span>
           </span>
-          <span style={{ fontSize: 13, color: "var(--primary)", fontWeight: 700 }}>{theme ? (pt ? "editar" : "edit") : t("coachDefineTheme")}</span>
+          <span style={{ fontSize: 13, color: "var(--primary-text)", fontWeight: 700 }}>{theme ? (pt ? "editar" : "edit") : t("coachDefineTheme")}</span>
         </Link>
       )}
 

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CheckCircle2, Target, LineChart, PartyPopper, Trophy } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getTranslations } from "@/lib/i18n";
-import { formatLessonDate, MODALITY_LABELS } from "@/lib/lesson-utils";
+import { formatLessonDate, lessonModalityLabel } from "@/lib/lesson-utils";
 import { type ModalityConfig, getAttendanceByModality, GENERAL_PERFORMANCE_AXES, computeGeneralPerformanceScores, type GeneralPerformanceAxisId } from "@/lib/performance-utils";
 import { getImproveSuggestionsForAxes } from "@/lib/library-improve-suggestions";
 import { ImproveLibraryLink } from "@/components/improve/ImproveLibraryLink";
@@ -286,11 +286,11 @@ export async function DashboardRestContent({ studentId, locale, hasPerformanceTr
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "clamp(16px, 4vw, 20px)" }}>
               <div>
                 <p style={{ margin: "0 0 4px 0", fontSize: "clamp(12px, 3vw, 14px)", color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: "0.5px" }}>{t("currentBelt")}</p>
-                <p style={{ margin: 0, fontSize: "clamp(18px, 4.5vw, 22px)", fontWeight: 700, color: "var(--primary)" }}>{athleteStats.currentBelt ?? "—"}</p>
+                <p style={{ margin: 0, fontSize: "clamp(18px, 4.5vw, 22px)", fontWeight: 700, color: "var(--primary-text)" }}>{athleteStats.currentBelt ?? "—"}</p>
               </div>
               <div>
                 <p style={{ margin: "0 0 4px 0", fontSize: "clamp(12px, 3vw, 14px)", color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: "0.5px" }}>XP</p>
-                <p style={{ margin: 0, fontSize: "clamp(18px, 4.5vw, 22px)", fontWeight: 700, color: "var(--primary)" }}>{athleteStats.currentXP.toLocaleString()}</p>
+                <p style={{ margin: 0, fontSize: "clamp(18px, 4.5vw, 22px)", fontWeight: 700, color: "var(--primary-text)" }}>{athleteStats.currentXP.toLocaleString()}</p>
                 <p style={{ margin: "2px 0 0 0", fontSize: "clamp(11px, 2.8vw, 13px)", color: "var(--text-secondary)" }}>/ {athleteStats.nextLevelXP.toLocaleString()} {t("forNextLevel")}</p>
               </div>
               <div>
@@ -299,7 +299,7 @@ export async function DashboardRestContent({ studentId, locale, hasPerformanceTr
               </div>
               <div>
                 <p style={{ margin: "0 0 4px 0", fontSize: "clamp(12px, 3vw, 14px)", color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: "0.5px" }}>{t("thisMonth")}</p>
-                <p style={{ margin: 0, fontSize: "clamp(18px, 4.5vw, 22px)", fontWeight: 700, color: currentMonthCount >= attendanceGoal ? "var(--success)" : "var(--primary)" }}>{currentMonthCount} / {attendanceGoal}</p>
+                <p style={{ margin: 0, fontSize: "clamp(18px, 4.5vw, 22px)", fontWeight: 700, color: currentMonthCount >= attendanceGoal ? "var(--success)" : "var(--primary-text)" }}>{currentMonthCount} / {attendanceGoal}</p>
                 <div style={{ marginTop: 6, height: 4, borderRadius: 2, backgroundColor: "var(--border)", overflow: "hidden" }}>
                   <div style={{ height: "100%", width: `${Math.min(100, (currentMonthCount / attendanceGoal) * 100)}%`, backgroundColor: currentMonthCount >= attendanceGoal ? "var(--success)" : "var(--primary)", transition: "width 0.3s ease" }} />
                 </div>
@@ -327,14 +327,14 @@ export async function DashboardRestContent({ studentId, locale, hasPerformanceTr
                 <div className="card" style={{ padding: "clamp(16px, 4vw, 20px)", borderLeft: "4px solid var(--primary)" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 8 }}>
                     <p style={{ margin: 0, fontSize: "clamp(16px, 4vw, 18px)", fontWeight: 600, color: "var(--text-primary)" }}>{mission.name}</p>
-                    <span style={{ fontSize: "clamp(13px, 3.2vw, 15px)", fontWeight: 600, color: "var(--primary)", backgroundColor: "var(--primary-light)", padding: "4px 12px", borderRadius: "var(--radius-full)", whiteSpace: "nowrap" }}>+{mission.xpReward} XP</span>
+                    <span style={{ fontSize: "clamp(13px, 3.2vw, 15px)", fontWeight: 600, color: "var(--primary-text)", backgroundColor: "var(--primary-light)", padding: "4px 12px", borderRadius: "var(--radius-full)", whiteSpace: "nowrap" }}>+{mission.xpReward} XP</span>
                   </div>
                   {mission.description && <p style={{ margin: 0, fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--text-secondary)" }}>{mission.description}</p>}
                 </div>
               </li>
             ))}
           </ul>
-          <Link href="/dashboard/atleta" style={{ display: "inline-block", marginTop: "clamp(12px, 3vw, 16px)", fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--primary)", textDecoration: "none", fontWeight: 500 }}>{t("viewAllMissions")} →</Link>
+          <Link href="/dashboard/atleta" style={{ display: "inline-block", marginTop: "clamp(12px, 3vw, 16px)", fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--primary-text)", textDecoration: "none", fontWeight: 500 }}>{t("viewAllMissions")} →</Link>
         </section>
       )}
       {notifications.length > 0 && (
@@ -380,7 +380,7 @@ export async function DashboardRestContent({ studentId, locale, hasPerformanceTr
           </ul>
           <Link
             href="/dashboard/notificacoes"
-            style={{ display: "inline-block", marginTop: "clamp(12px, 3vw, 16px)", fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--primary)", fontWeight: 600, textDecoration: "none" }}
+            style={{ display: "inline-block", marginTop: "clamp(12px, 3vw, 16px)", fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--primary-text)", fontWeight: 600, textDecoration: "none" }}
           >
             {t("notificationsViewAll")} →
           </Link>
@@ -392,7 +392,7 @@ export async function DashboardRestContent({ studentId, locale, hasPerformanceTr
           <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "clamp(8px, 2vw, 10px)" }}>
             {pastAttendances.map((a) => (
               <li key={a.lessonId} className="card" style={{ padding: "clamp(12px, 3vw, 14px)", display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-                <span style={{ fontSize: "clamp(14px, 3.5vw, 16px)", fontWeight: 500, color: "var(--text-primary)" }}>{MODALITY_LABELS[a.modality] ?? a.modality}</span>
+                <span style={{ fontSize: "clamp(14px, 3.5vw, 16px)", fontWeight: 500, color: "var(--text-primary)" }}>{lessonModalityLabel(a.modality)}</span>
                 <span style={{ fontSize: "clamp(13px, 3.2vw, 15px)", color: "var(--text-secondary)" }}>{a.locationName ? `${a.locationName} · ` : ""}{formatLessonDate(a.date)} · {a.startTime}–{a.endTime}</span>
                 <span style={{ fontSize: "clamp(12px, 3vw, 14px)", padding: "2px 8px", borderRadius: "var(--radius-md)", backgroundColor: a.status === "CONFIRMED" ? "var(--success)" : a.status === "ABSENT" ? "var(--danger)" : "var(--bg)", color: a.status === "CONFIRMED" || a.status === "ABSENT" ? "#fff" : "var(--text-secondary)" }}>{STATUS_LABEL[a.status] ?? a.status}</span>
               </li>
@@ -439,7 +439,7 @@ export async function DashboardRestContent({ studentId, locale, hasPerformanceTr
           ) : (
             <>
               <p style={{ margin: 0, fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--text-secondary)" }}>{t("evaluationPlaceholder")}</p>
-              <Link href="/dashboard/performance" style={{ display: "inline-block", marginTop: 12, fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--primary)", textDecoration: "none", fontWeight: 500 }}>{t("viewAthleteProfileLink")} →</Link>
+              <Link href="/dashboard/performance" style={{ display: "inline-block", marginTop: 12, fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--primary-text)", textDecoration: "none", fontWeight: 500 }}>{t("viewAthleteProfileLink")} →</Link>
             </>
           )}
         </div>
@@ -460,7 +460,7 @@ export async function DashboardRestContent({ studentId, locale, hasPerformanceTr
                   {studentProfile.medicalNotes && <li style={{ fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--text-secondary)" }}>{t("medicalNotesLabel")}: <span style={{ color: "var(--text-primary)" }}>{studentProfile.medicalNotes}</span></li>}
                   {studentProfile.emergencyContact && <li style={{ fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--text-secondary)" }}>{t("emergencyContactLabel")}: <span style={{ color: "var(--text-primary)" }}>{studentProfile.emergencyContact}</span></li>}
                 </ul>
-                <Link href="/dashboard/perfil" style={{ display: "inline-block", marginTop: 12, fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--primary)", textDecoration: "none", fontWeight: 500 }}>{t("editMyData")} →</Link>
+                <Link href="/dashboard/perfil" style={{ display: "inline-block", marginTop: 12, fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--primary-text)", textDecoration: "none", fontWeight: 500 }}>{t("editMyData")} →</Link>
               </>
             )}
             {hasCheckIn && Object.keys(attendanceByModality).length > 0 && (
@@ -469,8 +469,8 @@ export async function DashboardRestContent({ studentId, locale, hasPerformanceTr
                 <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 6 }}>
                   {Object.entries(attendanceByModality).map(([mod, count]) => (
                     <li key={mod} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "clamp(14px, 3.5vw, 16px)" }}>
-                      <span style={{ color: "var(--text-primary)" }}>{MODALITY_LABELS[mod] ?? mod}</span>
-                      <span style={{ color: "var(--primary)", fontWeight: 600 }}>{count} {t("classesCount")}</span>
+                      <span style={{ color: "var(--text-primary)" }}>{lessonModalityLabel(mod)}</span>
+                      <span style={{ color: "var(--primary-text)", fontWeight: 600 }}>{count} {t("classesCount")}</span>
                     </li>
                   ))}
                 </ul>
@@ -486,7 +486,7 @@ export async function DashboardRestContent({ studentId, locale, hasPerformanceTr
             <div className="card" style={{ padding: "clamp(16px, 4vw, 20px)", borderLeft: currentMonthCount >= attendanceGoal ? "4px solid var(--success)" : undefined }}>
               {currentMonthCount >= attendanceGoal && <p style={{ margin: "0 0 8px 0", fontSize: "clamp(15px, 3.8vw, 17px)", fontWeight: 600, color: "var(--success)", display: "flex", alignItems: "center", gap: 6 }}><PartyPopper size={16} aria-hidden />{locale === "pt" ? "Parabéns!" : "Congratulations!"}</p>}
               <p style={{ margin: "0 0 8px 0", fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--text-secondary)" }}>{t("confirmedThisMonth")}</p>
-              <p style={{ margin: 0, fontSize: "clamp(24px, 6vw, 28px)", fontWeight: 700, color: currentMonthCount >= attendanceGoal ? "var(--success)" : "var(--primary)" }}>{currentMonthCount} / {attendanceGoal} {t("classesCount")}</p>
+              <p style={{ margin: 0, fontSize: "clamp(24px, 6vw, 28px)", fontWeight: 700, color: currentMonthCount >= attendanceGoal ? "var(--success)" : "var(--primary-text)" }}>{currentMonthCount} / {attendanceGoal} {t("classesCount")}</p>
               <div style={{ marginTop: 10, height: 8, borderRadius: 4, backgroundColor: "var(--border)", overflow: "hidden" }}>
                 <div style={{ height: "100%", width: `${Math.min(100, (currentMonthCount / attendanceGoal) * 100)}%`, backgroundColor: currentMonthCount >= attendanceGoal ? "var(--success)" : "var(--primary)", transition: "width 0.3s ease" }} />
               </div>
@@ -504,7 +504,7 @@ export async function DashboardRestContent({ studentId, locale, hasPerformanceTr
                 <div className="card" style={{ padding: "clamp(16px, 4vw, 20px)" }}>
                   <p style={{ margin: "0 0 8px 0", fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--text-secondary)" }}>{t("healthGoalIntro")}</p>
                   <p style={{ margin: 0, fontSize: "clamp(20px, 5vw, 24px)", fontWeight: 700, color: "var(--text-primary)" }}>IMC {suggestion.currentBMI} · {categoryLabel}</p>
-                  <p style={{ margin: "8px 0 0 0", fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--primary)", fontWeight: 500 }}>{goalText}</p>
+                  <p style={{ margin: "8px 0 0 0", fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--primary-text)", fontWeight: 500 }}>{goalText}</p>
                 </div>
               </section>
             );
@@ -559,7 +559,7 @@ export async function DashboardRestContent({ studentId, locale, hasPerformanceTr
           <section>
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "clamp(8px, 2vw, 12px)", marginBottom: "clamp(12px, 3vw, 16px)" }}>
               <h2 style={{ fontSize: "clamp(18px, 4.5vw, 20px)", fontWeight: 600, margin: 0, color: "var(--text-primary)" }}>{t("conquests")}</h2>
-              <Link href="/dashboard/conquistas" style={{ fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--primary)", fontWeight: 500, textDecoration: "none" }}>{t("viewAllConquests")} →</Link>
+              <Link href="/dashboard/conquistas" style={{ fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--primary-text)", fontWeight: 500, textDecoration: "none" }}>{t("viewAllConquests")} →</Link>
             </div>
             {earnedBadges.length === 0 ? (
               <div className="card" style={{ padding: "clamp(16px, 4vw, 20px)" }}><p style={{ margin: 0, fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--text-secondary)" }}>{t("conquestsEmpty")}</p></div>
@@ -584,8 +584,8 @@ export async function DashboardRestContent({ studentId, locale, hasPerformanceTr
                   <li key={c.id}>
                     <Link href={`/dashboard/biblioteca/${c.id}`} className="card" style={{ display: "block", padding: "clamp(14px, 3.5vw, 18px)", textDecoration: "none", color: "inherit" }}>
                       <span style={{ fontSize: "clamp(15px, 3.8vw, 17px)", fontWeight: 600, color: "var(--text-primary)" }}>{c.name}</span>
-                      <p style={{ margin: "4px 0 0 0", fontSize: "clamp(13px, 3.2vw, 15px)", color: "var(--text-secondary)" }}>{CATEGORY_LABEL[c.category] ?? c.category}{c.modality ? ` · ${MODALITY_LABELS[c.modality] ?? c.modality}` : ""}</p>
-                      <span style={{ fontSize: "clamp(13px, 3.2vw, 15px)", color: "var(--primary)", marginTop: 4, display: "inline-block" }}>{t("viewCourse")} →</span>
+                      <p style={{ margin: "4px 0 0 0", fontSize: "clamp(13px, 3.2vw, 15px)", color: "var(--text-secondary)" }}>{CATEGORY_LABEL[c.category] ?? c.category}{c.modality ? ` · ${lessonModalityLabel(c.modality)}` : ""}</p>
+                      <span style={{ fontSize: "clamp(13px, 3.2vw, 15px)", color: "var(--primary-text)", marginTop: 4, display: "inline-block" }}>{t("viewCourse")} →</span>
                     </Link>
                   </li>
                 ))}

@@ -5,7 +5,7 @@ import { useEffect, useId, useState, type CSSProperties, useActionState } from "
 import { getTranslations } from "@/lib/i18n";
 import type { Locale } from "@/lib/i18n";
 import { saveWeekTheme, type SaveWeekThemeResult } from "./actions";
-import { MODALITY_LABELS } from "@/lib/lesson-utils";
+import { lessonModalityLabel } from "@/lib/lesson-utils";
 import { PUBLIC_SCHEDULE_WEEKDAYS, weekdayShortLabelForPublicSchedule } from "@/lib/weekday-labels";
 
 type Props = {
@@ -173,7 +173,7 @@ export function TemaSemanaForm({
       <input type="hidden" name="modality" value={modality} />
       <input type="hidden" name="week_start" value={weekStart} />
       <p style={{ margin: 0, fontSize: "clamp(15px, 3.8vw, 17px)", fontWeight: 600, color: "var(--text-primary)" }}>
-        {MODALITY_LABELS[modality] ?? modality}
+        {lessonModalityLabel(modality)}
       </p>
       <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         <span style={{ fontSize: "clamp(14px, 3.5vw, 16px)", fontWeight: 500, color: "var(--text-primary)" }}>{t("themeTitleLabel")}</span>

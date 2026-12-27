@@ -223,7 +223,7 @@ export default async function ExamEventPage({
                   <div style={{ flex: "1 1 180px", minWidth: 0 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                       {slots.length > 0 && c.slotStartsAt && (
-                        <span style={{ fontSize: "var(--text-xs)", fontWeight: 700, color: "var(--primary)" }}>{formatTime(c.slotStartsAt)}</span>
+                        <span style={{ fontSize: "var(--text-xs)", fontWeight: 700, color: "var(--primary-text)" }}>{formatTime(c.slotStartsAt)}</span>
                       )}
                       <strong style={{ fontSize: "var(--text-sm)" }}>{c.studentName}</strong>
                       <ExamStatusChip status={c.status} />
@@ -234,7 +234,7 @@ export default async function ExamEventPage({
                       {readinessHref && (
                         <Link
                           href={`${readinessHref}${encodeURIComponent(c.studentId)}`}
-                          style={{ fontSize: "var(--text-xs)", fontWeight: 600, color: "var(--primary)", textDecoration: "none" }}
+                          style={{ fontSize: "var(--text-xs)", fontWeight: 600, color: "var(--primary-text)", textDecoration: "none" }}
                         >
                           Prontidão →
                         </Link>
@@ -242,7 +242,7 @@ export default async function ExamEventPage({
                     </div>
                     <p style={{ margin: "2px 0 0", fontSize: "var(--text-xs)", color: "var(--text-secondary)" }}>
                       {c.mode === "PLACEMENT" ? (
-                        <span style={{ color: "var(--primary)", fontWeight: 700 }}>
+                        <span style={{ color: "var(--primary-text)", fontWeight: 700 }}>
                           🧭 Nivelamento ·{" "}
                           {decided ? (c.awardedGradeName ? `atribuído: ${c.awardedGradeName}` : "sem grau novo") : `a avaliar: ${c.gradeName}`}
                         </span>

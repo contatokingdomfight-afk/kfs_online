@@ -5,7 +5,7 @@ import { getCurrentDbUser } from "@/lib/auth/get-current-user";
 import { getCoachSchoolIds } from "@/lib/coach-schools";
 import { getLocaleFromCookies } from "@/lib/theme-locale-server";
 import { getTranslations } from "@/lib/i18n";
-import { MODALITY_LABELS, formatLessonDate } from "@/lib/lesson-utils";
+import { formatLessonDate, lessonModalityLabel } from "@/lib/lesson-utils";
 import { calendarDateLisbon } from "@/lib/lesson-check-in-window";
 import { getLessonIdsForCoach } from "@/lib/coach-lesson-ids";
 import { AcceptTrialButton } from "@/app/admin/experimentais/AcceptTrialButton";
@@ -147,7 +147,7 @@ export default async function CoachExperimentaisPage() {
                   {trial.contact}
                 </p>
                 <p style={{ margin: "4px 0 0 0", fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--text-secondary)" }}>
-                  {MODALITY_LABELS[trial.modality] ?? trial.modality}
+                  {lessonModalityLabel(trial.modality)}
                   {lesson
                     ? ` · ${formatLessonDate(String(trial.lessonDate))} ${lesson.startTime}–${lesson.endTime}`
                     : ` · ${formatLessonDate(String(trial.lessonDate))}`}
@@ -173,7 +173,7 @@ export default async function CoachExperimentaisPage() {
                       display: "inline-block",
                       marginTop: "clamp(8px, 2vw, 12px)",
                       fontSize: "clamp(14px, 3.5vw, 16px)",
-                      color: "var(--primary)",
+                      color: "var(--primary-text)",
                       textDecoration: "none",
                       fontWeight: 500,
                     }}

@@ -46,7 +46,7 @@ export function AchievementPopup({
           {achievementIcon}
         </div>
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--primary-text)]">
             Nova conquista desbloqueada!
           </p>
           <p className="font-bold text-[var(--text-primary)] truncate mt-0.5">

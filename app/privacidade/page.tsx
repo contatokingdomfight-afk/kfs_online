@@ -17,7 +17,7 @@ export default async function PrivacidadePage() {
         <LegalSection title="Data controller">
           <p>
             <strong>PM Team</strong> — contact for privacy questions and exercising your rights:{" "}
-            <a href="mailto:contato@kingdomfight.com" style={{ color: "var(--primary)" }}>
+            <a href="mailto:contato@kingdomfight.com" style={{ color: "var(--primary-text)" }}>
               contato@kingdomfight.com
             </a>
             .
@@ -72,7 +72,7 @@ export default async function PrivacidadePage() {
             Under the GDPR, you have the right to access, rectify, erase, restrict, port and object to processing. To
             exercise these rights, contact us at the email above. You may also file a complaint with the Portuguese
             data protection authority, CNPD (
-            <a href="https://www.cnpd.pt" target="_blank" rel="noopener noreferrer" style={{ color: "var(--primary)" }}>
+            <a href="https://www.cnpd.pt" target="_blank" rel="noopener noreferrer" style={{ color: "var(--primary-text)" }}>
               www.cnpd.pt
             </a>
             ).
@@ -101,7 +101,7 @@ export default async function PrivacidadePage() {
       <LegalSection title="Responsável pelo tratamento">
         <p>
           <strong>PM Team</strong> — contacto para questões de privacidade e exercício de direitos:{" "}
-          <a href="mailto:contato@kingdomfight.com" style={{ color: "var(--primary)" }}>
+          <a href="mailto:contato@kingdomfight.com" style={{ color: "var(--primary-text)" }}>
             contato@kingdomfight.com
           </a>
           .
@@ -155,7 +155,7 @@ export default async function PrivacidadePage() {
         <p>
           Nos termos do RGPD, tens direito de acesso, retificação, apagamento, limitação, portabilidade e oposição.
           Para exercer direitos, contacta-nos pelo email acima. Podes também apresentar reclamação à CNPD (
-          <a href="https://www.cnpd.pt" target="_blank" rel="noopener noreferrer" style={{ color: "var(--primary)" }}>
+          <a href="https://www.cnpd.pt" target="_blank" rel="noopener noreferrer" style={{ color: "var(--primary-text)" }}>
             www.cnpd.pt
           </a>
           ).

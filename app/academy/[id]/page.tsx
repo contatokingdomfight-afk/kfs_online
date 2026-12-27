@@ -124,7 +124,7 @@ export default async function AcademyCursoPage({ params, searchParams }: Props) 
                   <Link href={`/sign-in?next=${encodeURIComponent(here)}`} className="btn btn-primary" style={{ minHeight: 46, display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 700, textDecoration: "none" }}>
                     Entrar para comprar
                   </Link>
-                  <Link href={`/sign-up?next=${encodeURIComponent(here)}`} style={{ textAlign: "center", fontSize: 14, color: "var(--primary)", fontWeight: 600 }}>
+                  <Link href={`/sign-up?next=${encodeURIComponent(here)}`} style={{ textAlign: "center", fontSize: 14, color: "var(--primary-text)", fontWeight: 600 }}>
                     Ainda não tenho conta
                   </Link>
                 </>

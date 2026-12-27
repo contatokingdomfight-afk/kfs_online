@@ -173,7 +173,7 @@ export function AdminEventosBoard({ events, locale }: { events: AdminEventListRo
                   <span style={{ fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--text-secondary)" }}>
                     {formatEventDateRange(e)}
                   </span>
-                  <span style={{ marginLeft: "auto", fontSize: "clamp(15px, 3.8vw, 17px)", fontWeight: 600, color: "var(--primary)" }}>
+                  <span style={{ marginLeft: "auto", fontSize: "clamp(15px, 3.8vw, 17px)", fontWeight: 600, color: "var(--primary-text)" }}>
                     €{Number(e.price).toFixed(0)}
                   </span>
                 </div>

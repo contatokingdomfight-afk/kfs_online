@@ -57,7 +57,7 @@ export default async function LojaProdutoPage({ params }: Props) {
       <div style={{ maxWidth: 640, margin: "0 auto", padding: "20px 16px 40px", display: "flex", flexDirection: "column", gap: 16 }}>
         <header>
           <h1 style={{ margin: 0, fontSize: "clamp(22px, 5vw, 28px)", fontWeight: 800 }}>{product.name}</h1>
-          <p style={{ margin: "4px 0 0", fontSize: 18, fontWeight: 800, color: "var(--primary)" }}>
+          <p style={{ margin: "4px 0 0", fontSize: 18, fontWeight: 800, color: "var(--primary-text)" }}>
             {product.minPrice === product.maxPrice ? euro(product.minPrice) : `${euro(product.minPrice)} – ${euro(product.maxPrice)}`}
           </p>
           {product.description ? <p style={{ margin: "8px 0 0", fontSize: 14, color: "var(--text-secondary)", lineHeight: 1.55 }}>{product.description}</p> : null}
@@ -75,7 +75,7 @@ export default async function LojaProdutoPage({ params }: Props) {
             <Link href={`/sign-in?next=${encodeURIComponent(here)}`} className="btn btn-primary" style={ctaStyle}>
               Entrar para encomendar
             </Link>
-            <Link href={`/sign-up?next=${encodeURIComponent(here)}`} style={{ textAlign: "center", fontSize: 14, color: "var(--primary)", fontWeight: 600 }}>
+            <Link href={`/sign-up?next=${encodeURIComponent(here)}`} style={{ textAlign: "center", fontSize: 14, color: "var(--primary-text)", fontWeight: 600 }}>
               Ainda não tenho conta
             </Link>
           </div>

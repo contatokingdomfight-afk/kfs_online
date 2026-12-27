@@ -22,7 +22,7 @@ export default function NotFound() {
           fontSize: "clamp(3rem, 12vw, 5rem)",
           fontWeight: 700,
           lineHeight: 1,
-          color: "var(--primary)",
+          color: "var(--primary-text)",
         }}
       >
         404

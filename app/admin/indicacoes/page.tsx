@@ -88,7 +88,7 @@ export default async function AdminIndicacoesPage() {
         </div>
         <div className="card" style={{ padding: 16 }}>
           <p style={{ margin: "0 0 4px", fontSize: 13, color: "var(--text-secondary)" }}>Por consumir</p>
-          <p style={{ margin: 0, fontSize: 24, fontWeight: 700, color: "var(--primary)" }}>{formatEuro(totalPending)}</p>
+          <p style={{ margin: 0, fontSize: 24, fontWeight: 700, color: "var(--primary-text)" }}>{formatEuro(totalPending)}</p>
         </div>
       </div>
 

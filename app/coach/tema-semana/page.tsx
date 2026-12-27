@@ -131,7 +131,7 @@ export default async function TemaSemanaPage({ searchParams }: Props) {
         </p>
         <Link
           href="/coach/tema-semana/mensal"
-          style={{ display: "inline-block", marginTop: 8, fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--primary)", fontWeight: 500, textDecoration: "none" }}
+          style={{ display: "inline-block", marginTop: 8, fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--primary-text)", fontWeight: 500, textDecoration: "none" }}
         >
           {t("navWeekThemeMonthly")} →
         </Link>
@@ -189,7 +189,7 @@ export default async function TemaSemanaPage({ searchParams }: Props) {
       {!isCurrentWeek && (
         <Link
           href="/coach/tema-semana"
-          style={{ fontSize: 14, color: "var(--primary)", textDecoration: "underline" }}
+          style={{ fontSize: 14, color: "var(--primary-text)", textDecoration: "underline" }}
         >
           Ir para a semana atual
         </Link>

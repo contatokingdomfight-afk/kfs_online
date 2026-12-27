@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Target, Flag, MessageSquareQuote, CalendarDays, ChevronDown } from "lucide-react";
-import { MODALITY_LABELS } from "@/lib/lesson-utils";
+import { lessonModalityLabel } from "@/lib/lesson-utils";
 import { weekdayShortLabelForPublicSchedule } from "@/lib/weekday-labels";
 import { VideoPlayer } from "@/components/biblioteca/VideoPlayer";
 
@@ -104,7 +104,7 @@ export function WhatIsNew({ weekThemes, todayWeekday, nextMission, coachFeedback
                 fontSize: 14,
                 fontWeight: activeTab === tab.id ? 700 : 500,
                 background: activeTab === tab.id ? "var(--surface)" : "transparent",
-                color: activeTab === tab.id ? "var(--primary)" : "var(--text-secondary)",
+                color: activeTab === tab.id ? "var(--primary-text)" : "var(--text-secondary)",
                 border: "none",
                 borderBottom: activeTab === tab.id ? "2px solid var(--primary)" : "2px solid transparent",
                 cursor: "pointer",
@@ -152,7 +152,7 @@ export function WhatIsNew({ weekThemes, todayWeekday, nextMission, coachFeedback
                                 color: "var(--text-secondary)",
                               }}
                             >
-                              {MODALITY_LABELS[mod] ?? mod}
+                              {lessonModalityLabel(mod)}
                             </span>
                             <p style={{ margin: "8px 0 12px 0", fontSize: "clamp(17px, 4.2vw, 19px)", fontWeight: 800, color: "var(--text-primary)", lineHeight: 1.3 }}>
                               {weekTheme.title}
@@ -208,7 +208,7 @@ export function WhatIsNew({ weekThemes, todayWeekday, nextMission, coachFeedback
                                       <button
                                         type="button"
                                         onClick={() => setExpandedTopic((p) => ({ ...p, [topicKey]: !p[topicKey] }))}
-                                        style={{ border: 0, background: "none", padding: "6px 0 0", color: "var(--primary)", fontSize: 13, fontWeight: 600, cursor: "pointer" }}
+                                        style={{ border: 0, background: "none", padding: "6px 0 0", color: "var(--primary-text)", fontSize: 13, fontWeight: 600, cursor: "pointer" }}
                                       >
                                         {topicExpanded ? (pt ? "Ver menos" : "Show less") : pt ? "Ver mais" : "Show more"}
                                       </button>
@@ -328,7 +328,7 @@ export function WhatIsNew({ weekThemes, todayWeekday, nextMission, coachFeedback
                   display: "inline-block",
                   marginTop: 12,
                   fontSize: "clamp(13px, 3.2vw, 14px)",
-                  color: "var(--primary)",
+                  color: "var(--primary-text)",
                   fontWeight: 500,
                   textDecoration: "none",
                 }}
@@ -349,13 +349,13 @@ export function WhatIsNew({ weekThemes, todayWeekday, nextMission, coachFeedback
                       {nextMission.description}
                     </p>
                   )}
-                  <span style={{ fontSize: "clamp(13px, 3.2vw, 15px)", fontWeight: 600, color: "var(--primary)", backgroundColor: "var(--primary-light)", padding: "4px 12px", borderRadius: "var(--radius-full)", display: "inline-block", marginBottom: 12 }}>
+                  <span style={{ fontSize: "clamp(13px, 3.2vw, 15px)", fontWeight: 600, color: "var(--primary-text)", backgroundColor: "var(--primary-light)", padding: "4px 12px", borderRadius: "var(--radius-full)", display: "inline-block", marginBottom: 12 }}>
                     +{nextMission.xpReward} XP
                   </span>
                   <br />
                   <Link
                     href="/dashboard/performance"
-                    style={{ fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--primary)", fontWeight: 500, textDecoration: "none" }}
+                    style={{ fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--primary-text)", fontWeight: 500, textDecoration: "none" }}
                   >
                     {labels.viewAllMissions} →
                   </Link>
@@ -390,7 +390,7 @@ export function WhatIsNew({ weekThemes, todayWeekday, nextMission, coachFeedback
                     <button
                       type="button"
                       onClick={() => setFeedbackExpanded((v) => !v)}
-                      style={{ border: 0, background: "none", padding: "2px 0 8px", color: "var(--primary)", fontSize: 13, fontWeight: 600, cursor: "pointer" }}
+                      style={{ border: 0, background: "none", padding: "2px 0 8px", color: "var(--primary-text)", fontSize: 13, fontWeight: 600, cursor: "pointer" }}
                     >
                       {feedbackExpanded ? (pt ? "Ver menos" : "Show less") : pt ? "Ver mais" : "Show more"}
                     </button>
@@ -404,7 +404,7 @@ export function WhatIsNew({ weekThemes, todayWeekday, nextMission, coachFeedback
                       display: "inline-block",
                       marginTop: 10,
                       fontSize: "clamp(14px, 3.5vw, 16px)",
-                      color: "var(--primary)",
+                      color: "var(--primary-text)",
                       fontWeight: 500,
                       textDecoration: "none",
                     }}

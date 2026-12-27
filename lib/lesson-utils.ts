@@ -9,12 +9,25 @@ export const PRIMARY_MODALITY_ALL = "ALL";
 export const MODALITY_LABELS: Record<string, string> = {
   [PRIMARY_MODALITY_ALL]: "Todas as modalidades",
   MUAY_THAI: "Muay Thai",
-  BOXING: "Boxing",
+  BOXING: "Boxe",
   KICKBOXING: "Kickboxing",
   MMA: "MMA",
   BJJ: "Jiu-Jitsu",
   KRT: "Karate",
 };
+
+/** Códigos KIDS: fora de MODALITY_LABELS porque cada entrada lá cria badges de gamificação. */
+const KIDS_MODALITY_LABELS: Record<string, string> = {
+  MTKIDS: "Muay Thai KIDS",
+  BJJKIDS: "Jiu-Jitsu KIDS",
+  BKIDS: "Boxe KIDS",
+};
+
+/** Nome da modalidade para mostrar ao utilizador (inclui KIDS); código desconhecido fica igual. */
+export function lessonModalityLabel(code: string | null | undefined): string {
+  const c = code ?? "";
+  return MODALITY_LABELS[c] ?? KIDS_MODALITY_LABELS[c] ?? c;
+}
 
 export function formatLessonDate(dateStr: string): string {
   try {

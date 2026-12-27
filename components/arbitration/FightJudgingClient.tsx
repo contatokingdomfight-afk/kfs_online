@@ -35,7 +35,7 @@ export function FightJudgingClient({
   if (!fightJudgeId) {
     return (
       <div className="arb-card">
-        <h2 style={{ margin: "0 0 16px", fontSize: 17 }}>Seleccione o seu posto de juiz</h2>
+        <h2 style={{ margin: "0 0 16px", fontSize: 17 }}>Seleciona o teu posto de juiz</h2>
         <div style={{ display: "grid", gap: 10 }}>
           {assignments.map((a) => (
             <button

@@ -22,7 +22,7 @@ export function KnockdownPanel({ value, athleteBlueName, athleteRedName, disable
     <div className="arb-card arb-knockdown-panel">
       <h3 style={{ margin: "0 0 6px", fontSize: 15, fontWeight: 700 }}>Knockdown</h3>
       <p style={{ margin: "0 0 12px", fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.45 }}>
-        Marque o atleta que <strong>sofreu</strong> knockdown neste round. Desconta automaticamente{" "}
+        Marca o atleta que <strong>sofreu</strong> knockdown neste round. Desconta automaticamente{" "}
         {KNOCKDOWN_OFFICIAL_DEDUCTION} pontos no placar oficial (ex.: 9 → 6).
       </p>
 

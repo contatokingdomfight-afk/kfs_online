@@ -115,7 +115,7 @@ export function ComentariosAtleta({ athleteId, comments, canAdd, currentCoachId,
                       marginLeft: 8,
                       fontSize: 11,
                       fontWeight: 600,
-                      color: "var(--primary)",
+                      color: "var(--primary-text)",
                       textTransform: "uppercase",
                       letterSpacing: "0.02em",
                     }}

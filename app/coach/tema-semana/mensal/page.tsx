@@ -6,7 +6,7 @@ import { getLocaleFromCookies } from "@/lib/theme-locale-server";
 import { getTranslations } from "@/lib/i18n";
 import { getCurrentCoachId } from "@/lib/auth/get-current-coach";
 import { getModalitiesForWeekThemeEditor } from "@/lib/coach-week-theme-modalities";
-import { MODALITY_LABELS } from "@/lib/lesson-utils";
+import { lessonModalityLabel } from "@/lib/lesson-utils";
 import { PUBLIC_SCHEDULE_WEEKDAYS } from "@/lib/weekday-labels";
 import { currentYearMonth, getMonthRange, loadWeekThemeMonthlyGrid } from "@/lib/week-theme-monthly";
 import { getMonthThemeForModality } from "@/lib/month-theme";
@@ -87,7 +87,7 @@ export default async function TemaSemanaMensalPage({ searchParams }: Props) {
                   className={modality === selectedModality ? "btn btn-primary" : "btn btn-secondary"}
                   style={{ textDecoration: "none", fontSize: "clamp(13px, 3.2vw, 15px)" }}
                 >
-                  {MODALITY_LABELS[modality] ?? modality}
+                  {lessonModalityLabel(modality)}
                 </Link>
               ))}
             </div>

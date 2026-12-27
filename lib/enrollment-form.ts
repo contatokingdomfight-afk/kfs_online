@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getInsuranceSettings } from "@/lib/insurance-settings";
 import { getStudentOnboardingFeesState } from "@/lib/student-onboarding-fees";
-import { MODALITY_LABELS } from "@/lib/lesson-utils";
+import { lessonModalityLabel } from "@/lib/lesson-utils";
 import { resolvePlanMonthlyTuition } from "@/lib/family-tuition";
 
 export const GYM_ENROLLMENT_INFO = {
@@ -127,7 +127,7 @@ export async function loadEnrollmentFormPrefill(
     : 0;
 
   const primaryModality = (student as { primaryModality?: string | null } | null)?.primaryModality ?? null;
-  const modalityLabel = primaryModality ? MODALITY_LABELS[primaryModality] ?? primaryModality : null;
+  const modalityLabel = primaryModality ? lessonModalityLabel(primaryModality) : null;
 
   const dobRaw = (profile as { dateOfBirth?: string | null } | null)?.dateOfBirth ?? "";
   const dateOfBirth = dobRaw ? String(dobRaw).slice(0, 10) : "";

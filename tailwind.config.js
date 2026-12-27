@@ -46,6 +46,10 @@ module.exports = {
         warning: "var(--warning)",
         border: "var(--border)",
       },
+      // Texto vermelho usa um tom mais claro no tema escuro (contraste); fundos e bordas mantêm --primary.
+      textColor: {
+        primary: "var(--primary-text)",
+      },
       fontFamily: {
         sans: ["var(--font-inter)", "system-ui", "sans-serif"],
       },

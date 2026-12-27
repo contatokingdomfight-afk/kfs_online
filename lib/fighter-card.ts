@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getRankInfoForStudent } from "@/lib/get-rank-info";
 import { computeBadgeStats, getBadgeDefinition } from "@/lib/gamification";
 import { displayGradeLabel, loadDisplayGrade } from "@/lib/graduation/display-grade";
-import { MODALITY_LABELS } from "@/lib/lesson-utils";
+import { lessonModalityLabel } from "@/lib/lesson-utils";
 
 export { FIGHTER_CARD_KIDS_MAX_AGE, calculateAge, isFighterCardEligibleAge } from "@/lib/fighter-card-age";
 import { isFighterCardEligibleAge } from "@/lib/fighter-card-age";
@@ -105,7 +105,7 @@ export async function getFighterCardData(
       ...(grade
         ? { beltColors: grade.colors, beltLabel: grade.gradeName ? `Grau ${grade.gradeName}` : "Sem graduação" }
         : { beltColors: ["#c1121f"], beltLabel: `Nível ${rankInfo?.rankInfo.level ?? 1}` }),
-      primaryModalityLabel: primaryModality ? (MODALITY_LABELS[primaryModality] ?? primaryModality) : null,
+      primaryModalityLabel: primaryModality ? (lessonModalityLabel(primaryModality)) : null,
       xp: rankInfo?.xp ?? 0,
       totalClasses: stats.totalClasses,
       consecutiveWeeks: stats.consecutiveWeeks,

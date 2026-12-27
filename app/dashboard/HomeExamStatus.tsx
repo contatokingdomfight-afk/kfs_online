@@ -116,7 +116,7 @@ export async function HomeExamStatus({ studentId }: { studentId: string }) {
           {it.tone === "warning" ? (
             <Lock size={22} aria-hidden style={{ flexShrink: 0, color: TONE.warning }} />
           ) : it.tone === "calm" ? (
-            <HeartHandshake size={22} aria-hidden style={{ flexShrink: 0, color: "var(--primary)" }} />
+            <HeartHandshake size={22} aria-hidden style={{ flexShrink: 0, color: "var(--primary-text)" }} />
           ) : (
             <Award size={22} aria-hidden style={{ flexShrink: 0, color: TONE[it.tone] }} />
           )}

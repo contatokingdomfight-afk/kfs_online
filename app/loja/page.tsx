@@ -60,7 +60,7 @@ export default async function LojaPublicaPage({ searchParams }: { searchParams: 
       <div style={{ maxWidth: 1072, margin: "0 auto", padding: "18px 16px 40px", display: "flex", flexDirection: "column", gap: 18 }}>
         {products.length === 0 ? (
           <section className="card" style={{ padding: 28, display: "flex", flexDirection: "column", gap: 12, alignItems: "flex-start" }}>
-            <ShoppingBag size={28} aria-hidden style={{ color: "var(--primary)" }} />
+            <ShoppingBag size={28} aria-hidden style={{ color: "var(--primary-text)" }} />
             <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>A loja KFS vem aí</h2>
             <p style={{ margin: 0, fontSize: 14, color: "var(--text-secondary)" }}>Estamos a preparar os primeiros artigos. Volta em breve.</p>
           </section>
@@ -120,7 +120,7 @@ export default async function LojaPublicaPage({ searchParams }: { searchParams: 
                     <div style={{ padding: "12px 14px 14px", display: "flex", flexDirection: "column", gap: 8, flex: 1 }}>
                       <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
                         <span style={{ flex: 1, fontSize: 15, fontWeight: 700, lineHeight: 1.3 }}>{p.name}</span>
-                        <span style={{ fontSize: 15, fontWeight: 800, color: "var(--primary)", whiteSpace: "nowrap" }}>
+                        <span style={{ fontSize: 15, fontWeight: 800, color: "var(--primary-text)", whiteSpace: "nowrap" }}>
                           {p.minPrice === p.maxPrice ? euro(p.minPrice) : `desde ${euro(p.minPrice)}`}
                         </span>
                       </div>

@@ -7,7 +7,7 @@ const LABELS = {
 } as const;
 
 const linkClass =
-  "whitespace-nowrap text-sm font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--primary)]";
+  "whitespace-nowrap text-sm font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--primary-text)]";
 
 /**
  * Atalho para Planos/Horários/FAQ (secções da home) + Entrar/Aula Experimental,
@@ -41,7 +41,7 @@ export function PublicQuickNav({ locale }: { locale: "pt" | "en" }) {
       <Link href="/sign-in" className={linkClass}>
         {t.signIn}
       </Link>
-      <Link href="/aula-experimental" className={`${linkClass} font-semibold text-[var(--primary)]`}>
+      <Link href="/aula-experimental" className={`${linkClass} font-semibold text-[var(--primary-text)]`}>
         {t.trial} →
       </Link>
     </nav>

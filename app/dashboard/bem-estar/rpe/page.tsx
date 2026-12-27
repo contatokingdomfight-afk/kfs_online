@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentStudentId } from "@/lib/auth/get-current-student";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { MODALITY_LABELS } from "@/lib/lesson-utils";
+import { lessonModalityLabel } from "@/lib/lesson-utils";
 import { getLocaleFromCookies } from "@/lib/theme-locale-server";
 import { getTranslations } from "@/lib/i18n";
 import { getPlanAccess } from "@/lib/plan-access";
@@ -121,7 +121,7 @@ export default async function RpePage({ searchParams }: { searchParams?: Promise
       ) : (
         att.map((a) => {
           const mod = modByLesson.get(a.lessonId) ?? "";
-          const modalityLabel = MODALITY_LABELS[mod] ?? mod;
+          const modalityLabel = lessonModalityLabel(mod);
           const occ = String(a.occurrenceDate).slice(0, 10);
           return (
             <RpeQuickForm

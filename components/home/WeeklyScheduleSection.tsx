@@ -106,10 +106,10 @@ function MobileLessonCard({ lesson }: { lesson: PublicScheduleLesson }) {
   const accent = modalityAccent(lesson.modality);
   return (
     <li
-      className="flex items-stretch gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 shadow-sm"
+      className="flex min-w-0 items-stretch gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-2 shadow-sm"
       style={{ borderLeft: `4px solid ${accent}` }}
     >
-      <div className="flex w-16 shrink-0 flex-col items-center justify-center rounded-lg bg-[var(--bg-secondary)] py-2">
+      <div className="flex w-14 shrink-0 flex-col items-center justify-center rounded-lg bg-[var(--bg-secondary)] py-2">
         <span className="font-mono text-sm font-bold leading-none tabular-nums" style={{ color: accent }}>
           {formatClock(lesson.startTime)}
         </span>
@@ -118,7 +118,7 @@ function MobileLessonCard({ lesson }: { lesson: PublicScheduleLesson }) {
         </span>
       </div>
       <div className="flex min-w-0 flex-1 flex-col justify-center">
-        <p className="text-[15px] font-semibold leading-snug text-[var(--text-primary)]">{lesson.modalityLabel}</p>
+        <p className="text-sm font-semibold leading-snug text-[var(--text-primary)]">{lesson.modalityLabel}</p>
         {lesson.locationName && (
           <p className="mt-0.5 truncate text-xs text-[var(--text-secondary)]">{lesson.locationName}</p>
         )}
@@ -140,7 +140,7 @@ function MobileWeekList({
   );
 
   return (
-    <div className="space-y-6 lg:hidden">
+    <div className="space-y-4 lg:hidden">
       {daysWithLessons.map((weekday) => {
         const lessons = school.lessonsByWeekday[weekday] ?? [];
         return (
@@ -156,7 +156,7 @@ function MobileWeekList({
                 {lessonCountLabel(lessons.length, locale)}
               </span>
             </div>
-            <ul className="m-0 list-none space-y-2 p-0">
+            <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0">
               {lessons.map((lesson) => (
                 <MobileLessonCard key={lesson.id} lesson={lesson} />
               ))}
@@ -185,7 +185,7 @@ function DesktopWeekTimetable({ school, locale }: { school: PublicSchoolSchedule
             <th className="w-24 border-b border-[var(--border)] bg-[var(--bg)]/60 px-2 py-3" />
             {PUBLIC_SCHEDULE_WEEKDAYS.map((weekday) => (
               <th key={weekday} className="border-b border-[var(--border)] bg-[var(--primary)]/10 px-2 py-3 text-center font-normal">
-                <span className="block text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--primary)]">
+                <span className="block text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--primary-text)]">
                   {weekdayShortLabelForPublicSchedule(weekday, locale)}
                 </span>
                 <span className="mt-0.5 block text-[11px] font-medium text-[var(--text-secondary)]">
@@ -241,10 +241,10 @@ export function WeeklyScheduleSection({
   const activeSchedules = schedule.filter(schoolHasLessons);
 
   return (
-    <section id="horarios" className="border-t border-[var(--border)] py-16 sm:py-24">
+    <section id="horarios" className="border-t border-[var(--border)] py-10 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[var(--primary)]">PM Team</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[var(--primary-text)]">PM Team</p>
           <h2 className="mt-2 text-2xl font-bold text-[var(--text-primary)] sm:text-3xl">{content.scheduleTitle}</h2>
         </div>
 

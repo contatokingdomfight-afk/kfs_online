@@ -51,7 +51,7 @@ function initialsFromName(name: string): string {
 
 function Stars({ rating }: { rating: number }) {
   return (
-    <span aria-hidden style={{ color: "var(--primary)", letterSpacing: 1 }}>
+    <span aria-hidden style={{ color: "var(--primary-text)", letterSpacing: 1 }}>
       {"★".repeat(Math.round(rating))}
       {"☆".repeat(5 - Math.round(rating))}
     </span>
@@ -151,7 +151,7 @@ export default async function CoachPublicProfilePage({ params }: Props) {
           <h1 style={{ margin: "0 0 4px", fontSize: 22, fontWeight: 800, color: "var(--text-primary)" }}>{data.name}</h1>
 
           {data.beltName ? (
-            <p style={{ margin: "0 0 2px", fontSize: 14, fontWeight: 600, color: "var(--primary)" }}>{data.beltName}</p>
+            <p style={{ margin: "0 0 2px", fontSize: 14, fontWeight: 600, color: "var(--primary-text)" }}>{data.beltName}</p>
           ) : null}
 
           {data.yearsExperience ? (
@@ -206,7 +206,7 @@ export default async function CoachPublicProfilePage({ params }: Props) {
                   href={`https://instagram.com/${data.instagramHandle.replace(/^@/, "")}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{ fontSize: 13, fontWeight: 600, color: "var(--primary)", textDecoration: "none" }}
+                  style={{ fontSize: 13, fontWeight: 600, color: "var(--primary-text)", textDecoration: "none" }}
                 >
                   Instagram
                 </a>
@@ -216,7 +216,7 @@ export default async function CoachPublicProfilePage({ params }: Props) {
                   href={data.facebookUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{ fontSize: 13, fontWeight: 600, color: "var(--primary)", textDecoration: "none" }}
+                  style={{ fontSize: 13, fontWeight: 600, color: "var(--primary-text)", textDecoration: "none" }}
                 >
                   Facebook
                 </a>

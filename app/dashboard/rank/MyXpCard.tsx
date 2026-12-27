@@ -36,13 +36,13 @@ export function MyXpCard({ summary, me, totalRanked, modality, modalityNames, ru
         </div>
         {me && me.rank === 0 && (
           <p className="m-0 text-right text-sm text-[var(--text-secondary)]">
-            <span className="block text-base font-bold text-[var(--primary)]">Fora do ranking</span>
+            <span className="block text-base font-bold text-[var(--primary-text)]">Fora do ranking</span>
             conta de administrador
           </p>
         )}
         {me && me.rank > 0 && (
           <p className="m-0 text-right text-sm text-[var(--text-secondary)]">
-            <span className="block text-2xl font-bold text-[var(--primary)]">#{me.rank}</span>
+            <span className="block text-2xl font-bold text-[var(--primary-text)]">#{me.rank}</span>
             de {totalRanked}
             {rankDeltaText ? (
               <span className="mt-1 block text-xs font-bold" style={{ color: rankDelta != null && rankDelta > 0 ? "var(--success)" : rankDelta != null && rankDelta < 0 ? "var(--danger)" : "var(--text-secondary)" }}>

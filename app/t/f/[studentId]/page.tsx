@@ -58,7 +58,7 @@ export default async function FighterCardPublicPage({ params }: Props) {
           boxShadow: "0 16px 40px rgba(0,0,0,0.2)",
         }}
       >
-        <p className="text-xs uppercase tracking-wide mb-2" style={{ color: "var(--primary)" }}>
+        <p className="text-xs uppercase tracking-wide mb-2" style={{ color: "var(--primary-text)" }}>
           PM Team
         </p>
         <h1 className="text-xl font-bold mb-2" style={{ color: "var(--text-primary)" }}>

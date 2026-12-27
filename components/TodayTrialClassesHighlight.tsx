@@ -105,7 +105,7 @@ export function TodayTrialClassesHighlight({
             flexShrink: 0,
             fontSize: "clamp(13px, 3.2vw, 15px)",
             fontWeight: 600,
-            color: "var(--primary)",
+            color: "var(--primary-text)",
             textDecoration: "none",
           }}
         >
@@ -154,7 +154,7 @@ export function TodayTrialClassesHighlight({
                         fontFamily: "ui-monospace, monospace",
                         fontSize: "clamp(13px, 3.2vw, 15px)",
                         fontWeight: 700,
-                        color: "var(--primary)",
+                        color: "var(--primary-text)",
                         flexShrink: 0,
                       }}
                     >
@@ -218,7 +218,7 @@ export function TodayTrialClassesHighlight({
                         href={`/coach/aula?lesson=${trial.lessonId}&date=${encodeURIComponent(trial.lessonDate)}`}
                         style={{
                           fontSize: "clamp(13px, 3.2vw, 15px)",
-                          color: "var(--primary)",
+                          color: "var(--primary-text)",
                           textDecoration: "none",
                           fontWeight: 600,
                         }}

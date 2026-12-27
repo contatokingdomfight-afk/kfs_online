@@ -73,7 +73,7 @@ export default async function AdminAreaPage({ params }: { params: Promise<{ area
             className="card"
             style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", minHeight: 60, textDecoration: "none", color: "var(--text-primary)" }}
           >
-            <span aria-hidden style={{ width: 38, height: 38, flexShrink: 0, borderRadius: 11, background: "color-mix(in srgb, var(--primary) 14%, transparent)", color: "var(--primary)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <span aria-hidden style={{ width: 38, height: 38, flexShrink: 0, borderRadius: 11, background: "color-mix(in srgb, var(--primary) 14%, transparent)", color: "var(--primary-text)", display: "flex", alignItems: "center", justifyContent: "center" }}>
               {it.icon}
             </span>
             <span style={{ flex: 1, minWidth: 0 }}>
@@ -81,7 +81,7 @@ export default async function AdminAreaPage({ params }: { params: Promise<{ area
               {it.hint ? <span style={{ display: "block", fontSize: 12, color: "var(--text-secondary)", marginTop: 1 }}>{it.hint}</span> : null}
             </span>
             {badges[it.href] ? (
-              <span style={{ fontSize: 11, fontWeight: 800, padding: "3px 8px", borderRadius: 999, background: "color-mix(in srgb, var(--primary) 16%, transparent)", color: "var(--primary)", whiteSpace: "nowrap" }}>
+              <span style={{ fontSize: 11, fontWeight: 800, padding: "3px 8px", borderRadius: 999, background: "color-mix(in srgb, var(--primary) 16%, transparent)", color: "var(--primary-text)", whiteSpace: "nowrap" }}>
                 {badges[it.href]}
               </span>
             ) : null}

@@ -18,7 +18,7 @@ export function ModalidadeBenefitsSection({ title, benefits }: Props) {
               key={i}
               className="flex gap-4 rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)] p-6 transition-all hover:border-[var(--primary)]/30"
             >
-              <b.icon className="w-6 h-6 shrink-0 text-[var(--primary)]" aria-hidden />
+              <b.icon className="w-6 h-6 shrink-0 text-[var(--primary-text)]" aria-hidden />
               <div>
                 <h3 className="font-semibold text-[var(--text-primary)]">{b.title}</h3>
                 <p className="mt-1 text-sm text-[var(--text-secondary)]">{b.desc}</p>

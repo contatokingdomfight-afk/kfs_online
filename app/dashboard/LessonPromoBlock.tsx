@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Lock, QrCode } from "lucide-react";
-import { formatNextLessonDate, MODALITY_LABELS } from "@/lib/lesson-utils";
+import { formatNextLessonDate, lessonModalityLabel } from "@/lib/lesson-utils";
 import { VouNaoVouButtons } from "./VouNaoVouButtons";
 
 export type LessonPromoLesson = {
@@ -167,7 +167,7 @@ export function LessonPromoBlock({
         </div>
       )}
       <p style={{ fontSize: "clamp(20px, 5vw, 24px)", fontWeight: 600, margin: "0 0 8px 0" }}>
-        {MODALITY_LABELS[lesson.modality] ?? lesson.modality}
+        {lessonModalityLabel(lesson.modality)}
         {lesson.isOpenClass && (
           <span
             style={{
@@ -251,7 +251,7 @@ export function LessonPromoBlock({
                   fontWeight: 600,
                   textDecoration: "none",
                   backgroundColor: isToday ? "#fff" : "rgba(255,255,255,0.2)",
-                  color: isToday ? "var(--primary)" : "#fff",
+                  color: isToday ? "var(--primary-text)" : "#fff",
                   border: isToday ? "none" : "2px solid rgba(255,255,255,0.6)",
                 }}
               >

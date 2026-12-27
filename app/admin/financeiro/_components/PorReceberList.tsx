@@ -146,7 +146,7 @@ export function PorReceberList({
                 <button
                   type="button"
                   onClick={() => setExpanded((e) => ({ ...e, [g]: !e[g] }))}
-                  style={{ background: "none", border: 0, padding: "10px 0", color: "var(--primary)", fontWeight: 700, fontSize: 14, cursor: "pointer" }}
+                  style={{ background: "none", border: 0, padding: "10px 0", color: "var(--primary-text)", fontWeight: 700, fontSize: 14, cursor: "pointer" }}
                 >
                   {expanded[g] ? "Mostrar menos" : `Mostrar todos (${rows.length})`}
                 </button>

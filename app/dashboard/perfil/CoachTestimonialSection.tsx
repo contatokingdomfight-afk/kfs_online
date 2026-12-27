@@ -45,7 +45,7 @@ export function CoachTestimonialSection({ coachId, coachName, existing, locale }
       </p>
 
       {statusLabel ? (
-        <p className="text-xs font-semibold mb-3" style={{ color: "var(--primary)" }}>
+        <p className="text-xs font-semibold mb-3" style={{ color: "var(--primary-text)" }}>
           {L ? "Estado" : "Status"}: {statusLabel}
         </p>
       ) : null}
@@ -59,7 +59,7 @@ export function CoachTestimonialSection({ coachId, coachName, existing, locale }
               type="button"
               aria-label={`${n} ${L ? "estrelas" : "stars"}`}
               onClick={() => setRating(n)}
-              style={{ fontSize: 24, lineHeight: 1, color: n <= rating ? "var(--primary)" : "var(--border)", background: "none", border: "none", cursor: "pointer", padding: 0 }}
+              style={{ fontSize: 24, lineHeight: 1, color: n <= rating ? "var(--primary-text)" : "var(--border)", background: "none", border: "none", cursor: "pointer", padding: 0 }}
             >
               ★
             </button>

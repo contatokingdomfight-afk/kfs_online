@@ -91,7 +91,7 @@ export function TargetGradeControl({
         >
           <span aria-hidden style={{ width: 28, textAlign: "center" }}>🧭</span>
           <span style={{ flex: 1, fontWeight: 600 }}>Nivelamento</span>
-          <span style={{ fontSize: "var(--text-xs)", fontWeight: 700, color: "var(--primary)" }}>Descobrir o grau</span>
+          <span style={{ fontSize: "var(--text-xs)", fontWeight: 700, color: "var(--primary-text)" }}>Descobrir o grau</span>
         </button>
         {options.map((o, i) => {
           const on = o.id === target;

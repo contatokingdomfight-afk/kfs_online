@@ -68,7 +68,7 @@ export default async function AdminHojePage({ searchParams }: { searchParams: Se
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
         <div>
           <h1 style={{ margin: 0, fontSize: "clamp(22px, 5.5vw, 28px)", fontWeight: 800 }}>Olá, {firstName}</h1>
-          <p style={{ margin: "2px 0 0", fontSize: 14, color: "var(--text-secondary)", textTransform: "capitalize" }}>{dateLabel}</p>
+          <p className="cap-first" style={{ margin: "2px 0 0", fontSize: 14, color: "var(--text-secondary)" }}>{dateLabel}</p>
         </div>
         {schools.length > 1 ? <AdminSchoolFilter schools={schools} currentSchoolId={schoolId} /> : null}
       </div>
@@ -94,7 +94,7 @@ export default async function AdminHojePage({ searchParams }: { searchParams: Se
               className="card"
               style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", minHeight: 52, textDecoration: "none", color: "var(--text-primary)", fontSize: 14, fontWeight: 700 }}
             >
-              <span style={{ color: "var(--primary)", display: "inline-flex" }}>{s.icon}</span>
+              <span style={{ color: "var(--primary-text)", display: "inline-flex" }}>{s.icon}</span>
               {s.label}
             </Link>
           ))}
@@ -140,7 +140,7 @@ export default async function AdminHojePage({ searchParams }: { searchParams: Se
             <div style={{ fontSize: 13, color: "var(--text-secondary)" }}>recebido este mês · faltam {euro(Math.max(0, stats.projectedMonthlyRevenue - stats.receivedThisMonth))}</div>
           </Link>
           <Link href="/admin/dashboard" className="card" style={{ padding: 14, textDecoration: "none", color: "var(--text-primary)", display: "flex", alignItems: "center", gap: 10 }}>
-            <BarChart3 size={22} aria-hidden style={{ color: "var(--primary)" }} />
+            <BarChart3 size={22} aria-hidden style={{ color: "var(--primary-text)" }} />
             <span style={{ flex: 1 }}>
               <span style={{ display: "block", fontSize: 15, fontWeight: 800 }}>Relatórios</span>
               <span style={{ display: "block", fontSize: 13, color: "var(--text-secondary)" }}>KPIs, alunos, dinheiro e treino</span>

@@ -26,7 +26,7 @@ export function AdminGoalForm({ schools, goal }: Props) {
       <FormLoadingModal message="A guardar…" />
       {isEdit && <input type="hidden" name="goalId" value={goal!.id} />}
       {state?.error && <p style={{ margin: 0, color: "var(--danger)", fontSize: 14 }}>{state.error}</p>}
-      {state?.success && <p style={{ margin: 0, color: "var(--primary)", fontSize: 14 }}>Guardado.</p>}
+      {state?.success && <p style={{ margin: 0, color: "var(--primary-text)", fontSize: 14 }}>Guardado.</p>}
 
       <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         <span style={{ fontWeight: 500 }}>Título</span>

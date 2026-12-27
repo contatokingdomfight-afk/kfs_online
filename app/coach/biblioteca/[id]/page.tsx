@@ -4,7 +4,7 @@ import { getCurrentDbUser } from "@/lib/auth/get-current-user";
 import { redirect } from "next/navigation";
 import { getLocaleFromCookies } from "@/lib/theme-locale-server";
 import { getTranslations } from "@/lib/i18n";
-import { MODALITY_LABELS } from "@/lib/lesson-utils";
+import { lessonModalityLabel } from "@/lib/lesson-utils";
 import { toEmbedVideoUrl, YOUTUBE_IFRAME_ALLOW } from "@/lib/youtube-embed";
 import { PdfUnitViewer } from "@/components/biblioteca/PdfUnitViewer";
 import { SlideDeckViewer } from "@/components/biblioteca/SlideDeckViewer";
@@ -78,7 +78,7 @@ export default async function CoachBibliotecaCursoPage({ params }: Props) {
         </h1>
         <p style={{ margin: 0, fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--text-secondary)" }}>
           {CATEGORY_LABEL[course.category] ?? course.category}
-          {course.modality && ` · ${MODALITY_LABELS[course.modality] ?? course.modality}`}
+          {course.modality && ` · ${lessonModalityLabel(course.modality)}`}
         </p>
       </div>
 
@@ -219,7 +219,7 @@ export default async function CoachBibliotecaCursoPage({ params }: Props) {
       )}
 
       <div style={{ marginTop: 8 }}>
-        <Link href="/coach/tema-semana" style={{ fontSize: 14, color: "var(--primary)", textDecoration: "none" }}>
+        <Link href="/coach/tema-semana" style={{ fontSize: 14, color: "var(--primary-text)", textDecoration: "none" }}>
           {t("coachLinkCourseToTheme")} →
         </Link>
       </div>

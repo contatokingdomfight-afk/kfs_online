@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { getCurrentDbUser } from "@/lib/auth/get-current-user";
 import { redirect } from "next/navigation";
-import { MODALITY_LABELS, formatLessonDate } from "@/lib/lesson-utils";
+import { formatLessonDate, lessonModalityLabel } from "@/lib/lesson-utils";
 import { ExportCsvButton } from "@/components/admin/ExportCsvButton";
 import { PresencaLessonList, type PresencaLessonItem } from "@/components/attendance/PresencaLessonList";
 import {
@@ -115,7 +115,7 @@ export default async function AdminPresencaPage({ searchParams }: { searchParams
       const u = studentToUser.get(a.studentId);
       return {
         aluno: u?.name || u?.email || "",
-        aula: MODALITY_LABELS[lesson.modality ?? ""] ?? lesson.modality ?? "",
+        aula: lessonModalityLabel(lesson.modality),
         data: formatLessonDate(lesson.occurrenceDate),
         horario: `${lesson.startTime}–${lesson.endTime}`,
         estado: STATUS_LABEL[a.status] ?? a.status,
@@ -136,7 +136,7 @@ export default async function AdminPresencaPage({ searchParams }: { searchParams
       .sort(byStudentName);
     return {
       key: lesson.occurrenceKey,
-      modalityLabel: MODALITY_LABELS[lesson.modality ?? ""] ?? lesson.modality ?? "",
+      modalityLabel: lessonModalityLabel(lesson.modality),
       dateLabel: formatLessonDate(lesson.occurrenceDate),
       timeLabel: `${lesson.startTime}–${lesson.endTime}`,
       manageHref:
@@ -206,7 +206,7 @@ export default async function AdminPresencaPage({ searchParams }: { searchParams
           Seguintes →
         </Link>
         {rangeStart !== today && (
-          <Link href="/admin/presenca" style={{ fontSize: "clamp(13px, 3.2vw, 15px)", color: "var(--primary)", textDecoration: "none" }}>
+          <Link href="/admin/presenca" style={{ fontSize: "clamp(13px, 3.2vw, 15px)", color: "var(--primary-text)", textDecoration: "none" }}>
             Hoje
           </Link>
         )}

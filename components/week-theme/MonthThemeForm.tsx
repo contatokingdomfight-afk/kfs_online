@@ -68,7 +68,7 @@ export function MonthThemeForm({ modality, month, initialTitle, initialDescripti
         />
       </label>
       {state?.error && <p style={{ margin: 0, fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--danger)" }}>{state.error}</p>}
-      {state?.success && <p style={{ margin: 0, fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--primary)" }}>{t("monthThemeSaved")}</p>}
+      {state?.success && <p style={{ margin: 0, fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--primary-text)" }}>{t("monthThemeSaved")}</p>}
       <SubmitButton label={t("monthThemeSaveButton")} savingLabel={t("themeSaveSaving")} />
     </form>
   );

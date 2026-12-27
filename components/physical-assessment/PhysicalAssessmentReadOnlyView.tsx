@@ -49,10 +49,23 @@ function section(title: string, children: ReactNode, key?: string): ReactElement
   );
 }
 
+/** Objetivos escolhidos no onboarding (códigos diferentes dos da ficha). */
+const ONBOARDING_GOAL_LABELS: Record<string, string> = {
+  DEFESA_PESSOAL: "Defesa pessoal",
+  COMPETIR: "Competição",
+  ALIVIAR_STRESS: "Aliviar o stress",
+};
+
+/** «2026-07-20» → «20/07/2026»; outros formatos ficam iguais. */
+function ymdToDisplay(value: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : value;
+}
+
 function line(label: string, value: ReactNode): ReactElement {
   return (
     <p className="m-0 flex flex-wrap gap-x-2 gap-y-1">
-      <span className="text-[var(--text-secondary)] shrink-0">{label}</span>
+      <span className="min-w-0 text-[var(--text-secondary)]">{label}</span>
       <span className="font-medium">{value ?? "—"}</span>
     </p>
   );
@@ -101,7 +114,7 @@ export function PhysicalAssessmentReadOnlyView({
   const objectives =
     Array.isArray(d.objectives) && d.objectives.length > 0
       ? d.objectives
-          .map((v) => OBJECTIVE_OPTIONS.find((o) => o.value === v)?.label ?? v)
+          .map((v) => OBJECTIVE_OPTIONS.find((o) => o.value === v)?.label ?? ONBOARDING_GOAL_LABELS[v] ?? v)
           .join(", ")
       : null;
 
@@ -170,8 +183,8 @@ export function PhysicalAssessmentReadOnlyView({
         L ? "Identificação e registo" : "Record",
         <>
           {line(L ? "Aluno" : "Student", studentName)}
-          {line(L ? "Data da avaliação" : "Assessment date", assessedAt)}
-          {nextDueAt ? line(L ? "Próxima renovação" : "Next renewal due", nextDueAt) : null}
+          {line(L ? "Data da avaliação" : "Assessment date", ymdToDisplay(assessedAt))}
+          {nextDueAt ? line(L ? "Próxima renovação" : "Next renewal due", ymdToDisplay(nextDueAt)) : null}
           {coachName ? line(L ? "Registado por" : "Recorded by", coachName) : null}
           {line(L ? "Liberação" : "Clearance", clearanceLabel(clearance, locale))}
           {editedAt

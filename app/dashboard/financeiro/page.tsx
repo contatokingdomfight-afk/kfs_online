@@ -18,7 +18,7 @@ import { studentHasPaymentUnlock } from "@/lib/family-payment-gate";
 import { syncPendingInsuranceAmounts } from "@/lib/sync-pending-insurance-amount";
 import { getPlanAccess } from "@/lib/plan-access";
 import { getMonthlyCheckInLimit } from "@/lib/monthly-checkin-limit";
-import { MODALITY_LABELS } from "@/lib/lesson-utils";
+import { lessonModalityLabel } from "@/lib/lesson-utils";
 import { currentReferenceMonthLisbon } from "@/lib/lisbon-payment-dates";
 import { hasPendingFamilyGroupRequest } from "@/lib/tuition-checkout/service";
 import { PlanSummaryCard, type PlanSummary } from "./PlanSummaryCard";
@@ -138,7 +138,7 @@ export default async function DashboardFinanceiroPage({
         name: plan.name,
         priceLabel: familyRole === "MEMBER" ? null : `€${plan.price_monthly.toFixed(0)}${t("perMonth")}`,
         note: familyRole === "MEMBER" ? t("financeFamilyMemberPlanLine") : null,
-        modalities: access.allowedModalities.map((m) => MODALITY_LABELS[m] ?? m),
+        modalities: access.allowedModalities.map((m) => lessonModalityLabel(m)),
         checkIns: {
           enabled: access.hasCheckIn,
           used: monthly.used,
@@ -197,7 +197,7 @@ export default async function DashboardFinanceiroPage({
       <header>
         <h1 className="text-xl font-bold text-text-primary">{locale === "en" ? "Plan & payments" : "Plano e pagamentos"}</h1>
         <p className="text-sm text-text-secondary mt-1">
-          Plano, pagamentos e comprovantes. Para alterar dados de pagamento, contacta a secretaria.
+          Plano, pagamentos e comprovativos. Para alterar dados de pagamento, contacta a secretaria.
         </p>
       </header>
 

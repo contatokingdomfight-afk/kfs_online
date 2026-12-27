@@ -194,13 +194,13 @@ export function GraduationTemplateEditor({
           <div style={{ display: "flex", gap: "var(--space-4)", flexWrap: "wrap", marginTop: 10 }}>
             <Link
               href={`/admin/graduacao/${encodeURIComponent(modalityCode)}/aluno`}
-              style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--text-sm)", fontWeight: 600, color: "var(--primary)", textDecoration: "none" }}
+              style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--text-sm)", fontWeight: 600, color: "var(--primary-text)", textDecoration: "none" }}
             >
               <Eye size={16} aria-hidden /> Ver como aluno
             </Link>
             <Link
               href={`/admin/graduacao/${encodeURIComponent(modalityCode)}/migracao`}
-              style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--text-sm)", fontWeight: 600, color: "var(--primary)", textDecoration: "none" }}
+              style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--text-sm)", fontWeight: 600, color: "var(--primary-text)", textDecoration: "none" }}
             >
               <Users size={16} aria-hidden /> Graus iniciais dos alunos
             </Link>
@@ -410,7 +410,7 @@ function StarterChooser({
       </p>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "var(--space-3)" }}>
         <div className="card" style={optionStyle}>
-          <Sparkles size={20} aria-hidden style={{ color: "var(--primary)" }} />
+          <Sparkles size={20} aria-hidden style={{ color: "var(--primary-text)" }} />
           <strong style={{ fontSize: "var(--text-base)" }}>Modelo Kingdom</strong>
           <span style={{ fontSize: "var(--text-xs)", color: "var(--text-secondary)", lineHeight: 1.5, flex: 1 }}>
             Os 10 graus da Matriz de Graduação Kingdom (Branco → Preto/Prata/Branco/Vermelho), com todos os itens técnicos, táticos,

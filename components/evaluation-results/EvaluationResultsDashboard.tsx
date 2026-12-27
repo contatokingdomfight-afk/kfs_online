@@ -246,7 +246,7 @@ export function EvaluationResultsDashboard({
         <p className="m-0 text-center text-xs">
           <Link
             href={physicalFichaReadOnlyLink.href}
-            className="font-medium text-[var(--primary)] no-underline hover:underline"
+            className="font-medium text-[var(--primary-text)] no-underline hover:underline"
           >
             {physicalFichaReadOnlyLink.label}
           </Link>

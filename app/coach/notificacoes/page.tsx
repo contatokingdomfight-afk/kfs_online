@@ -48,7 +48,7 @@ export default async function CoachNotificationsPage() {
       <div>
         <Link
           href="/coach"
-          style={{ fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--primary)", textDecoration: "none", fontWeight: 500 }}
+          style={{ fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--primary-text)", textDecoration: "none", fontWeight: 500 }}
         >
           ← {t("back")}
         </Link>

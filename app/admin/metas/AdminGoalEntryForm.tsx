@@ -26,7 +26,7 @@ export function AdminGoalEntryForm({ goalId, metricType, disabled }: Props) {
       <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>Registar lançamento</h3>
       <input type="hidden" name="goalId" value={goalId} />
       {state?.error && <p style={{ margin: 0, color: "var(--danger)", fontSize: 14 }}>{state.error}</p>}
-      {state?.success && <p style={{ margin: 0, color: "var(--primary)", fontSize: 14 }}>Lançamento registado.</p>}
+      {state?.success && <p style={{ margin: 0, color: "var(--primary-text)", fontSize: 14 }}>Lançamento registado.</p>}
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 12 }}>
         <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>

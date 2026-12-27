@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, useActionState } from "react";
 import { useRouter } from "next/navigation";
 import { coachCheckInStudentFromForm } from "./actions";
-import { MODALITY_LABELS } from "@/lib/lesson-utils";
+import { lessonModalityLabel } from "@/lib/lesson-utils";
 import type { CrossModalityCandidate } from "@/lib/coach-lesson-eligible-students";
 
 type Props = {
@@ -25,7 +25,7 @@ function CandidateRow({
   const [state, formAction] = useActionState(coachCheckInStudentFromForm, null as { error?: string } | null);
   const label = candidate.name || candidate.email;
   const modalityLabel = candidate.primaryModality
-    ? MODALITY_LABELS[candidate.primaryModality] ?? candidate.primaryModality
+    ? lessonModalityLabel(candidate.primaryModality)
     : null;
   const confirmed = Boolean(state) && !state?.error;
 

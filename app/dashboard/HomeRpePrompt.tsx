@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { calendarDateLisbon, minutesSinceMidnightLisbon } from "@/lib/lesson-check-in-window";
-import { MODALITY_LABELS } from "@/lib/lesson-utils";
+import { lessonModalityLabel } from "@/lib/lesson-utils";
 import { addDays, lessonMinutes } from "@/lib/training-load";
 import { getLessonFocus } from "@/lib/lesson-focus.server";
 import { lessonFocusLabel } from "@/lib/rpe-labels";
@@ -70,7 +70,7 @@ export async function HomeRpePrompt({ studentId, locale }: { studentId: string; 
   const xpReward = (rule as { xp?: number } | null)?.xp ?? 5;
   const isToday = String(candidate.a.occurrenceDate).slice(0, 10) === today;
   const when = isToday ? (pt ? "hoje" : "today") : pt ? "ontem" : "yesterday";
-  const title = `${MODALITY_LABELS[candidate.l.modality] ?? candidate.l.modality} · ${when} ${(candidate.l.startTime ?? "").slice(0, 5)} · ${minutes} min`;
+  const title = `${lessonModalityLabel(candidate.l.modality)} · ${when} ${(candidate.l.startTime ?? "").slice(0, 5)} · ${minutes} min`;
 
   const focus = await getLessonFocus(candidate.l.id, String(candidate.a.occurrenceDate).slice(0, 10));
   const focusLabel = focus.length ? lessonFocusLabel(focus, pt) : null;

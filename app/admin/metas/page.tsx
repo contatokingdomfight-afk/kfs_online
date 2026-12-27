@@ -71,7 +71,7 @@ export default async function AdminMetasPage({ searchParams }: { searchParams: S
       {goals.length === 0 ? (
         <div className="card" style={{ padding: 24, textAlign: "center" }}>
           <p style={{ margin: 0, color: "var(--text-secondary)" }}>Nenhuma meta encontrada.</p>
-          <Link href="/admin/metas/novo" style={{ color: "var(--primary)", fontWeight: 600, marginTop: 12, display: "inline-block" }}>
+          <Link href="/admin/metas/novo" style={{ color: "var(--primary-text)", fontWeight: 600, marginTop: 12, display: "inline-block" }}>
             Criar primeira meta
           </Link>
         </div>

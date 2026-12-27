@@ -109,7 +109,7 @@ export function AntecipadoPagamentoForm({ defaultStartMonth }: Props) {
             <button
               type="button"
               onClick={() => setSelected(null)}
-              style={{ marginLeft: 12, fontSize: 13, color: "var(--primary)", background: "none", border: "none", cursor: "pointer" }}
+              style={{ marginLeft: 12, fontSize: 13, color: "var(--primary-text)", background: "none", border: "none", cursor: "pointer" }}
             >
               Trocar aluno
             </button>

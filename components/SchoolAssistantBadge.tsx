@@ -10,7 +10,7 @@ export function SchoolAssistantBadge({ active }: { active: boolean }) {
         borderRadius: "var(--radius-md)",
         fontWeight: 600,
         letterSpacing: "0.01em",
-        color: "var(--primary)",
+        color: "var(--primary-text)",
         border: "1px solid var(--primary)",
         backgroundColor: "var(--bg-secondary)",
         lineHeight: 1.25,

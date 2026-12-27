@@ -27,7 +27,7 @@ function IncludeRow({ on, icon, label }: { on: boolean; icon: React.ReactNode; l
         opacity: on ? 1 : 0.55,
       }}
     >
-      <span aria-hidden style={{ color: on ? "var(--primary)" : "var(--text-secondary)", display: "inline-flex" }}>
+      <span aria-hidden style={{ color: on ? "var(--primary-text)" : "var(--text-secondary)", display: "inline-flex" }}>
         {icon}
       </span>
       <span style={{ flex: 1, fontSize: 14, fontWeight: 600 }}>{label}</span>
@@ -118,7 +118,7 @@ export function PlanSummaryCard({ plan, locale }: { plan: PlanSummary; locale: "
       {checkIns.enabled && (
         <div style={{ padding: "12px 14px", borderRadius: 12, backgroundColor: "var(--bg)", border: "1px solid var(--border)" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <CalendarCheck size={20} color="var(--primary)" aria-hidden />
+            <CalendarCheck size={20} color="var(--primary-text)" aria-hidden />
             <span style={{ flex: 1, fontSize: 14, fontWeight: 700 }}>{pt ? "Aulas este mês" : "Classes this month"}</span>
             <span style={{ fontSize: 15, fontWeight: 800 }}>
               {checkIns.limit != null ? `${checkIns.used} / ${checkIns.limit}` : `${checkIns.used} · ${pt ? "sem limite" : "no limit"}`}

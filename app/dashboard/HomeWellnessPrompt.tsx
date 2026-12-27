@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { calendarDateLisbon, minutesSinceMidnightLisbon } from "@/lib/lesson-check-in-window";
-import { MODALITY_LABELS } from "@/lib/lesson-utils";
+import { lessonModalityLabel } from "@/lib/lesson-utils";
 import { WellnessTodayForm } from "./WellnessTodayForm";
 
 const toMin = (s: string | null | undefined) => {
@@ -39,7 +39,7 @@ export async function HomeWellnessPrompt({ studentId, locale }: { studentId: str
   }
 
   const subtitle = next
-    ? `${MODALITY_LABELS[next.modality] ?? next.modality} ${pt ? "hoje às" : "today at"} ${(next.startTime ?? "").slice(0, 5)} · ${pt ? "o teu coach vê isto antes da aula" : "your coach sees this before class"}`
+    ? `${lessonModalityLabel(next.modality)} ${pt ? "hoje às" : "today at"} ${(next.startTime ?? "").slice(0, 5)} · ${pt ? "o teu coach vê isto antes da aula" : "your coach sees this before class"}`
     : pt
       ? "Sono, corpo e cabeça · 1 vez por dia"
       : "Sleep, body and mind · once a day";

@@ -1,6 +1,6 @@
 import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { wellnessSummaryText } from "@/lib/wellness-score";
-import { MODALITY_LABELS } from "@/lib/lesson-utils";
+import { lessonModalityLabel } from "@/lib/lesson-utils";
 
 type WellnessZone = "GREEN" | "YELLOW" | "RED";
 
@@ -114,7 +114,7 @@ export async function CoachStudentWellbeingSection({ studentId }: Props) {
                   }}
                 >
                   <span style={{ color: "var(--text-primary)", fontWeight: 500 }}>{dateStr}</span>
-                  {mod ? ` · ${MODALITY_LABELS[mod] ?? mod}` : ""}
+                  {mod ? ` · ${lessonModalityLabel(mod)}` : ""}
                   <span className={`coach-wellness-zone-pill ${z.className}`} style={{ marginLeft: 8 }} title={title}>
                     {z.short}
                   </span>
@@ -145,7 +145,7 @@ export async function CoachStudentWellbeingSection({ studentId }: Props) {
                   }}
                 >
                   <strong style={{ color: "var(--text-primary)" }}>Cansaço {String(r.rpe).replace(".", ",")}</strong>
-                  {mod ? ` · ${MODALITY_LABELS[mod] ?? mod}` : ""} · {dateStr}
+                  {mod ? ` · ${lessonModalityLabel(mod)}` : ""} · {dateStr}
                 </li>
               );
             })}

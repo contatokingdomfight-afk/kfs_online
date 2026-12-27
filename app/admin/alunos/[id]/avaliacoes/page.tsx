@@ -47,7 +47,7 @@ export default async function AdminAlunoAvaliacoesPage({ params }: Props) {
       {items.length > 0 ? (
         <Link
           href={`/admin/alunos/${studentId}/performance`}
-          style={{ display: "inline-block", marginTop: 24, fontSize: 14, fontWeight: 500, color: "var(--primary)", textDecoration: "none" }}
+          style={{ display: "inline-block", marginTop: 24, fontSize: 14, fontWeight: 500, color: "var(--primary-text)", textDecoration: "none" }}
         >
           Ver perfil de performance →
         </Link>

@@ -94,11 +94,11 @@ export default async function AdminLeadsPage() {
         </div>
         <div className="card" style={{ padding: "clamp(12px, 3vw, 18px)", minWidth: 0 }}>
           <div style={{ fontSize: 12, color: "var(--text-secondary)", marginBottom: 4 }}>Esta semana</div>
-          <div style={{ fontSize: "clamp(20px, 5vw, 28px)", fontWeight: 700, color: "var(--primary)" }}>{thisWeek}</div>
+          <div style={{ fontSize: "clamp(20px, 5vw, 28px)", fontWeight: 700, color: "var(--primary-text)" }}>{thisWeek}</div>
         </div>
         <div className="card" style={{ padding: "clamp(12px, 3vw, 18px)", minWidth: 0 }}>
           <div style={{ fontSize: 12, color: "var(--text-secondary)", marginBottom: 4 }}>Este mês</div>
-          <div style={{ fontSize: "clamp(20px, 5vw, 28px)", fontWeight: 700, color: "var(--primary)" }}>{thisMonth}</div>
+          <div style={{ fontSize: "clamp(20px, 5vw, 28px)", fontWeight: 700, color: "var(--primary-text)" }}>{thisMonth}</div>
         </div>
         <div className="card" style={{ padding: "clamp(12px, 3vw, 18px)", minWidth: 0 }}>
           <div style={{ fontSize: 12, color: "var(--text-secondary)", marginBottom: 4 }}>Com opt-in marketing</div>

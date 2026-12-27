@@ -110,7 +110,7 @@ export default async function AdminCoachesPage() {
       {list.length === 0 ? (
         <div>
           <p style={{ color: "var(--text-secondary)", fontSize: "clamp(15px, 3.8vw, 17px)" }}>
-            Ainda não há coaches cadastrados.
+            Ainda não há coaches registados.
           </p>
           {!adminResult.client && (
             <p style={{ marginTop: 12, fontSize: 13, color: "var(--text-secondary)", maxWidth: 420 }}>

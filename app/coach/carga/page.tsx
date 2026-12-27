@@ -10,7 +10,7 @@ import { AdminConfigMissing } from "@/components/AdminConfigMissing";
 import { getLocaleFromCookies } from "@/lib/theme-locale-server";
 import { calendarDateLisbon } from "@/lib/lesson-check-in-window";
 import { getLessonIdsForCoach } from "@/lib/coach-lesson-ids";
-import { MODALITY_LABELS } from "@/lib/lesson-utils";
+import { lessonModalityLabel } from "@/lib/lesson-utils";
 import { PAIN_REGIONS } from "@/lib/pain-regions";
 import { focusKey, loadLessonFocus } from "@/lib/lesson-focus.server";
 import { LESSON_FOCUS_META, formatRpe, type LessonFocus } from "@/lib/rpe-labels";
@@ -111,7 +111,7 @@ export default async function CoachCargaPage({ searchParams }: { searchParams: S
     const l = lessonById.get(id);
     if (!l) return "—";
     const day = l.weekday ? `${WEEKDAY_SHORT[l.weekday] ?? ""} ` : "";
-    return `${MODALITY_LABELS[l.modality] ?? l.modality} · ${day}${(l.startTime ?? "").slice(0, 5)}`.trim();
+    return `${lessonModalityLabel(l.modality)} · ${day}${(l.startTime ?? "").slice(0, 5)}`.trim();
   };
 
   const inScope = (studentId: string) => {

@@ -40,7 +40,7 @@ export function Footer({ content, locale = "pt" }: { content: Content; locale?: 
                 href={content.youtubeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[var(--text-secondary)] transition-colors hover:text-[var(--primary)]"
+                className="text-[var(--text-secondary)] transition-colors hover:text-[var(--primary-text)]"
                 aria-label="YouTube"
               >
                 <svg className="h-6 w-6" fill="currentColor" viewBox="0 0 24 24" aria-hidden>
@@ -51,7 +51,7 @@ export function Footer({ content, locale = "pt" }: { content: Content; locale?: 
                 href={content.instagramUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[var(--text-secondary)] transition-colors hover:text-[var(--primary)]"
+                className="text-[var(--text-secondary)] transition-colors hover:text-[var(--primary-text)]"
                 aria-label="Instagram"
               >
                 <svg className="h-6 w-6" fill="currentColor" viewBox="0 0 24 24" aria-hidden>
@@ -68,7 +68,7 @@ export function Footer({ content, locale = "pt" }: { content: Content; locale?: 
               <li>
                 <Link
                   href="/aula-experimental"
-                  className="text-sm text-[var(--text-primary)] hover:text-[var(--primary)]"
+                  className="text-sm text-[var(--text-primary)] hover:text-[var(--primary-text)]"
                 >
                   {content.footerAulaExp}
                 </Link>
@@ -76,7 +76,7 @@ export function Footer({ content, locale = "pt" }: { content: Content; locale?: 
               <li>
                 <Link
                   href="/modalidades"
-                  className="text-sm text-[var(--text-primary)] hover:text-[var(--primary)]"
+                  className="text-sm text-[var(--text-primary)] hover:text-[var(--primary-text)]"
                 >
                   {content.footerModalidades}
                 </Link>
@@ -85,7 +85,7 @@ export function Footer({ content, locale = "pt" }: { content: Content; locale?: 
                 <li key={m.slug}>
                   <Link
                     href={m.path}
-                    className="text-sm text-[var(--text-primary)] hover:text-[var(--primary)]"
+                    className="text-sm text-[var(--text-primary)] hover:text-[var(--primary-text)]"
                   >
                     {m.name}
                   </Link>
@@ -94,7 +94,7 @@ export function Footer({ content, locale = "pt" }: { content: Content; locale?: 
               <li>
                 <Link
                   href="/timer"
-                  className="text-sm text-[var(--text-primary)] hover:text-[var(--primary)]"
+                  className="text-sm text-[var(--text-primary)] hover:text-[var(--primary-text)]"
                 >
                   {content.footerTimer}
                 </Link>
@@ -102,7 +102,7 @@ export function Footer({ content, locale = "pt" }: { content: Content; locale?: 
               <li>
                 <Link
                   href="/arbitragem"
-                  className="text-sm text-[var(--text-primary)] hover:text-[var(--primary)]"
+                  className="text-sm text-[var(--text-primary)] hover:text-[var(--primary-text)]"
                 >
                   {content.footerJudging}
                 </Link>
@@ -110,7 +110,7 @@ export function Footer({ content, locale = "pt" }: { content: Content; locale?: 
               <li>
                 <Link
                   href="/sign-in"
-                  className="text-sm text-[var(--text-primary)] hover:text-[var(--primary)]"
+                  className="text-sm text-[var(--text-primary)] hover:text-[var(--primary-text)]"
                 >
                   {content.footerSignIn}
                 </Link>
@@ -118,18 +118,18 @@ export function Footer({ content, locale = "pt" }: { content: Content; locale?: 
               <li>
                 <Link
                   href="/sign-up"
-                  className="text-sm text-[var(--text-primary)] hover:text-[var(--primary)]"
+                  className="text-sm text-[var(--text-primary)] hover:text-[var(--primary-text)]"
                 >
                   {content.footerSignUp}
                 </Link>
               </li>
               <li>
-                <Link href="/termos" className="text-sm text-[var(--text-primary)] hover:text-[var(--primary)]">
+                <Link href="/termos" className="text-sm text-[var(--text-primary)] hover:text-[var(--primary-text)]">
                   {content.footerTerms}
                 </Link>
               </li>
               <li>
-                <Link href="/privacidade" className="text-sm text-[var(--text-primary)] hover:text-[var(--primary)]">
+                <Link href="/privacidade" className="text-sm text-[var(--text-primary)] hover:text-[var(--primary-text)]">
                   {content.footerPrivacy}
                 </Link>
               </li>
@@ -148,7 +148,7 @@ export function Footer({ content, locale = "pt" }: { content: Content; locale?: 
                   href={getSchoolMapsUrl()}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-1 block text-sm text-[var(--text-primary)] transition-colors hover:text-[var(--primary)]"
+                  className="mt-1 block text-sm text-[var(--text-primary)] transition-colors hover:text-[var(--primary-text)]"
                 >
                   {SCHOOL_PUBLIC_CONTACT.address}
                 </a>
@@ -159,7 +159,7 @@ export function Footer({ content, locale = "pt" }: { content: Content; locale?: 
                 </p>
                 <a
                   href={`tel:${SCHOOL_PUBLIC_CONTACT.phone}`}
-                  className="mt-1 block text-sm text-[var(--text-primary)] transition-colors hover:text-[var(--primary)]"
+                  className="mt-1 block text-sm text-[var(--text-primary)] transition-colors hover:text-[var(--primary-text)]"
                 >
                   {formatSchoolPhoneForDisplay(SCHOOL_PUBLIC_CONTACT.phone)}
                 </a>
@@ -168,7 +168,7 @@ export function Footer({ content, locale = "pt" }: { content: Content; locale?: 
                 href={getSchoolMapsUrl()}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-block text-sm font-medium text-[var(--primary)] transition-opacity hover:opacity-80"
+                className="inline-block text-sm font-medium text-[var(--primary-text)] transition-opacity hover:opacity-80"
               >
                 {content.footerDirections} →
               </a>

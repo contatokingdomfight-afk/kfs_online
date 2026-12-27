@@ -37,7 +37,7 @@ export default async function AcademyMeusCursosPage() {
         {access.pass ? <p style={{ margin: 0, fontSize: 13, color: "var(--success)", fontWeight: 700 }}>O teu Passe está ativo.</p> : null}
         {mine.length === 0 ? (
           <p style={{ color: "var(--text-secondary)", fontSize: 14 }}>
-            Ainda não tens cursos. <Link href="/academy" style={{ color: "var(--primary)", fontWeight: 600 }}>Ver o catálogo</Link>
+            Ainda não tens cursos. <Link href="/academy" style={{ color: "var(--primary-text)", fontWeight: 600 }}>Ver o catálogo</Link>
           </p>
         ) : (
           <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 8 }}>

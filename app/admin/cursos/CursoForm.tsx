@@ -59,7 +59,7 @@ export function CursoForm({
     : [
         { value: "", label: "— Qualquer / Geral" },
         { value: "MUAY_THAI", label: "Muay Thai" },
-        { value: "BOXING", label: "Boxing" },
+        { value: "BOXING", label: "Boxe" },
         { value: "KICKBOXING", label: "Kickboxing" },
         { value: "MMA", label: "MMA" },
       ];

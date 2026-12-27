@@ -96,7 +96,7 @@ export async function DashboardUpcomingEventsStrip({ studentId, locale }: Props)
                       marginLeft: 8,
                       fontSize: 12,
                       fontWeight: 600,
-                      color: "var(--primary)",
+                      color: "var(--primary-text)",
                       display: "inline-flex",
                       alignItems: "center",
                       gap: 4,
@@ -115,7 +115,7 @@ export async function DashboardUpcomingEventsStrip({ studentId, locale }: Props)
         })}
       </ul>
       <p style={{ margin: "12px 0 0 0" }}>
-        <Link href="/dashboard/eventos" style={{ fontSize: 14, fontWeight: 500, color: "var(--primary)", textDecoration: "none" }}>
+        <Link href="/dashboard/eventos" style={{ fontSize: 14, fontWeight: 500, color: "var(--primary-text)", textDecoration: "none" }}>
           {t("dashboardUpcomingEventsSeeAll")} →
         </Link>
       </p>

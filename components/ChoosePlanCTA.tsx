@@ -7,7 +7,7 @@ type Props = {
 };
 
 export function ChoosePlanCTA({
-  message = "Seu perfil está pronto! Escolha um plano para desbloquear as aulas, a biblioteca e começar a treinar de verdade. 💪",
+  message = "O teu perfil está pronto! Escolhe um plano para desbloquear as aulas e a biblioteca, e começar a treinar de verdade. 💪",
   ctaLabel = "Ver Planos e Preços",
 }: Props) {
   return (

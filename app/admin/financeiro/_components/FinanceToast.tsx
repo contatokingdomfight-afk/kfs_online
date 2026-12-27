@@ -81,7 +81,7 @@ export function FinanceToastProvider({ children }: { children: ReactNode }) {
                 type="button"
                 onClick={undo}
                 disabled={busy}
-                style={{ background: "none", border: 0, color: "var(--primary)", fontWeight: 800, fontSize: 14, cursor: "pointer", padding: "8px 6px", minHeight: 40 }}
+                style={{ background: "none", border: 0, color: "var(--primary-text)", fontWeight: 800, fontSize: 14, cursor: "pointer", padding: "8px 6px", minHeight: 40 }}
               >
                 {busy ? "A desfazer…" : "Desfazer"}
               </button>

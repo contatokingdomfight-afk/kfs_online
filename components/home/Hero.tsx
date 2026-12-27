@@ -16,7 +16,7 @@ type Content = {
 
 export function Hero({ content }: { content: Content }) {
   return (
-    <section className="relative isolate overflow-hidden py-16 sm:py-24 lg:py-32">
+    <section className="relative isolate overflow-hidden py-10 sm:py-24 lg:py-32">
       {/* Vídeo de fundo (treino real) — pausado/oculto com prefers-reduced-motion, mostra o poster estático */}
       <div className="absolute inset-0 -z-30 overflow-hidden motion-reduce:hidden">
         <HeroBackgroundVideo />
@@ -51,7 +51,7 @@ export function Hero({ content }: { content: Content }) {
         <p className="mb-4 text-xs font-semibold uppercase tracking-[0.18em] text-gray-300 sm:text-sm">{content.heroEyebrow}</p>
         <h1 className="animate-fade-in text-3xl font-bold tracking-tight text-white sm:text-4xl md:text-5xl lg:text-6xl">
           <span className="block">{content.heroHeadline1}</span>
-          <span className="block text-[var(--primary)]">{content.heroHeadline2}</span>
+          <span className="block text-[var(--primary-text)]">{content.heroHeadline2}</span>
         </h1>
         <p className="mx-auto mt-6 max-w-2xl text-base text-gray-200 sm:text-lg md:text-xl">
           {content.heroSubheadline}

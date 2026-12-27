@@ -91,7 +91,7 @@ const modalidadesContentData: Record<
     hub: {
       metaTitle: "Modalidades | Artes Marciais em Sintra | PM Team",
       metaDescription:
-        "Conheça as modalidades da PM Team, em Algueirão-Mem Martins, Sintra: Muay Thai, Jiu-Jitsu e Kids. Aulas estruturadas por nível, treinadores experientes.",
+        "Conhece as modalidades da PM Team, em Algueirão-Mem Martins, Sintra: Muay Thai, Jiu-Jitsu e Kids. Aulas estruturadas por nível, treinadores experientes.",
       metaKeywords: [
         "modalidades",
         "Muay Thai Sintra",
@@ -103,10 +103,10 @@ const modalidadesContentData: Record<
       ],
       heroTitle: "As nossas modalidades",
       heroSubtitle:
-        "Seis caminhos, uma só metodologia. Escolha a arte marcial que mais se identifica consigo — ou combine mais do que uma.",
+        "Três caminhos, uma só metodologia. Escolhe a arte marcial que mais tem a ver contigo — ou combina mais do que uma.",
       cardCta: "Conhecer",
-      ctaHeadline: "Ainda não sabe qual escolher?",
-      ctaSub: "Marque uma aula experimental gratuita e experimente na prática, sem compromisso.",
+      ctaHeadline: "Ainda não sabes qual escolher?",
+      ctaSub: "Marca uma aula experimental gratuita e experimenta na prática, sem compromisso.",
       ctaButton: "Aula Experimental",
     },
     items: {
@@ -117,7 +117,7 @@ const modalidadesContentData: Record<
         tagline: "A arte das oito armas",
         metaTitle: "Muay Thai em Sintra | PM Team",
         metaDescription:
-          "Treine Muay Thai em Sintra, em Algueirão-Mem Martins, na PM Team. Aulas para iniciantes, praticantes e atletas. Experimente uma aula.",
+          "Treina Muay Thai em Sintra, em Algueirão-Mem Martins, na PM Team. Aulas para iniciantes, praticantes e atletas. Experimenta uma aula.",
         metaKeywords: [
           "Muay Thai Sintra",
           "Muay Thai Algueirão-Mem Martins",
@@ -132,7 +132,7 @@ const modalidadesContentData: Record<
           "Conhecida como a \"arte das oito armas\", o Muay Thai combina socos, cotovelos, joelhos e chutes num dos sistemas de combate mais completos e eficazes que existem.",
         introTitle: "Muay Thai em Algueirão-Mem Martins",
         introText:
-          "A PM Team fica em Algueirão-Mem Martins, Sintra, e é lá que damos as nossas aulas de Muay Thai. Originário da Tailândia, o Muay Thai é uma arte marcial de combate em pé (striking) que trabalha todo o corpo como arma. Ao contrário de modalidades que usam apenas as mãos ou apenas os pés, aqui treina-se o corpo inteiro: punhos, cotovelos, joelhos, canelas e o clinch. Nas nossas aulas, a técnica vem sempre primeiro — trabalhamos postura, deslocamento e cada arma de forma isolada antes de as combinar em sequências reais, sempre com acompanhamento próximo do treinador e progressão adaptada ao seu nível.",
+          "A PM Team fica em Algueirão-Mem Martins, Sintra, e é lá que damos as nossas aulas de Muay Thai. Originário da Tailândia, o Muay Thai é uma arte marcial de combate em pé (striking) que trabalha todo o corpo como arma. Ao contrário de modalidades que usam apenas as mãos ou apenas os pés, aqui treina-se o corpo inteiro: punhos, cotovelos, joelhos, canelas e o clinch. Nas nossas aulas, a técnica vem sempre primeiro — trabalhamos postura, deslocamento e cada arma de forma isolada antes de as combinar em sequências reais, sempre com acompanhamento próximo do treinador e progressão adaptada ao teu nível.",
         benefitsTitle: "Porquê treinar Muay Thai",
         benefits: [
           {
@@ -153,7 +153,7 @@ const modalidadesContentData: Record<
           {
             icon: Handshake,
             title: "Disciplina e evolução",
-            desc: "Aulas estruturadas por nível, com o seu progresso acompanhado na plataforma — avaliações, presenças e conquistas.",
+            desc: "Aulas estruturadas por nível, com o teu progresso acompanhado na plataforma — avaliações, presenças e conquistas.",
           },
         ],
         forWhomTitle: "Para quem é",
@@ -171,7 +171,7 @@ const modalidadesContentData: Record<
           },
           {
             q: "O que preciso de levar para a primeira aula?",
-            a: "Para experimentar, basta roupa de treino confortável. Se decidir continuar, a equipa ajuda a escolher ligaduras, luvas e caneleiras adequadas ao seu nível.",
+            a: "Para experimentar, basta roupa de treino confortável. Se decidires continuar, a equipa ajuda-te a escolher ligaduras, luvas e caneleiras adequadas ao teu nível.",
           },
           {
             q: "É uma modalidade segura para iniciantes?",
@@ -179,19 +179,19 @@ const modalidadesContentData: Record<
           },
           {
             q: "Onde ficam as aulas de Muay Thai em Sintra?",
-            a: "Na PM Team, em Algueirão-Mem Martins, Sintra. Veja a morada e o horário completo nesta página.",
+            a: "Na PM Team, em Algueirão-Mem Martins, Sintra. Vê a morada e o horário completo nesta página.",
           },
           {
             q: "Posso fazer uma aula experimental de Muay Thai?",
-            a: "Sim — a aula experimental é gratuita e sem compromisso. Marque através do botão nesta página.",
+            a: "Sim — a aula experimental é gratuita e sem compromisso. Marca através do botão nesta página.",
           },
           {
             q: "Quanto custa treinar Muay Thai na PM Team?",
-            a: "Os preços dos nossos planos estão listados nesta página. Fale connosco se tiver dúvidas sobre qual se adapta melhor a si.",
+            a: "Os preços dos nossos planos estão listados nesta página. Fala connosco se tiveres dúvidas sobre qual se adapta melhor a ti.",
           },
         ],
         ctaHeadline: "Pronto para experimentar Muay Thai?",
-        ctaSub: "Marque já a sua aula experimental gratuita — sem compromisso.",
+        ctaSub: "Marca já a tua aula experimental gratuita — sem compromisso.",
         ctaButton: "Aula Experimental",
         path: "/muay-thai-sintra",
         scheduleModalityCodes: ["MUAY_THAI"],
@@ -204,7 +204,7 @@ const modalidadesContentData: Record<
         tagline: "A arte nobre",
         metaTitle: "Boxe em Sintra | PM Team",
         metaDescription:
-          "Treine Boxe em Sintra, em Algueirão-Mem Martins, na PM Team. Fundamentos técnicos, jogo de pés e um dos treinos de cardio mais completos que existem. Experimente uma aula.",
+          "Treine Boxe em Sintra, em Algueirão-Mem Martins, na PM Team. Fundamentos técnicos, jogo de pés e um dos treinos de cardio mais completos que existem. Experimenta uma aula.",
         metaKeywords: [
           "Boxe Sintra",
           "Boxe Algueirão-Mem Martins",
@@ -265,19 +265,19 @@ const modalidadesContentData: Record<
           },
           {
             q: "Onde ficam as aulas de Boxe em Sintra?",
-            a: "Na PM Team, em Algueirão-Mem Martins, Sintra. Veja a morada e o horário completo nesta página.",
+            a: "Na PM Team, em Algueirão-Mem Martins, Sintra. Vê a morada e o horário completo nesta página.",
           },
           {
             q: "Posso fazer uma aula experimental de Boxe?",
-            a: "Sim — a aula experimental é gratuita e sem compromisso. Marque através do botão nesta página.",
+            a: "Sim — a aula experimental é gratuita e sem compromisso. Marca através do botão nesta página.",
           },
           {
             q: "Quanto custa treinar Boxe na PM Team?",
-            a: "Os preços dos nossos planos estão listados nesta página. Fale connosco se tiver dúvidas sobre qual se adapta melhor a si.",
+            a: "Os preços dos nossos planos estão listados nesta página. Fala connosco se tiveres dúvidas sobre qual se adapta melhor a ti.",
           },
         ],
         ctaHeadline: "Pronto para experimentar Boxe?",
-        ctaSub: "Marque já a sua aula experimental gratuita — sem compromisso.",
+        ctaSub: "Marca já a tua aula experimental gratuita — sem compromisso.",
         ctaButton: "Aula Experimental",
         path: "/boxe-sintra",
         scheduleModalityCodes: ["BOXING"],
@@ -290,7 +290,7 @@ const modalidadesContentData: Record<
         tagline: "Socos e chutes em alta intensidade",
         metaTitle: "Kickboxing em Sintra | PM Team",
         metaDescription:
-          "Kickboxing na PM Team, em Algueirão-Mem Martins, Sintra: combine Boxe e Muay Thai para uma base completa de socos e chutes. Fale connosco.",
+          "Kickboxing na PM Team, em Algueirão-Mem Martins, Sintra: combina Boxe e Muay Thai para uma base completa de socos e chutes. Fala connosco.",
         metaKeywords: [
           "Kickboxing Sintra",
           "Kickboxing Algueirão-Mem Martins",
@@ -303,7 +303,7 @@ const modalidadesContentData: Record<
           "O Kickboxing combina socos e chutes num treino intenso e directo. Na PM Team, a base do Kickboxing é coberta combinando as aulas de Boxe e Muay Thai.",
         introTitle: "Como funciona o Kickboxing na PM Team",
         introText:
-          "A PM Team fica em Algueirão-Mem Martins, Sintra. Não temos, para já, uma turma dedicada de Kickboxing — e preferimos dizer isso com clareza em vez de prometer algo que não existe. O que oferecemos é a combinação das nossas aulas de Boxe (a base de socos) e Muay Thai (que acrescenta os chutes, além de cotovelos, joelhos e clinch), que cobre grande parte da técnica do Kickboxing. Se houver procura suficiente para uma turma dedicada, fale connosco — é esse tipo de interesse que nos ajuda a decidir abrir novas turmas.",
+          "A PM Team fica em Algueirão-Mem Martins, Sintra. Não temos, para já, uma turma dedicada de Kickboxing — e preferimos dizer isso com clareza em vez de prometer algo que não existe. O que oferecemos é a combinação das nossas aulas de Boxe (a base de socos) e Muay Thai (que acrescenta os chutes, além de cotovelos, joelhos e clinch), que cobre grande parte da técnica do Kickboxing. Se houver procura suficiente para uma turma dedicada, fala connosco — é esse tipo de interesse que nos ajuda a decidir abrir novas turmas.",
         benefitsTitle: "Como chegar ao Kickboxing na PM Team",
         benefits: [
           {
@@ -329,7 +329,7 @@ const modalidadesContentData: Record<
         ],
         forWhomTitle: "Para quem é",
         forWhomText:
-          "Para quem procura especificamente o estilo de combate do Kickboxing — socos e chutes, sem clinch. Hoje, o caminho para lá chegar na PM Team é combinar Boxe e Muay Thai; fale connosco para percebermos o melhor ponto de partida para si.",
+          "Para quem procura especificamente o estilo de combate do Kickboxing — socos e chutes, sem clinch. Hoje, o caminho para lá chegar na PM Team é combinar Boxe e Muay Thai; fala connosco para percebermos o melhor ponto de partida para ti.",
         faqTitle: "Perguntas frequentes sobre Kickboxing",
         faqItems: [
           {
@@ -342,19 +342,19 @@ const modalidadesContentData: Record<
           },
           {
             q: "Posso fazer uma aula experimental de Boxe ou Muay Thai para começar?",
-            a: "Sim — a aula experimental é gratuita e sem compromisso. Marque através do botão nesta página.",
+            a: "Sim — a aula experimental é gratuita e sem compromisso. Marca através do botão nesta página.",
           },
           {
             q: "Onde fica a PM Team?",
-            a: "Em Algueirão-Mem Martins, Sintra. Veja a morada e o horário completo nesta página.",
+            a: "Em Algueirão-Mem Martins, Sintra. Vê a morada e o horário completo nesta página.",
           },
           {
             q: "Quanto custa treinar na PM Team?",
-            a: "Os preços dos nossos planos estão listados nesta página. Fale connosco se tiver dúvidas sobre qual se adapta melhor a si.",
+            a: "Os preços dos nossos planos estão listados nesta página. Fala connosco se tiveres dúvidas sobre qual se adapta melhor a ti.",
           },
         ],
         ctaHeadline: "Interessado em Kickboxing na PM Team?",
-        ctaSub: "Fale connosco ou experimente uma aula de Boxe ou Muay Thai — sem compromisso.",
+        ctaSub: "Fala connosco ou experimenta uma aula de Boxe ou Muay Thai — sem compromisso.",
         ctaButton: "Aula Experimental",
         path: "/kickboxing-sintra",
         scheduleModalityCodes: ["KICKBOXING"],
@@ -369,7 +369,7 @@ const modalidadesContentData: Record<
         tagline: "A arte suave",
         metaTitle: "Jiu-Jitsu em Sintra | PM Team",
         metaDescription:
-          "Treine Jiu-Jitsu em Sintra, em Algueirão-Mem Martins, na PM Team. Técnica e alavancagem sobre força bruta — o xadrez físico das artes marciais. Experimente uma aula.",
+          "Treine Jiu-Jitsu em Sintra, em Algueirão-Mem Martins, na PM Team. Técnica e alavancagem sobre força bruta — o xadrez físico das artes marciais. Experimenta uma aula.",
         metaKeywords: [
           "Jiu-Jitsu Sintra",
           "Jiu-Jitsu Algueirão-Mem Martins",
@@ -429,19 +429,19 @@ const modalidadesContentData: Record<
           },
           {
             q: "Onde ficam as aulas de Jiu-Jitsu em Sintra?",
-            a: "Na PM Team, em Algueirão-Mem Martins, Sintra. Veja a morada e o horário completo nesta página.",
+            a: "Na PM Team, em Algueirão-Mem Martins, Sintra. Vê a morada e o horário completo nesta página.",
           },
           {
             q: "Posso fazer uma aula experimental de Jiu-Jitsu?",
-            a: "Sim — a aula experimental é gratuita e sem compromisso. Marque através do botão nesta página.",
+            a: "Sim — a aula experimental é gratuita e sem compromisso. Marca através do botão nesta página.",
           },
           {
             q: "Quanto custa treinar Jiu-Jitsu na PM Team?",
-            a: "Os preços dos nossos planos estão listados nesta página. Fale connosco se tiver dúvidas sobre qual se adapta melhor a si.",
+            a: "Os preços dos nossos planos estão listados nesta página. Fala connosco se tiveres dúvidas sobre qual se adapta melhor a ti.",
           },
         ],
         ctaHeadline: "Pronto para experimentar Jiu-Jitsu?",
-        ctaSub: "Marque já a sua aula experimental gratuita — sem compromisso.",
+        ctaSub: "Marca já a tua aula experimental gratuita — sem compromisso.",
         ctaButton: "Aula Experimental",
         path: "/jiu-jitsu-sintra",
         scheduleModalityCodes: ["BJJ"],
@@ -456,7 +456,7 @@ const modalidadesContentData: Record<
         tagline: "Striking e chão, numa só arte",
         metaTitle: "MMA em Sintra | PM Team",
         metaDescription:
-          "MMA na PM Team, em Algueirão-Mem Martins, Sintra: treino de competição e cross-training combinando Muay Thai e Jiu-Jitsu. Experimente uma aula.",
+          "MMA na PM Team, em Algueirão-Mem Martins, Sintra: treino de competição e cross-training combinando Muay Thai e Jiu-Jitsu. Experimenta uma aula.",
         metaKeywords: [
           "MMA Sintra",
           "MMA Algueirão-Mem Martins",
@@ -475,7 +475,7 @@ const modalidadesContentData: Record<
           {
             icon: Swords,
             title: "Base real em striking",
-            desc: "O Muay Thai dá-lhe a base de socos, cotovelos, joelhos e chutes que qualquer lutador de MMA precisa.",
+            desc: "O Muay Thai dá-te a base de socos, cotovelos, joelhos e chutes que qualquer lutador de MMA precisa.",
           },
           {
             icon: Move,
@@ -504,23 +504,23 @@ const modalidadesContentData: Record<
           },
           {
             q: "Preciso de já saber Muay Thai ou Jiu-Jitsu para ir ao treino de sábado?",
-            a: "Alguma base ajuda bastante. Fale connosco antes para percebermos o seu nível e sugerirmos o melhor ponto de partida.",
+            a: "Alguma base ajuda bastante. Fala connosco antes para percebermos o teu nível e sugerirmos o melhor ponto de partida.",
           },
           {
             q: "Posso fazer uma aula experimental antes de decidir o meu caminho?",
-            a: "Sim. Pode marcar uma aula experimental de Muay Thai ou Jiu-Jitsu para conhecer a metodologia antes de avançar.",
+            a: "Sim. Podes marcar uma aula experimental de Muay Thai ou Jiu-Jitsu para conhecer a metodologia antes de avançar.",
           },
           {
             q: "Onde fica o treino de competição em Sintra?",
-            a: "Na PM Team, em Algueirão-Mem Martins, Sintra. Veja a morada e o horário completo nesta página.",
+            a: "Na PM Team, em Algueirão-Mem Martins, Sintra. Vê a morada e o horário completo nesta página.",
           },
           {
             q: "Quanto custa treinar na PM Team?",
-            a: "Os preços dos nossos planos estão listados nesta página. Fale connosco se tiver dúvidas sobre qual se adapta melhor a si.",
+            a: "Os preços dos nossos planos estão listados nesta página. Fala connosco se tiveres dúvidas sobre qual se adapta melhor a ti.",
           },
         ],
         ctaHeadline: "Pronto para dar o primeiro passo no MMA?",
-        ctaSub: "Marque uma aula experimental de Muay Thai ou Jiu-Jitsu — sem compromisso.",
+        ctaSub: "Marca uma aula experimental de Muay Thai ou Jiu-Jitsu — sem compromisso.",
         ctaButton: "Aula Experimental",
         path: "/mma-sintra",
         scheduleModalityCodes: ["MMA"],
@@ -551,7 +551,7 @@ const modalidadesContentData: Record<
         introTitle: "O que é o programa Kids",
         introText:
           "As aulas Kids adaptam o Muay Thai e outras artes marciais a crianças, com pedagogia própria: exercícios lúdicos, jogos de coordenação e progressão técnica sem contacto pesado. O foco não é competir ou magoar — é ensinar postura, disciplina e trabalho em equipa através do movimento. As turmas são pequenas, o ritmo é adaptado à idade e o treinador acompanha de perto a evolução de cada criança, sempre com muita energia e boa disposição.",
-        benefitsTitle: "Porque um desporto de combate faz bem à sua criança",
+        benefitsTitle: "Porque um desporto de combate faz bem ao teu filho ou filha",
         benefits: [
           {
             icon: Brain,
@@ -581,7 +581,7 @@ const modalidadesContentData: Record<
         faqItems: [
           {
             q: "A partir de que idade pode a criança começar?",
-            a: "Geralmente a partir dos 5-6 anos. Fale connosco para confirmarmos a turma mais adequada à idade e ao desenvolvimento do seu filho ou filha.",
+            a: "Geralmente a partir dos 5-6 anos. Fala connosco para confirmarmos a turma mais adequada à idade e ao desenvolvimento do teu filho ou filha.",
           },
           {
             q: "Há contacto físico nas aulas?",
@@ -589,11 +589,11 @@ const modalidadesContentData: Record<
           },
           {
             q: "O meu filho ou filha pode experimentar antes de se inscrever?",
-            a: "Sim. Pode marcar uma aula experimental gratuita para a criança conhecer o treinador, a turma e a metodologia antes de decidir continuar.",
+            a: "Sim. Podes marcar uma aula experimental gratuita para a criança conhecer o treinador, a turma e a metodologia antes de decidires continuar.",
           },
         ],
-        ctaHeadline: "Pronto para inscrever o seu filho ou filha?",
-        ctaSub: "Marque uma aula experimental gratuita e veja como as crianças se divertem a aprender.",
+        ctaHeadline: "Pronto para inscrever o teu filho ou filha?",
+        ctaSub: "Marca uma aula experimental gratuita e vê como as crianças se divertem a aprender.",
         ctaButton: "Aula Experimental",
         path: "/modalidades/kids",
         scheduleModalityCodes: ["MTKIDS", "BKIDS"],
@@ -616,7 +616,7 @@ const modalidadesContentData: Record<
       ],
       heroTitle: "Our martial arts programs",
       heroSubtitle:
-        "Six paths, one methodology. Choose the martial art that fits you best — or combine more than one.",
+        "Three paths, one methodology. Choose the martial art that fits you best — or combine more than one.",
       cardCta: "Learn more",
       ctaHeadline: "Not sure which one to choose?",
       ctaSub: "Book a free trial class and try it in practice, no commitment.",

@@ -11,7 +11,7 @@ import {
   getAttendanceByModality,
 } from "@/lib/performance-utils";
 import { RadarStats } from "@/components/fighter/RadarStatsDynamic";
-import { MODALITY_LABELS } from "@/lib/lesson-utils";
+import { lessonModalityLabel } from "@/lib/lesson-utils";
 import type { ModalityEvaluationConfigPayload } from "@/lib/evaluation-config";
 import { AvaliarAlunoButton } from "@/app/coach/alunos/[id]/AvaliarAlunoButton";
 import { getPlanAccess } from "@/lib/plan-access";
@@ -130,7 +130,7 @@ export default async function AdminAlunoOverviewPage({ params }: Props) {
   }
   const attendanceByModality = await getAttendanceByModality(supabase, studentId);
   const hasPerformance = generalPerformanceScores && Object.keys(generalPerformanceScores).length > 0;
-  const modalityNameFor = (code: string) => modalityOptions.find((m) => m.code === code)?.name ?? MODALITY_LABELS[code] ?? code;
+  const modalityNameFor = (code: string) => modalityOptions.find((m) => m.code === code)?.name ?? lessonModalityLabel(code);
 
   const profileForModal = {
     name: user?.name ?? "",
@@ -168,7 +168,7 @@ export default async function AdminAlunoOverviewPage({ params }: Props) {
   }
   const sectionTitle: React.CSSProperties = { margin: "0 0 10px", fontSize: 13, fontWeight: 800, letterSpacing: "0.04em", textTransform: "uppercase", color: "var(--text-secondary)" };
   const row: React.CSSProperties = { display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: 12, border: "1px solid var(--border)", background: "var(--bg)", fontSize: 14 };
-  const linkStyle: React.CSSProperties = { color: "var(--primary)", fontWeight: 700, fontSize: 13, textDecoration: "none", whiteSpace: "nowrap" };
+  const linkStyle: React.CSSProperties = { color: "var(--primary-text)", fontWeight: 700, fontSize: 13, textDecoration: "none", whiteSpace: "nowrap" };
 
   return (
     <>

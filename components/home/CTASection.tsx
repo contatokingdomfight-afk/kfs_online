@@ -8,7 +8,7 @@ type Content = {
 
 export function CTASection({ content }: { content: Content }) {
   return (
-    <section className="border-t border-[var(--border)] py-20 sm:py-28">
+    <section className="border-t border-[var(--border)] py-10 sm:py-28">
       <div className="mx-auto max-w-3xl px-4 text-center sm:px-6 lg:px-8">
         <h2 className="text-2xl font-bold text-[var(--text-primary)] sm:text-3xl md:text-4xl">
           {content.ctaHeadline}

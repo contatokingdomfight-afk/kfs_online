@@ -23,7 +23,7 @@ export function Testimonials({ content }: { content: Content }) {
   }, [items.length]);
 
   return (
-    <section className="border-t border-[var(--border)] py-16 sm:py-24">
+    <section className="border-t border-[var(--border)] py-10 sm:py-24">
       <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
         <h2 className="text-center text-2xl font-bold text-[var(--text-primary)] sm:text-3xl">
           {content.testimonialsTitle}
@@ -43,7 +43,7 @@ export function Testimonials({ content }: { content: Content }) {
                   &quot;{item.quote}&quot;
                 </p>
                 <footer className="mt-4">
-                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--primary)]/20 font-bold text-[var(--primary)]">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--primary)]/20 font-bold text-[var(--primary-text)]">
                     {item.name.charAt(0)}
                   </div>
                   <cite className="mt-2 block text-sm not-italic text-[var(--text-secondary)]">
@@ -74,7 +74,7 @@ export function Testimonials({ content }: { content: Content }) {
             href={SCHOOL_GOOGLE_REVIEWS_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-sm font-medium text-[var(--primary)] hover:underline"
+            className="text-sm font-medium text-[var(--primary-text)] hover:underline"
           >
             {content.testimonialsGoogleCta}
           </a>

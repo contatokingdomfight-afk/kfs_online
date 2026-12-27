@@ -119,12 +119,12 @@ export function EventCalendar({
       </div>
       <p style={{ margin: "0 0 12px 0", fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.45 }}>{labels.hint}</p>
       <p
+        className="cap-first"
         style={{
           margin: "0 0 10px 0",
           fontSize: "clamp(15px, 3.8vw, 17px)",
           fontWeight: 600,
           color: "var(--text-primary)",
-          textTransform: "capitalize",
         }}
       >
         {monthTitle}
@@ -157,6 +157,8 @@ export function EventCalendar({
             <button
               key={cell.iso}
               type="button"
+              aria-label={`${new Date(`${cell.iso}T12:00:00Z`).toLocaleDateString(localeTag, { day: "numeric", month: "long", timeZone: "UTC" })}${has ? ` (${hits.length})` : ""}`}
+              aria-pressed={selected}
               onClick={() => onSelectIso(selectedIso === cell.iso ? null : cell.iso)}
               style={{
                 minHeight: 44,

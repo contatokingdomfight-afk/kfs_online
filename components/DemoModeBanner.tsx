@@ -124,7 +124,7 @@ export function DemoModeBanner({ role }: Props) {
           <strong style={{ display: "block", marginBottom: 2 }}>{DEMO_READONLY_MESSAGE}</strong>
           <span style={{ opacity: 0.8, fontSize: 13 }}>
             Na tua conta real isto ficava guardado.{" "}
-            <a href="/aula-experimental" style={{ color: "var(--primary)", textDecoration: "underline" }}>
+            <a href="/aula-experimental" style={{ color: "var(--primary-text)", textDecoration: "underline" }}>
               Marcar aula experimental
             </a>
           </span>

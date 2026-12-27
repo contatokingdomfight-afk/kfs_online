@@ -6,7 +6,7 @@ import { getCurrentStudentId } from "@/lib/auth/get-current-student";
 import { getLocaleFromCookies } from "@/lib/theme-locale-server";
 import { getTranslations } from "@/lib/i18n";
 import { getCachedLocations } from "@/lib/cached-reference-data";
-import { MODALITY_LABELS } from "@/lib/lesson-utils";
+import { lessonModalityLabel } from "@/lib/lesson-utils";
 import { getPlanAccess } from "@/lib/plan-access";
 import { requirePlan } from "@/lib/require-plan";
 import { calendarDateLisbon } from "@/lib/lesson-check-in-window";
@@ -219,7 +219,7 @@ export default async function DashboardHistoricoPage({
               <ChevronLeft size={18} aria-hidden />
             </Link>
             <span style={{ flex: 1, textAlign: "center" }}>
-              <span style={{ display: "block", fontSize: 16, fontWeight: 800, textTransform: "capitalize" }}>{monthTitle}</span>
+              <span className="cap-first" style={{ display: "block", fontSize: 16, fontWeight: 800 }}>{monthTitle}</span>
               <span style={{ display: "block", fontSize: 12, color: "var(--text-secondary)" }}>
                 {viewMonthCount} {pt ? (viewMonthCount === 1 ? "treino" : "treinos") : viewMonthCount === 1 ? "session" : "sessions"}
               </span>
@@ -325,8 +325,8 @@ export default async function DashboardHistoricoPage({
                         {ok ? <Check size={18} /> : absent ? <X size={18} /> : <Clock size={18} />}
                       </span>
                       <span style={{ flex: 1, minWidth: 0 }}>
-                        <span style={{ display: "block", fontSize: 15, fontWeight: 700 }}>{MODALITY_LABELS[a.modality] ?? a.modality}</span>
-                        <span style={{ display: "block", fontSize: 12, color: "var(--text-secondary)", marginTop: 2, textTransform: "capitalize" }}>
+                        <span style={{ display: "block", fontSize: 15, fontWeight: 700 }}>{lessonModalityLabel(a.modality)}</span>
+                        <span className="cap-first" style={{ display: "block", fontSize: 12, color: "var(--text-secondary)", marginTop: 2 }}>
                           {formatLessonDate(a.date)} · {a.startTime}–{a.endTime}
                           {a.locationName ? ` · ${a.locationName}` : ""}
                         </span>

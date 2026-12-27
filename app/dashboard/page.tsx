@@ -346,7 +346,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           {locale === "en" ? "Hi" : "Olá"}
           {firstName ? `, ${firstName}` : ""}
         </h1>
-        <p style={{ margin: "2px 0 0", fontSize: 14, color: "var(--text-secondary)", textTransform: "capitalize" }}>{todayLabel}</p>
+        <p className="cap-first" style={{ margin: "2px 0 0", fontSize: 14, color: "var(--text-secondary)" }}>{todayLabel}</p>
       </header>
       {studentId && hasPlan && (
         <Suspense fallback={null}>

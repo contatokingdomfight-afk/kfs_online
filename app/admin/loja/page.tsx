@@ -172,7 +172,7 @@ export default async function AdminLojaPage() {
       <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
           <h2 style={{ margin: 0, fontSize: 15, fontWeight: 800 }}>Últimas vendas</h2>
-          <Link href="/admin/loja/vendas" style={{ color: "var(--primary)", fontWeight: 700, fontSize: 13, textDecoration: "none" }}>
+          <Link href="/admin/loja/vendas" style={{ color: "var(--primary-text)", fontWeight: 700, fontSize: 13, textDecoration: "none" }}>
             Ver todas →
           </Link>
         </div>

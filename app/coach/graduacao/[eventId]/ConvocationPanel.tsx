@@ -156,7 +156,7 @@ export function ConvocationPanel({
         {readinessHref && (
           <Link
             href={`${readinessHref}${encodeURIComponent(o.studentId)}`}
-            style={{ display: "inline-block", marginTop: 6, marginLeft: 32, fontSize: "var(--text-xs)", fontWeight: 600, color: "var(--primary)", textDecoration: "none" }}
+            style={{ display: "inline-block", marginTop: 6, marginLeft: 32, fontSize: "var(--text-xs)", fontWeight: 600, color: "var(--primary-text)", textDecoration: "none" }}
           >
             Prontidão →
           </Link>

@@ -114,7 +114,7 @@ export function BookingPicker({
         <span className="rounded-full px-2.5 py-1 text-xs font-bold text-success" style={{ background: "color-mix(in srgb, var(--success) 14%, transparent)" }}>
           ✓ Confirmado
         </span>
-        <p className="m-0 mt-3 text-2xl font-extrabold capitalize text-text-primary">{longDate(myBooking.slotStartsAt)}</p>
+        <p className="m-0 mt-3 cap-first text-2xl font-extrabold text-text-primary">{longDate(myBooking.slotStartsAt)}</p>
         <p className="m-0 mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-text-secondary">
           <span>{bookedEvent.title}</span>
           {bookedEvent.location && (
@@ -191,7 +191,7 @@ export function BookingPicker({
                     <small className="text-[10px] font-bold uppercase text-text-secondary">{month(e.scheduledAt)}</small>
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold capitalize text-text-primary">
+                    <span className="cap-first block text-sm font-semibold text-text-primary">
                       {weekday(e.scheduledAt)} · {time(e.scheduledAt)}–{time(e.endsAt)}
                     </span>
                     <span className="block truncate text-xs text-text-secondary">{e.location ?? e.title}</span>

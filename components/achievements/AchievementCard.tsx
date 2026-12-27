@@ -36,7 +36,7 @@ export function AchievementCard({ achievement, className = "" }: Props) {
           {description}
         </p>
         {xpReward > 0 && (
-          <p className="mt-2 text-xs font-medium text-[var(--primary)]">
+          <p className="mt-2 text-xs font-medium text-[var(--primary-text)]">
             +{xpReward} XP
           </p>
         )}

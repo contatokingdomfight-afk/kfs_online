@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { MODALITY_LABELS, formatLessonDate, getWeekdayName } from "@/lib/lesson-utils";
+import { formatLessonDate, getWeekdayName, lessonModalityLabel } from "@/lib/lesson-utils";
 import type { CachedModalityRef } from "@/lib/cached-reference-data";
 
 export type LessonRow = {
@@ -189,7 +189,7 @@ function WeekLessonRow({
   const editHref = editHrefForLesson(lesson, editLessonQuery);
   const locationName = lesson.locationId ? locations?.find((l) => l.id === lesson.locationId)?.name : null;
   const coachName = coachNamesForLesson(lesson, coaches);
-  const modalityName = (modalities ?? []).find((m) => m.code === lesson.modality)?.name ?? MODALITY_LABELS[lesson.modality ?? ""] ?? lesson.modality ?? "";
+  const modalityName = (modalities ?? []).find((m) => m.code === lesson.modality)?.name ?? lessonModalityLabel(lesson.modality);
   const schoolName = lesson.schoolId ? schools?.find((s) => s.id === lesson.schoolId)?.name : null;
   return React.createElement(
     "li",
@@ -212,7 +212,7 @@ function WeekLessonRow({
       coachName && React.createElement("span", { style: { fontSize: "clamp(13px, 3.2vw, 15px)", color: "var(--text-secondary)" } }, "· ", coachName),
       locationName && React.createElement("span", { style: { fontSize: "clamp(13px, 3.2vw, 15px)", color: "var(--text-secondary)" } }, "· ", locationName),
       lesson.capacity != null && React.createElement("span", { style: { fontSize: "clamp(13px, 3.2vw, 15px)", color: "var(--text-secondary)" } }, `(cap. ${lesson.capacity})`),
-      React.createElement(Link, { href: editHref, style: { marginLeft: "auto", fontSize: "clamp(13px, 3.2vw, 15px)", color: "var(--primary)", textDecoration: "none" } }, "Editar →")
+      React.createElement(Link, { href: editHref, style: { marginLeft: "auto", fontSize: "clamp(13px, 3.2vw, 15px)", color: "var(--primary-text)", textDecoration: "none" } }, "Editar →")
     )
   );
 }
@@ -280,7 +280,7 @@ function ModalityGroup({
   schools: SchoolOption[] | null;
   editLessonQuery?: string;
 }) {
-  const modalityName = (modalities ?? []).find((m) => m.code === modCode)?.name ?? MODALITY_LABELS[modCode] ?? modCode;
+  const modalityName = (modalities ?? []).find((m) => m.code === modCode)?.name ?? lessonModalityLabel(modCode);
   return (
     <div>
       <h3 style={{ margin: "0 0 clamp(10px, 2.5vw, 14px) 0", fontSize: "clamp(15px, 3.8vw, 17px)", fontWeight: 600, color: "var(--text-primary)" }}>
@@ -363,7 +363,7 @@ function ModalityLessonRow({
         )}
         <Link
           href={editHref}
-          style={{ marginLeft: "auto", fontSize: "clamp(13px, 3.2vw, 15px)", color: "var(--primary)", textDecoration: "none" }}
+          style={{ marginLeft: "auto", fontSize: "clamp(13px, 3.2vw, 15px)", color: "var(--primary-text)", textDecoration: "none" }}
         >
           Editar →
         </Link>

@@ -10,7 +10,7 @@ import { getCurrentDbUser } from "@/lib/auth/get-current-user";
 import { getLocaleFromCookies } from "@/lib/theme-locale-server";
 import { getTranslations } from "@/lib/i18n";
 import { getAdminClientOrNull } from "@/lib/supabase/admin";
-import { getThisWeekRange, formatLessonDate, MODALITY_LABELS } from "@/lib/lesson-utils";
+import { getThisWeekRange, formatLessonDate, lessonModalityLabel } from "@/lib/lesson-utils";
 import { getWeekStartMondayForDateInLisbon, getTodayWeekdayMon1Lisbon } from "@/lib/lisbon-week";
 import { getWeekThemeDaysForWeek } from "@/lib/week-theme-days";
 import { weekdayShortLabelForPublicSchedule } from "@/lib/weekday-labels";
@@ -235,7 +235,7 @@ export default async function CoachAulaPage({
                               href={`/coach/aula?lesson=${l.id}&date=${encodeURIComponent(l.occurrenceDate)}`}
                               className="coach-aula-lesson-link"
                             >
-                              <span className="coach-aula-lesson-modality">{MODALITY_LABELS[l.modality ?? ""] ?? l.modality ?? ""}</span>
+                              <span className="coach-aula-lesson-modality">{lessonModalityLabel(l.modality)}</span>
                               <span className="coach-aula-lesson-meta">
                                 {locName ? `${locName} · ` : ""}{formatLessonDate(l.occurrenceDate)} · {l.startTime}–{l.endTime}
                               </span>
@@ -254,7 +254,7 @@ export default async function CoachAulaPage({
                   ← Trocar aula
                 </Link>
                 <div className="coach-aula-selected-info">
-                  <span className="coach-aula-selected-modality">{MODALITY_LABELS[selectedLesson.modality ?? ""] ?? selectedLesson.modality ?? ""}</span>
+                  <span className="coach-aula-selected-modality">{lessonModalityLabel(selectedLesson.modality)}</span>
                   {selectedLesson.athletesOnly && (
                     <span style={{ fontSize: 11, padding: "2px 6px", borderRadius: 4, backgroundColor: "#7c2d12", color: "#fff", marginLeft: 6 }}>
                       Só atletas
@@ -310,12 +310,12 @@ export default async function CoachAulaPage({
                               background: isToday ? "var(--primary-light)" : undefined,
                             }}
                           >
-                            <span style={{ fontSize: "clamp(13px, 3.2vw, 14px)", fontWeight: 600, color: isToday ? "var(--primary)" : "var(--text-primary)", minWidth: 36 }}>
+                            <span style={{ fontSize: "clamp(13px, 3.2vw, 14px)", fontWeight: 600, color: isToday ? "var(--primary-text)" : "var(--text-primary)", minWidth: 36 }}>
                               {weekdayShortLabelForPublicSchedule(day.weekday, locale as "pt" | "en")}
                             </span>
                             <span style={{ fontSize: "clamp(13px, 3.2vw, 14px)", color: "var(--text-primary)" }}>{day.topic}</span>
                             {isToday ? (
-                              <span style={{ fontSize: 11, fontWeight: 700, color: "var(--primary)" }}>{t("weekThemeTodayBadge")}</span>
+                              <span style={{ fontSize: 11, fontWeight: 700, color: "var(--primary-text)" }}>{t("weekThemeTodayBadge")}</span>
                             ) : null}
                           </div>
                         );
@@ -411,7 +411,7 @@ export default async function CoachAulaPage({
                               fontWeight: 600,
                               textTransform: "uppercase",
                               letterSpacing: "0.04em",
-                              color: "var(--primary)",
+                              color: "var(--primary-text)",
                               border: "1px solid var(--border)",
                               borderRadius: 999,
                               padding: "2px 8px",
@@ -455,7 +455,7 @@ export default async function CoachAulaPage({
                           {tr.contact}
                         </p>
                         <p style={{ margin: "4px 0 0 0", fontSize: "clamp(13px, 3.2vw, 14px)", color: "var(--text-secondary)" }}>
-                          {MODALITY_LABELS[tr.modality] ?? tr.modality}
+                          {lessonModalityLabel(tr.modality)}
                         </p>
                         <div
                           style={{

@@ -82,7 +82,7 @@ export default async function AcademyPage({ searchParams }: { searchParams: Prom
           </div>
         ) : null}
         <p style={{ margin: 0, padding: "10px 14px", borderRadius: 10, border: "1px solid var(--success)", background: "rgba(34,197,94,0.08)", fontSize: 13 }}>
-          Alunos Kingdom com plano ativo têm os cursos incluídos sem custo. <Link href="/sign-in?next=/academy" style={{ color: "var(--primary)", fontWeight: 700 }}>Entrar para ver o teu acesso</Link>
+          Alunos Kingdom com plano ativo têm os cursos incluídos sem custo. <Link href="/sign-in?next=/academy" style={{ color: "var(--primary-text)", fontWeight: 700 }}>Entrar para ver o teu acesso</Link>
         </p>
         <nav aria-label="Categorias" style={{ display: "flex", gap: 8, overflowX: "auto" }}>
           {[null, ...Object.keys(CATEGORY_LABEL)].map((c) => {
@@ -132,7 +132,7 @@ export default async function AcademyPage({ searchParams }: { searchParams: Prom
                         <span style={{ fontSize: 12, fontWeight: 700, color: reason ? "var(--success)" : c.included_in_digital_plan ? "var(--success)" : c.in_pass ? "var(--warning)" : "var(--text-secondary)" }}>
                           {reason ? "Tens acesso" : c.included_in_digital_plan ? "Incluído para alunos" : c.in_pass ? "No Passe" : ""}
                         </span>
-                        {canBuyCourse(c) ? <span style={{ fontSize: 15, fontWeight: 800, color: "var(--primary)" }}>{euro(c.price ?? 0)}</span> : null}
+                        {canBuyCourse(c) ? <span style={{ fontSize: 15, fontWeight: 800, color: "var(--primary-text)" }}>{euro(c.price ?? 0)}</span> : null}
                       </div>
                     </div>
                   </Link>

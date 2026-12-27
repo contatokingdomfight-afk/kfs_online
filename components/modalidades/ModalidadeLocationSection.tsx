@@ -13,12 +13,12 @@ export function ModalidadeLocationSection({ title, directionsLabel }: Props) {
         <h2 className="text-center text-2xl font-bold text-[var(--text-primary)] sm:text-3xl">{title}</h2>
         <div className="mx-auto mt-8 flex max-w-md flex-col items-center gap-4 rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)] p-6 text-center">
           <div className="flex items-center gap-2 text-[var(--text-primary)]">
-            <MapPin className="h-5 w-5 shrink-0 text-[var(--primary)]" aria-hidden />
+            <MapPin className="h-5 w-5 shrink-0 text-[var(--primary-text)]" aria-hidden />
             <span>{SCHOOL_PUBLIC_CONTACT.address}</span>
           </div>
           <div className="flex items-center gap-2 text-[var(--text-primary)]">
-            <Phone className="h-5 w-5 shrink-0 text-[var(--primary)]" aria-hidden />
-            <a href={`tel:${SCHOOL_PUBLIC_CONTACT.phone}`} className="hover:text-[var(--primary)]">
+            <Phone className="h-5 w-5 shrink-0 text-[var(--primary-text)]" aria-hidden />
+            <a href={`tel:${SCHOOL_PUBLIC_CONTACT.phone}`} className="hover:text-[var(--primary-text)]">
               {formatSchoolPhoneForDisplay(SCHOOL_PUBLIC_CONTACT.phone)}
             </a>
           </div>

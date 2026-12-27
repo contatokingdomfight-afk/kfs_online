@@ -51,7 +51,7 @@ export function ComponentsPanel({
     return (
       <div className="card" style={{ marginBottom: "var(--space-5)", borderColor: "var(--primary)" }}>
         <p style={{ margin: 0, display: "flex", alignItems: "center", gap: 8, fontWeight: 700 }}>
-          <Layers size={18} aria-hidden style={{ color: "var(--primary)" }} /> {modalityName} usa os graus de outras modalidades
+          <Layers size={18} aria-hidden style={{ color: "var(--primary-text)" }} /> {modalityName} usa os graus de outras modalidades
         </p>
         <p style={{ margin: "8px 0 0", fontSize: "var(--text-sm)", color: "var(--text-secondary)", lineHeight: 1.5 }}>
           Os alunos de {modalityName} veem um grau por cada uma: <strong style={{ color: "var(--text-primary)" }}>{components.map(nameOf).join(", ")}</strong>.

@@ -18,7 +18,7 @@ type Props = {
 };
 
 function attendanceSummary(attendees: AttendanceRosterAttendee[]): string {
-  if (attendees.length === 0) return "Ninguém marcou presença ainda.";
+  if (attendees.length === 0) return "Sem presenças.";
   const confirmed = attendees.filter((a) => a.status === "CONFIRMED").length;
   const rest = attendees.length - confirmed;
   const confirmedLabel = `${confirmed} presente${confirmed === 1 ? "" : "s"}`;

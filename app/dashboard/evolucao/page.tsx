@@ -10,6 +10,7 @@ import {
   CalendarCheck,
   HelpCircle,
   ChevronRight,
+  Swords,
   Zap,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -34,6 +35,8 @@ type Tile = { icon: ReactNode; bg: string; fg: string; hint: string };
 /** Ícone, cor e descrição curta de cada sub-página de Evolução (por href). */
 function tileFor(href: string, pt: boolean): Tile {
   const size = 20;
+  if (href.startsWith("/dashboard/fighter"))
+    return { icon: <Swords size={size} />, bg: "rgba(249,115,22,0.16)", fg: "#fb923c", hint: pt ? "O teu lutador, técnicas e arena" : "Your fighter, techniques and arena" };
   if (href.startsWith("/dashboard/performance/historico"))
     return { icon: <FileText size={size} />, bg: "rgba(167,139,250,0.16)", fg: "#a78bfa", hint: pt ? "Notas e comentários do coach" : "Coach scores and notes" };
   if (href.startsWith("/dashboard/performance"))
@@ -99,7 +102,7 @@ export default async function EvolucaoPage() {
       <header>
         <h1 style={{ margin: 0, fontSize: "clamp(22px, 5vw, 28px)", fontWeight: 800 }}>{pt ? "Evolução" : "Progress"}</h1>
         <p style={{ margin: "4px 0 0", color: "var(--text-secondary)", fontSize: 14 }}>
-          {pt ? "O teu progresso na KFS, num só sítio." : "Your progress at KFS, in one place."}
+          {pt ? "O teu progresso na PM Team, num só sítio." : "Your progress at PM Team, in one place."}
         </p>
       </header>
 
@@ -184,7 +187,10 @@ export default async function EvolucaoPage() {
                     {pt ? "Nível geral" : "Overall level"} {rank.level}
                   </div>
                   <div style={{ fontSize: 22, fontWeight: 800 }}>
-                    {rank.xpCurrent} <span style={{ fontSize: 13, color: "var(--text-secondary)", fontWeight: 600 }}>/ {rank.xpNext} XP</span>
+                    {rankState?.xp ?? rank.xpCurrent} <span style={{ fontSize: 13, color: "var(--text-secondary)", fontWeight: 600 }}>XP</span>
+                  </div>
+                  <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>
+                    {pt ? `Faltam ${Math.max(0, rank.xpNext - rank.xpCurrent)} XP para o nível ${rank.level + 1}` : `${Math.max(0, rank.xpNext - rank.xpCurrent)} XP to level ${rank.level + 1}`}
                   </div>
                 </div>
               </div>

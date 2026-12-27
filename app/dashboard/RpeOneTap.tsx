@@ -97,7 +97,7 @@ export function RpeOneTap({ attendanceId, subtitle, focusLabel, minutes, xpRewar
           <CheckCircle2 size={22} color="var(--success)" aria-hidden />
           <span style={{ fontSize: 14, fontWeight: 700 }}>
             {pt ? `Guardado · carga ${Math.round(rpe * minutes)}` : `Saved · load ${Math.round(rpe * minutes)}`}
-            {xpReward > 0 ? <span style={{ marginLeft: 8, color: "var(--primary)" }}>+{xpReward} XP</span> : null}
+            {xpReward > 0 ? <span style={{ marginLeft: 8, color: "var(--primary-text)" }}>+{xpReward} XP</span> : null}
           </span>
         </div>
         {pains.map((p, i) => (

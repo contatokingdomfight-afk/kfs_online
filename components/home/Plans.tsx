@@ -42,7 +42,7 @@ export function Plans({
   familyPlanNote,
 }: Props) {
   return (
-    <section id="plans" className="border-t border-[var(--border)] py-16 sm:py-24">
+    <section id="plans" className="border-t border-[var(--border)] py-10 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <h2 className="text-center text-2xl font-bold text-[var(--text-primary)] sm:text-3xl">
           {plansTitle}
@@ -89,10 +89,10 @@ export function Plans({
                         <h3 className="text-lg font-semibold text-[var(--text-primary)]">{plan.name}</h3>
                         <div className="mt-4 flex items-baseline gap-1">
                           {plan.priceOnRequest ? (
-                            <span className="text-2xl font-bold text-[var(--primary)]">{planPriceOnRequest}</span>
+                            <span className="text-2xl font-bold text-[var(--primary-text)]">{planPriceOnRequest}</span>
                           ) : (
                             <>
-                              <span className="text-2xl font-bold text-[var(--primary)]">
+                              <span className="text-2xl font-bold text-[var(--primary-text)]">
                                 {formatPlanPrice(plan.priceMonthly, locale)}
                               </span>
                               <span className="text-sm text-[var(--text-secondary)]">{planPer}</span>
@@ -104,7 +104,7 @@ export function Plans({
                         ) : null}
                         {plan.priceOnRequest ? (
                           <div className="mt-3 rounded-lg bg-[var(--primary)]/10 px-3 py-2" title={familyPlanNote}>
-                            <p className="line-clamp-2 text-xs font-bold text-[var(--primary)]">{familyPlanHighlight}</p>
+                            <p className="line-clamp-2 text-xs font-bold text-[var(--primary-text)]">{familyPlanHighlight}</p>
                           </div>
                         ) : null}
                         <div className="mt-auto pt-4">

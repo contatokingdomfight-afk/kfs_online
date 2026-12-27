@@ -47,7 +47,7 @@ export default async function AcademyPlanosPage() {
               <li>Sem subscrição</li>
               <li>Ideal para quem quer um tema</li>
             </ul>
-            <Link href="/academy" style={{ marginTop: "auto", fontSize: 14, color: "var(--primary)", fontWeight: 700 }}>
+            <Link href="/academy" style={{ marginTop: "auto", fontSize: 14, color: "var(--primary-text)", fontWeight: 700 }}>
               Ver cursos
             </Link>
           </section>
@@ -69,7 +69,7 @@ export default async function AcademyPlanosPage() {
                 <Link href={`/sign-in?next=${next}`} className="btn btn-primary" style={{ minHeight: 46, display: "inline-flex", alignItems: "center", justifyContent: "center", textDecoration: "none", fontWeight: 700 }}>
                   Entrar para subscrever
                 </Link>
-                <Link href={`/sign-up?next=${next}`} style={{ textAlign: "center", fontSize: 14, color: "var(--primary)", fontWeight: 600 }}>
+                <Link href={`/sign-up?next=${next}`} style={{ textAlign: "center", fontSize: 14, color: "var(--primary-text)", fontWeight: 600 }}>
                   Ainda não tenho conta
                 </Link>
               </div>

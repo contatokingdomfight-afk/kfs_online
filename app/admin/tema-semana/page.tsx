@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { getLocaleFromCookies } from "@/lib/theme-locale-server";
 import { getTranslations } from "@/lib/i18n";
 import { getModalitiesForWeekThemeEditor } from "@/lib/coach-week-theme-modalities";
-import { MODALITY_LABELS } from "@/lib/lesson-utils";
+import { lessonModalityLabel } from "@/lib/lesson-utils";
 import { PUBLIC_SCHEDULE_WEEKDAYS } from "@/lib/weekday-labels";
 import { currentYearMonth, getMonthRange, loadWeekThemeMonthlyGrid } from "@/lib/week-theme-monthly";
 import { getMonthThemeForModality } from "@/lib/month-theme";
@@ -55,7 +55,7 @@ export default async function AdminTemaSemanaPage({ searchParams }: Props) {
         </p>
         <Link
           href="/coach/tema-semana"
-          style={{ display: "inline-block", fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--primary)", fontWeight: 500, textDecoration: "none" }}
+          style={{ display: "inline-block", fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--primary-text)", fontWeight: 500, textDecoration: "none" }}
         >
           {t("weekThemeMonthlyEditThisWeekLink")} →
         </Link>
@@ -70,7 +70,7 @@ export default async function AdminTemaSemanaPage({ searchParams }: Props) {
               className={modality === selectedModality ? "btn btn-primary" : "btn btn-secondary"}
               style={{ textDecoration: "none", fontSize: "clamp(13px, 3.2vw, 15px)" }}
             >
-              {MODALITY_LABELS[modality] ?? modality}
+              {lessonModalityLabel(modality)}
             </Link>
           ))}
         </div>

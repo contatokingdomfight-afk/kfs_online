@@ -157,6 +157,7 @@ export function SignInForm() {
           <input
             type="email"
             placeholder={t("email")}
+              aria-label={t("email")}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
@@ -167,6 +168,7 @@ export function SignInForm() {
             <input
               type={showPassword ? "text" : "password"}
               placeholder={t("passwordPlaceholder")}
+              aria-label={t("passwordPlaceholder")}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
@@ -197,7 +199,7 @@ export function SignInForm() {
             </button>
           </div>
           <p className="text-mobile-sm text-right" style={{ margin: "-8px 0 0 0" }}>
-            <Link href="/auth/forgot-password" style={{ color: "var(--primary)", textDecoration: "none" }}>
+            <Link href="/auth/forgot-password" style={{ color: "var(--primary-text)", textDecoration: "none" }}>
               {t("forgotPassword")}
             </Link>
           </p>
@@ -220,7 +222,7 @@ export function SignInForm() {
               <button
                 type="button"
                 onClick={handleResendVerification}
-                style={{ background: "none", border: "none", padding: 0, color: "var(--primary)", fontWeight: 600, cursor: "pointer", textDecoration: "underline" }}
+                style={{ background: "none", border: "none", padding: 0, color: "var(--primary-text)", fontWeight: 600, cursor: "pointer", textDecoration: "underline" }}
               >
                 {t("resendVerificationEmail")}
               </button>
@@ -250,7 +252,7 @@ export function SignInForm() {
         </label>
         <p className="text-mobile-base text-center mt-4" style={{ color: "var(--text-secondary)" }}>
           {t("noAccountYet")}{" "}
-          <Link href="/sign-up" className="font-semibold" style={{ color: "var(--primary)" }}>
+          <Link href="/sign-up" className="font-semibold" style={{ color: "var(--primary-text)" }}>
             {t("signUp")}
           </Link>
         </p>

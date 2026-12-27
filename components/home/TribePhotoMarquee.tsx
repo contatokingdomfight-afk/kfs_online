@@ -52,9 +52,9 @@ export function TribePhotoMarquee({ content, photos }: { content: Content; photo
   };
 
   return (
-    <section className="border-t border-[var(--border)] py-16 sm:py-20" aria-labelledby="tribo-galeria-titulo">
+    <section className="border-t border-[var(--border)] py-10 sm:py-20" aria-labelledby="tribo-galeria-titulo">
       <div className="mx-auto max-w-2xl px-4 text-center">
-        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[var(--primary)]">
+        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[var(--primary-text)]">
           {content.tribeGalleryEyebrow}
         </p>
         <h2 id="tribo-galeria-titulo" className="mt-2 text-2xl font-bold text-[var(--text-primary)] sm:text-3xl">

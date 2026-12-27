@@ -95,7 +95,7 @@ export function CoCreatorForm({ courseId, coCreators, usedPct }: Props) {
             </button>
           </div>
           <p style={{ margin: 0, fontSize: 12, color: "var(--text-secondary)" }}>
-            Disponível para distribuir: <strong style={{ color: "var(--primary)" }}>{available}%</strong> dos 65% do coach
+            Disponível para distribuir: <strong style={{ color: "var(--primary-text)" }}>{available}%</strong> dos 65% do coach
           </p>
           {state?.error && (
             <p style={{ margin: 0, fontSize: 14, color: "var(--danger)" }}>{state.error}</p>

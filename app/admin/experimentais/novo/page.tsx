@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { AdminConfigMissing } from "@/components/AdminConfigMissing";
 import { getCurrentDbUser } from "@/lib/auth/get-current-user";
-import { MODALITY_LABELS, formatLessonDate } from "@/lib/lesson-utils";
+import { formatLessonDate, lessonModalityLabel } from "@/lib/lesson-utils";
 import { weekdayLabelForPublicSchedule } from "@/lib/weekday-labels";
 import { NovaExperimentalForm } from "./NovaExperimentalForm";
 
@@ -31,7 +31,7 @@ export default async function AdminExperimentaisNovoPage() {
 
   const lessonOptions = upcoming.map((l) => ({
     id: l.id,
-    label: `${MODALITY_LABELS[l.modality] ?? l.modality} · ${
+    label: `${lessonModalityLabel(l.modality)} · ${
       l.isOneOff && l.date ? formatLessonDate(l.date) : `${weekdayLabelForPublicSchedule(l.weekday ?? 0, "pt")}s`
     } ${l.startTime}–${l.endTime}`,
   }));

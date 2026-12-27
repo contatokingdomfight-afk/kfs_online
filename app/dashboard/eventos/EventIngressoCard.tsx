@@ -69,7 +69,7 @@ export function EventIngressoCard({ eventId, eventName, checkinToken, checkinUse
               margin: 0,
               fontSize: "clamp(14px, 3.5vw, 16px)",
               fontWeight: 600,
-              color: "var(--primary)",
+              color: "var(--primary-text)",
               textAlign: "center",
             }}
           >

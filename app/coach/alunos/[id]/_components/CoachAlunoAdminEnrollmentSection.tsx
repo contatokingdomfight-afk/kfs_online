@@ -250,7 +250,7 @@ export async function CoachAlunoAdminEnrollmentSection({ studentId }: Props) {
       </details>
 
       <p style={{ margin: "16px 0 0", fontSize: 13, color: "var(--text-secondary)" }}>
-        <Link href={`/admin/alunos/${studentId}`} style={{ color: "var(--primary)", fontWeight: 600 }}>
+        <Link href={`/admin/alunos/${studentId}`} style={{ color: "var(--primary-text)", fontWeight: 600 }}>
           Abrir ficha completa na administração
         </Link>
         {" — "}estatísticas de performance e mais opções.

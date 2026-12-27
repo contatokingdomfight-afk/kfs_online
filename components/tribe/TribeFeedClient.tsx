@@ -253,7 +253,7 @@ function PostCard({
             // eslint-disable-next-line @next/next/no-img-element -- URLs dinâmicas Supabase Storage
             <img src={optimizedImageSrc(post.author.avatarUrl, 96)} alt="" width={44} height={44} loading="lazy" className="object-cover w-full h-full" />
           ) : (
-            <div className="w-full h-full flex items-center justify-center text-sm font-bold" style={{ color: "var(--primary)" }}>
+            <div className="w-full h-full flex items-center justify-center text-sm font-bold" style={{ color: "var(--primary-text)" }}>
               {(post.author.name ?? "?").slice(0, 1).toUpperCase()}
             </div>
           )}
@@ -359,7 +359,7 @@ function PostCard({
           <div className="space-y-2 mb-3 max-h-60 overflow-y-auto">
             {(comments ?? []).map((c) => (
               <div key={c.id} className="text-sm rounded-lg px-3 py-2" style={{ background: "var(--bg-primary)" }}>
-                <span className="font-medium" style={{ color: "var(--primary)" }}>
+                <span className="font-medium" style={{ color: "var(--primary-text)" }}>
                   {c.authorName ?? "—"}
                 </span>
                 <span className="text-xs ml-2" style={{ color: "var(--text-secondary)" }} suppressHydrationWarning>

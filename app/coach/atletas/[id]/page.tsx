@@ -13,7 +13,7 @@ import {
 } from "@/lib/performance-utils";
 import { getCriterionToCategory, getCriterionToDimensionCode } from "@/lib/evaluation-config";
 import { loadAllEvaluationConfigs } from "@/lib/load-evaluation-config";
-import { MODALITY_LABELS } from "@/lib/lesson-utils";
+import { lessonModalityLabel } from "@/lib/lesson-utils";
 import { EditarAtletaForm } from "./EditarAtletaForm";
 import { ComentariosAtleta } from "./ComentariosAtleta";
 import { PerformanceRadar } from "@/components/PerformanceRadarDynamic";
@@ -280,8 +280,8 @@ export default async function CoachAtletaPage({ params }: Props) {
             <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 4 }}>
               {Object.entries(attendanceByModality).map(([mod, count]) => (
                 <li key={mod} style={{ display: "flex", justifyContent: "space-between", fontSize: "clamp(14px, 3.5vw, 16px)" }}>
-                  <span style={{ color: "var(--text-primary)" }}>{MODALITY_LABELS[mod] ?? mod}</span>
-                  <span style={{ color: "var(--primary)", fontWeight: 600 }}>{count} aulas</span>
+                  <span style={{ color: "var(--text-primary)" }}>{lessonModalityLabel(mod)}</span>
+                  <span style={{ color: "var(--primary-text)", fontWeight: 600 }}>{count} aulas</span>
                 </li>
               ))}
             </ul>
@@ -302,7 +302,7 @@ export default async function CoachAtletaPage({ params }: Props) {
                   <li key={e.id} className="card" style={{ padding: "clamp(12px, 3vw, 16px)" }}>
                     <p style={{ margin: 0, fontSize: "clamp(13px, 3.2vw, 15px)", color: "var(--text-primary)" }}>
                       {hasScores
-                        ? `Critérios (${Object.keys(ev.scores!).length} eixos)${ev.modality ? ` · ${MODALITY_LABELS[ev.modality] ?? ev.modality}` : ""}`
+                        ? `Critérios (${Object.keys(ev.scores!).length} eixos)${ev.modality ? ` · ${lessonModalityLabel(ev.modality)}` : ""}`
                         : hasLegacy
                           ? `Gás ${ev.gas ?? "-"} · Técnica ${ev.technique ?? "-"} · Força ${ev.strength ?? "-"} · Teoria ${ev.theory ?? "-"}`
                           : "—"}

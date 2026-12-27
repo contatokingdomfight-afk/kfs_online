@@ -24,7 +24,7 @@ export const homeContent = {
 
     // Hero
     // Versões anteriores do topo: DOCS/HOME_VERSOES.md
-    heroEyebrow: "Treine com Propósito. Lute com Disciplina.",
+    heroEyebrow: "Treina com Propósito. Luta com Disciplina.",
     heroHeadline1: "Muay Thai e Jiu-Jitsu",
     heroHeadline2: "em Mem Martins, Sintra",
     heroSubheadline: "Primeira aula experimental gratuita, mesmo que nunca tenhas treinado. Turmas para iniciantes e avançados, e aulas Kids. Treino, disciplina e propósito — ao teu ritmo, desde o primeiro dia.",
@@ -37,8 +37,8 @@ export const homeContent = {
     // Stats
     statsYears: "20+ anos",
     statsYearsLabel: "de experiência",
-    statsStudents: "",
-    statsStudentsLabel: "Comunidade em evolução",
+    statsStudents: "5,0 ★",
+    statsStudentsLabel: "38 avaliações no Google",
     statsMethod: "Metodologia",
     statsMethodLabel: "estruturada",
     statsModalities: "Muay Thai, Jiu-Jitsu e Kids",
@@ -54,13 +54,13 @@ export const homeContent = {
 
     // How it works
     howTitle: "Como Funciona",
-    step1: "Escolha o seu plano",
-    step1Desc: "Muay Thai, Jiu-Jitsu ou os dois — o que melhor se adapta a si.",
-    step2: "Aceda à plataforma",
+    step1: "Escolhe o teu plano",
+    step1Desc: "Muay Thai, Jiu-Jitsu ou os dois — o que melhor se adapta a ti.",
+    step2: "Acede à plataforma",
     step2Desc: "Calendário, check-in digital e acompanhamento de evolução.",
-    step3: "Siga os treinos",
+    step3: "Segue os treinos",
     step3Desc: "Aulas estruturadas por nível e modalidade.",
-    step4: "Evolua constantemente",
+    step4: "Evolui sempre",
     step4Desc: "Métricas, feedback do coach e progresso visível.",
 
     scheduleTitle: "Horários das aulas",
@@ -69,7 +69,7 @@ export const homeContent = {
     scheduleFootnote:
       "Horários de referência (aulas semanais). Alterações pontuais ou cancelamentos podem variar — confirma connosco.",
     scheduleNoClasses:
-      "Brevemente publicamos os horários. Entre em contacto ou marque uma aula experimental.",
+      "Brevemente publicamos os horários. Fala connosco ou marca uma aula experimental.",
     tribeGalleryEyebrow: "Tribo Kingdom",
     tribeGalleryTitle: "Dentro dos treinos",
 
@@ -78,7 +78,7 @@ export const homeContent = {
     planPer: "/mês",
     popular: "Mais Popular",
     planCta: "Começar",
-    plansEmpty: "Planos em actualização — contacte-nos ou marque uma aula experimental.",
+    plansEmpty: "Planos em atualização — fala connosco ou marca uma aula experimental.",
     planPriceOnRequest: "Sob consulta",
     planCtaOnRequest: "Falar com a secretaria",
     familyPlanHighlight: "Até 20% de desconto para toda a família",
@@ -117,11 +117,11 @@ export const homeContent = {
     why1: "Treinadores experientes",
     why1Desc: "Mestres certificados, anos de tatame.",
     why2: "Método estruturado",
-    why2Desc: "Trilhas claras do iniciante ao avançado.",
+    why2Desc: "Percursos claros do iniciante ao avançado.",
     why4: "Comunidade forte",
     why4Desc: "Pertencimento e respeito ao templo.",
     why5: "Evolução real",
-    why5Desc: "Métricas e acompanhamento do seu progresso.",
+    why5Desc: "Métricas e acompanhamento do teu progresso.",
 
     // Testimonials — avaliações reais do Google (perfil "PM Team" no Google Maps)
     testimonialsTitle: "O que dizem os nossos alunos",
@@ -174,10 +174,10 @@ export const homeContent = {
     faqItems: [
       {
         q: "Preciso de experiência para começar?",
-        a: "Não. Temos trilhas estruturadas do iniciante ao avançado — a metodologia Kingdom acompanha o teu ritmo desde o primeiro treino.",
+        a: "Não. Temos percursos estruturados do iniciante ao avançado — a metodologia Kingdom acompanha o teu ritmo desde o primeiro treino.",
       },
       {
-        q: "Quais modalidades vocês têm?",
+        q: "Que modalidades têm?",
         a: "Muay Thai, Jiu-Jitsu e aulas Kids. Não temos boxe, kickboxing nem MMA como turmas próprias.",
       },
       {
@@ -193,20 +193,20 @@ export const homeContent = {
         a: "Não há fidelização obrigatória: podes pagar mês a mês. Quem escolher o compromisso de 6 meses paga menos por mês (por exemplo, 50 € em vez de 55 €), e esse compromisso renova sozinho por mais 6 meses — se não quiseres renovar, avisa-nos antes do fim.",
       },
       {
-        q: "Tem aula para crianças?",
+        q: "Há aulas para crianças?",
         a: "Sim, o plano Kids é dedicado às crianças, com metodologia própria para a idade.",
       },
     ],
 
     // CTA final
-    ctaHeadline: "A sua transformação começa agora.",
-    ctaSub: "Dê o primeiro passo. Aula experimental gratuita.",
+    ctaHeadline: "A tua transformação começa agora.",
+    ctaSub: "Dá o primeiro passo. Aula experimental gratuita.",
     ctaButton: "Começar Agora",
 
     /** Faixa PWA na homepage — distribuição sem lojas de aplicativos */
     pwaBandTitle: "Plataforma no telemóvel",
     pwaBandSub:
-      "Instale um atalho no ecrã inicial — aceda como numa app, com o mesmo login. Sem Google Play ou App Store.",
+      "Instala um atalho no ecrã inicial — acede como numa app, com o mesmo login. Sem Google Play ou App Store.",
 
     // Social
     youtubeUrl: "https://www.youtube.com/@Kingdom_Fight",
@@ -214,17 +214,17 @@ export const homeContent = {
 
     // Founders
     foundersTitle: "Os Fundadores",
-    foundersSubtitle: "Conheça quem criou a PM Team",
+    foundersSubtitle: "Conhece quem criou a PM Team",
     foundersVideoTitle: "A história da PM Team",
     foundersVideoUrl: "https://www.youtube.com/embed/eQWUG9Q61c4?start=3",
     founder1Name: "Oséias Beu",
     founder1Role: "Co-fundador",
-    founder1Image: "/founders/Oseias.png",
-    founder1Bio: "Iniciou nas artes marciais ainda jovem, passando pelo Jiu-Jitsu, Boxe e Kickboxing até encontrar no Muay Thai sua principal paixão, onde conquistou o Prajied Preto pelo mestre Márcio Farah, no ginásio Crokodilos em São Paulo. É atleta e treinador de Boxe e Muay Thai. Além da trajetória no desporto de combate, atua como cientista de dados e atualmente é mestrando em Data Science pela NOVA IMS.",
+    founder1Image: "/founders/Oseias.webp",
+    founder1Bio: "Iniciou nas artes marciais ainda jovem, passando pelo Jiu-Jitsu, Boxe e Kickboxing até encontrar no Muay Thai a sua principal paixão, onde conquistou o Prajied Preto pelo mestre Márcio Farah, no ginásio Crokodilos em São Paulo. É atleta e treinador de Boxe e Muay Thai. Além da trajetória no desporto de combate, atua como cientista de dados e atualmente é mestrando em Data Science pela NOVA IMS.",
     founder2Name: "Ícaro Bueno",
     founder2Role: "Co-fundador",
-    founder2Image: "/founders/Icaro.png",
-    founder2Bio: "Iniciou sua jornada nas artes marciais com Capoeira e Boxe e posteriormente passou a ensinar crianças em um projeto social, onde descobriu sua vocação para o ensino. Tornou-se professor de Muay Thai e encontrou sua maior realização em formar atletas, atuar no corner e transmitir princípios e valores através do esporte. Com mais de 20 anos de experiência, recebeu o Prajied Preto em Muay Thai, já desenvolveu diversos atletas que competiram em diferentes níveis.",
+    founder2Image: "/founders/Icaro.webp",
+    founder2Bio: "Iniciou a sua jornada nas artes marciais com Capoeira e Boxe e posteriormente passou a ensinar crianças num projeto social, onde descobriu a sua vocação para o ensino. Tornou-se professor de Muay Thai e encontrou a sua maior realização em formar atletas, atuar no corner e transmitir princípios e valores através do desporto. Com mais de 20 anos de experiência, recebeu o Prajied Preto em Muay Thai e já desenvolveu diversos atletas que competiram em diferentes níveis.",
 
     // Footer
     footerLinks: "Links rápidos",
@@ -456,11 +456,11 @@ export const homeContent = {
     foundersVideoUrl: "https://www.youtube.com/embed/eQWUG9Q61c4?start=3",
     founder1Name: "Oséias Beu",
     founder1Role: "Co-founder",
-    founder1Image: "/founders/Oseias.png",
+    founder1Image: "/founders/Oseias.webp",
     founder1Bio: "Started martial arts young, training in Jiu-Jitsu, Boxing and Kickboxing before finding his main passion in Muay Thai, where he earned the Black Prajied under master Márcio Farah at Crokodilos gym in São Paulo. He is an athlete and coach in Boxing and Muay Thai. Beyond combat sports, he works as a data scientist and is currently an MSc student in Data Science at NOVA IMS.",
     founder2Name: "Ícaro Bueno",
     founder2Role: "Co-founder",
-    founder2Image: "/founders/Icaro.png",
+    founder2Image: "/founders/Icaro.webp",
     founder2Bio: "Started his martial arts journey with Capoeira and Boxing, then began teaching children in a social project where he discovered his vocation for teaching. He became a Muay Thai instructor and found his greatest fulfilment in developing athletes, working the corner and passing on principles and values through sport. With over 20 years of experience, he received the Black Prajied in Muay Thai and has developed many athletes who have competed at different levels.",
 
     footerLinks: "Quick links",

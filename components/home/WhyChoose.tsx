@@ -21,7 +21,7 @@ const items: ((c: Content) => { title: string; desc: string; icon: LucideIcon })
 
 export function WhyChoose({ content }: { content: Content }) {
   return (
-    <section className="border-t border-[var(--border)] py-16 sm:py-24">
+    <section className="border-t border-[var(--border)] py-10 sm:py-24">
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
         <h2 className="text-center text-2xl font-bold text-[var(--text-primary)] sm:text-3xl">
           {content.whyTitle}
@@ -34,7 +34,7 @@ export function WhyChoose({ content }: { content: Content }) {
                 key={i}
                 className="flex gap-4 rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)] p-6 transition-all hover:border-[var(--primary)]/30"
               >
-                <Icon className="w-6 h-6 shrink-0 text-[var(--primary)]" aria-hidden />
+                <Icon className="w-6 h-6 shrink-0 text-[var(--primary-text)]" aria-hidden />
                 <div>
                   <h3 className="font-semibold text-[var(--text-primary)]">
                     {title}

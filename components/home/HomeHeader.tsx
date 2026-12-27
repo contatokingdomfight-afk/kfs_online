@@ -23,14 +23,14 @@ type Props = {
 };
 
 const navLinkClass =
-  "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--primary)]";
+  "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--primary-text)]";
 
 const mobileLinkClass =
   "inline-flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]";
 
 export function HomeHeader({
   ctaLabel,
-  modalidadesLabel,
+  modalidadesLabel,
   signInLabel,
   navHowItWorksLabel,
   navPlansLabel,

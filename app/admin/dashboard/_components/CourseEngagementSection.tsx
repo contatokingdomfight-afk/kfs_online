@@ -45,7 +45,7 @@ export function CourseEngagementSection({ engagement, labels }: Props) {
       >
         {tiles.map((tile) => (
           <div key={tile.label} style={{ padding: "clamp(12px, 3vw, 16px)", background: "var(--bg-secondary)", borderRadius: "var(--radius-md)" }}>
-            <span style={{ marginBottom: 6, display: "block", color: "var(--primary)" }} aria-hidden>
+            <span style={{ marginBottom: 6, display: "block", color: "var(--primary-text)" }} aria-hidden>
               <tile.icon size={22} />
             </span>
             <div style={{ fontSize: "clamp(18px, 4.5vw, 22px)", fontWeight: 700, color: "var(--text-primary)" }}>{tile.value}</div>

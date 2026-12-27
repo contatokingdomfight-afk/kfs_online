@@ -32,7 +32,7 @@ export function XPProgressBar({ currentXP, nextBeltXP, beltTimeGate, className =
           {" / "}
           <strong className="text-[var(--text-primary)]">{formatXP(nextBeltXP)}</strong>
         </span>
-        <span className="text-[var(--primary)] font-semibold tabular-nums">{animatedProgress.toFixed(0)}%</span>
+        <span className="text-[var(--primary-text)] font-semibold tabular-nums">{animatedProgress.toFixed(0)}%</span>
       </div>
       <div
         className="h-4 rounded-full bg-[var(--border)] overflow-hidden"

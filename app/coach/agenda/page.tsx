@@ -7,7 +7,7 @@ import { getCurrentCoachId } from "@/lib/auth/get-current-coach";
 import { getCurrentSchoolId } from "@/lib/auth/get-current-school";
 import { getLocaleFromCookies } from "@/lib/theme-locale-server";
 import { getTranslations } from "@/lib/i18n";
-import { MODALITY_LABELS, formatLessonDate } from "@/lib/lesson-utils";
+import { lessonModalityLabel } from "@/lib/lesson-utils";
 import {
   expandLessonsForDateRange,
   fetchLessonCancellations,
@@ -103,6 +103,52 @@ export default async function CoachAgendaPage({ searchParams }: { searchParams: 
     })).sort((a, b) => a.name.localeCompare(b.name, "pt"));
   }
 
+  // Agrupa por dia; só os primeiros 7 dias ficam abertos (o resto num «mostrar mais»).
+  const inOneWeek = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const days = new Map<string, typeof list>();
+  for (const l of list) days.set(l.occurrenceDate, [...(days.get(l.occurrenceDate) ?? []), l]);
+  const dayEntries = [...days.entries()].sort(([a], [b]) => a.localeCompare(b));
+  const thisWeek = dayEntries.filter(([d]) => d < inOneWeek);
+  const later = dayEntries.filter(([d]) => d >= inOneWeek);
+  const dayTitle = (ymd: string) =>
+    new Date(`${ymd}T12:00:00Z`).toLocaleDateString(locale === "en" ? "en-GB" : "pt-PT", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      timeZone: "UTC",
+    });
+
+  const renderDay = ([ymd, lessons]: [string, typeof list]) => (
+    <section key={ymd}>
+      <h2 className="cap-first" style={{ margin: "0 0 8px", fontSize: 14, fontWeight: 700, color: "var(--text-secondary)" }}>
+        {ymd === today ? `${locale === "en" ? "Today" : "Hoje"} · ${dayTitle(ymd)}` : dayTitle(ymd)}
+      </h2>
+      <ul className="card" style={{ listStyle: "none", padding: 0, margin: 0, overflow: "hidden" }}>
+        {lessons.map((lesson, i) => (
+          <li key={lesson.occurrenceKey} style={{ borderTop: i > 0 ? "1px solid var(--border)" : "none" }}>
+            <Link
+              href={`/coach/aula?lesson=${lesson.id}&date=${encodeURIComponent(lesson.occurrenceDate)}`}
+              style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 48, padding: "8px 14px", textDecoration: "none", color: "inherit" }}
+            >
+              <span style={{ width: 92, flexShrink: 0, fontSize: 14, fontVariantNumeric: "tabular-nums", color: "var(--text-secondary)" }}>
+                {lesson.startTime}–{lesson.endTime}
+              </span>
+              <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, color: "var(--text-primary)" }}>
+                {lessonModalityLabel(lesson.modality)}
+                {(lesson as { athletesOnly?: boolean }).athletesOnly && (
+                  <span style={{ marginLeft: 8, fontSize: 12, fontWeight: 500, padding: "2px 6px", borderRadius: 4, backgroundColor: "#7c2d12", color: "#fff" }}>
+                    Só atletas
+                  </span>
+                )}
+              </span>
+              <span style={{ flexShrink: 0, fontSize: 13, color: "var(--primary-text)" }}>{t("presencesLink")}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+
   return (
     <div style={{ maxWidth: "min(600px, 100%)" }}>
       <div style={{ marginBottom: "clamp(20px, 5vw, 24px)" }}>
@@ -172,44 +218,28 @@ export default async function CoachAgendaPage({ searchParams }: { searchParams: 
           {t("noLessons28Days")}
         </p>
       ) : (
-        <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "clamp(10px, 2.5vw, 12px)" }}>
-          {list.map((lesson) => (
-            <li key={lesson.occurrenceKey}>
-              <Link
-                href={`/coach/aula?lesson=${lesson.id}&date=${encodeURIComponent(lesson.occurrenceDate)}`}
-                className="card"
-                style={{
-                  display: "flex",
-                  flexWrap: "wrap",
-                  alignItems: "center",
-                  gap: 8,
-                  padding: "clamp(14px, 3.5vw, 18px)",
-                  textDecoration: "none",
-                  color: "inherit",
-                }}
-              >
-                <span style={{ fontSize: "clamp(15px, 3.8vw, 17px)", fontWeight: 600, color: "var(--text-primary)" }}>
-                  {MODALITY_LABELS[lesson.modality ?? ""] ?? lesson.modality ?? ""}
-                </span>
-                {(lesson as { athletesOnly?: boolean }).athletesOnly && (
-                  <span style={{ fontSize: 11, padding: "2px 6px", borderRadius: 4, backgroundColor: "#7c2d12", color: "#fff" }}>
-                    Só atletas
-                  </span>
-                )}
-                <span style={{ fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--text-secondary)" }}>
-                  {formatLessonDate(lesson.occurrenceDate)} · {lesson.startTime}–{lesson.endTime}
-                </span>
-                <span style={{ marginLeft: "auto", fontSize: "clamp(13px, 3.2vw, 15px)", color: "var(--primary)" }}>
-                  {t("presencesLink")}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+          {(thisWeek.length > 0 ? thisWeek : later).map(renderDay)}
+          {thisWeek.length > 0 && later.length > 0 && (
+            <details>
+              <summary style={{ cursor: "pointer", minHeight: 44, display: "flex", alignItems: "center", fontSize: 14, fontWeight: 700, color: "var(--primary-text)" }}>
+                {locale === "en" ? "Show the next 3 weeks" : "Mostrar as 3 semanas seguintes"}
+              </summary>
+              <div style={{ display: "flex", flexDirection: "column", gap: 18, marginTop: 8 }}>{later.map(renderDay)}</div>
+            </details>
+          )}
+        </div>
+      )}
+      {!schoolAssistant && (
+        <p style={{ margin: "clamp(16px, 4vw, 20px) 0 0", fontSize: "clamp(14px, 3.5vw, 16px)" }}>
+          <Link href="/coach/presenca" style={{ color: "var(--primary-text)", textDecoration: "none" }}>
+            {locale === "en" ? "Attendance history →" : "Histórico de presenças →"}
+          </Link>
+        </p>
       )}
       {list.length > 0 && (
         <p style={{ marginTop: "clamp(16px, 4vw, 20px)", fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--text-secondary)" }}>
-          <Link href="/coach/aula/qr" style={{ color: "var(--primary)", textDecoration: "none" }}>
+          <Link href="/coach/aula/qr" style={{ color: "var(--primary-text)", textDecoration: "none" }}>
             {t("viewQrForCheckIn")}
           </Link>
         </p>

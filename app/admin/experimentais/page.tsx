@@ -5,7 +5,7 @@ import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { AdminConfigMissing } from "@/components/AdminConfigMissing";
 import { getCurrentDbUser } from "@/lib/auth/get-current-user";
 import { redirect } from "next/navigation";
-import { MODALITY_LABELS } from "@/lib/lesson-utils";
+import { MODALITY_LABELS, lessonModalityLabel } from "@/lib/lesson-utils";
 import { calendarDateLisbon } from "@/lib/lesson-check-in-window";
 import { formatInTimeZone } from "date-fns-tz";
 import { LISBON_TZ } from "@/lib/lisbon-payment-dates";
@@ -68,7 +68,7 @@ export default async function AdminExperimentaisPage({ searchParams }: { searchP
       .in("id", lessonIds);
     lessons?.forEach((l) => {
       lessonMap.set(l.id, {
-        modality: MODALITY_LABELS[l.modality] ?? l.modality,
+        modality: lessonModalityLabel(l.modality),
         date: l.date,
         startTime: l.startTime,
         endTime: l.endTime,
@@ -193,7 +193,7 @@ export default async function AdminExperimentaisPage({ searchParams }: { searchP
                     t.contact,
                     buildTrialConfirmationMessage(
                       t.name,
-                      MODALITY_LABELS[t.modality] ?? t.modality,
+                      lessonModalityLabel(t.modality),
                       lesson.startTime.slice(0, 5),
                       formatLessonDate(trialLessonYmd(t.lessonDate))
                     )
