@@ -204,7 +204,7 @@ export function CreateLessonForm({ coaches, modalities, schools }: { coaches: Co
                   key={c.id}
                   style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, color: "#fff", cursor: "pointer" }}
                 >
-                  <input type="checkbox" name="coachIds" value={c.id} style={{ width: 18, height: 18, accentColor: "#c1121f" }} />
+                  <input type="checkbox" name="coachIds" value={c.id} style={{ width: 18, height: 18, flexShrink: 0, marginTop: 2, accentColor: "#c1121f" }} />
                   {c.name}
                 </label>
               ))
@@ -237,33 +237,33 @@ export function CreateLessonForm({ coaches, modalities, schools }: { coaches: Co
           />
         </label>
       </div>
-      <label style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+      <label style={{ display: "flex", alignItems: "flex-start", gap: 10, cursor: "pointer" }}>
         <input
           type="checkbox"
           name="isOneOff"
           value="on"
           checked={isOneOff}
           onChange={(e) => setIsOneOff(e.target.checked)}
-          style={{ width: 18, height: 18, accentColor: "#c1121f" }}
+          style={{ width: 18, height: 18, flexShrink: 0, marginTop: 2, accentColor: "#c1121f" }}
         />
         <span style={{ fontSize: 14, color: "var(--text-primary)" }}>
           Aula única (evento pontual) — se não marcar, fica registada uma aula semanal (mesmo dia e hora todas as semanas)
         </span>
       </label>
-      <label style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-        <input type="checkbox" name="isOpenClass" value="on" style={{ width: 18, height: 18, accentColor: "#c1121f" }} />
+      <label style={{ display: "flex", alignItems: "flex-start", gap: 10, cursor: "pointer" }}>
+        <input type="checkbox" name="isOpenClass" value="on" style={{ width: 18, height: 18, flexShrink: 0, marginTop: 2, accentColor: "#c1121f" }} />
         <span style={{ fontSize: 14, color: "var(--text-primary)" }}>
           Aula livre (aberta a alunos de qualquer modalidade da escola)
         </span>
       </label>
-      <label style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-        <input type="checkbox" name="athletesOnly" value="on" style={{ width: 18, height: 18, accentColor: "#c1121f" }} />
+      <label style={{ display: "flex", alignItems: "flex-start", gap: 10, cursor: "pointer" }}>
+        <input type="checkbox" name="athletesOnly" value="on" style={{ width: 18, height: 18, flexShrink: 0, marginTop: 2, accentColor: "#c1121f" }} />
         <span style={{ fontSize: 14, color: "var(--text-primary)" }}>
           Só atletas de competição (restringe o check-in a alunos marcados como atleta de competição; continua visível na agenda para todos)
         </span>
       </label>
-      <label style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-        <input type="checkbox" name="excludeTrialBooking" value="on" style={{ width: 18, height: 18, accentColor: "#c1121f" }} />
+      <label style={{ display: "flex", alignItems: "flex-start", gap: 10, cursor: "pointer" }}>
+        <input type="checkbox" name="excludeTrialBooking" value="on" style={{ width: 18, height: 18, flexShrink: 0, marginTop: 2, accentColor: "#c1121f" }} />
         <span style={{ fontSize: 14, color: "var(--text-primary)" }}>
           Ocultar das opções de aula experimental (formulário público /aula-experimental e &quot;Nova inscrição&quot; no admin)
         </span>

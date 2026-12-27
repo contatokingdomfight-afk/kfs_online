@@ -110,6 +110,16 @@ export function isTuitionOverdue(today: string, referenceMonth: string, dueDay: 
   return today > tuitionDueDate(referenceMonth, dueDay);
 }
 
+/**
+ * Regra única de «mensalidade em atraso» (Hoje, Alunos, Relatórios): aluno não inativo, sem pausa em curso
+ * e já passou o dia de pagamento DELE nesse mês. Sem mês de referência conta sempre.
+ */
+export function countsAsLateTuition(o: { today: string; referenceMonth: string | null; dueDay: number; status: string; paused: boolean }): boolean {
+  if (o.status === "INATIVO" || o.paused) return false;
+  const ref = o.referenceMonth ? String(o.referenceMonth).slice(0, 7) : null;
+  return !ref || isTuitionOverdue(o.today, ref, o.dueDay);
+}
+
 /** A vencer: ainda dentro do prazo e a no máximo DUE_SOON_DAYS dias dele. */
 export function tuitionDueSoon(today: string, referenceMonth: string, dueDay: number = TUITION_DUE_DAY): { daysLeft: number } | null {
   const daysLeft = daysBetween(today, tuitionDueDate(referenceMonth, dueDay));

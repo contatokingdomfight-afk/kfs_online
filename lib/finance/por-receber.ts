@@ -8,6 +8,8 @@ import { loadOrders, orderReference } from "@/lib/retail/orders";
 import { studentPaymentReference } from "@/lib/revolut/match";
 import { orderPaymentSchoolId } from "@/lib/school-payment-rules";
 import { isPastDueDay, normalizeDueDay } from "@/lib/lisbon-payment-dates";
+import { calendarDateLisbon } from "@/lib/lesson-check-in-window";
+import { isPauseActiveOn, loadPausesByStudent } from "@/lib/tuition-pause";
 
 export type PorReceberItem = {
   key: string;
@@ -33,6 +35,8 @@ export type PorReceberItem = {
   dueDate?: string | null;
   /** Mensalidades: já passou a data limite. */
   overdue?: boolean;
+  /** Mensalidades que não contam como atraso (a mesma regra de «Hoje»): aluno inativo ou em pausa médica. */
+  exempt?: "inativo" | "em pausa" | null;
 };
 
 type LateRow = {
@@ -170,9 +174,10 @@ export async function loadPorReceberItems(
 
   // Nomes e telefones
   const studentIds = [...new Set(items.map((i) => i.studentId).filter(Boolean))];
-  const [students, profiles] = await Promise.all([
+  const [students, profiles, pauses] = await Promise.all([
     inChunks(studentIds, async (ids) => (await supabase.from("Student").select("id, userId, status, paymentCode, paymentDueDay").in("id", ids)).data ?? []),
     inChunks(studentIds, async (ids) => (await supabase.from("StudentProfile").select("studentId, phone").in("studentId", ids)).data ?? []),
+    loadPausesByStudent(supabase, studentIds),
   ]);
   const userIds = [...new Set(students.map((s) => s.userId))];
   const users = await inChunks(userIds, async (ids) => (await supabase.from("User").select("id, name, email").in("id", ids)).data ?? []);
@@ -184,6 +189,7 @@ export async function loadPorReceberItems(
   const statusOf = new Map(students.map((s) => [s.id, (s as { status?: string }).status ?? ""]));
   const dueDayOf = new Map(students.map((s) => [s.id, normalizeDueDay((s as { paymentDueDay?: number | null }).paymentDueDay)]));
   const now = new Date();
+  const today = calendarDateLisbon(now);
   for (let i = items.length - 1; i >= 0; i--) {
     const it = items[i];
     if (it.kind !== "ORDER" && it.paymentId && !(it.group === "month" && it.referenceMonth === referenceMonth) && !["ATIVO", "INADIMPLENTE"].includes(statusOf.get(it.studentId) ?? "")) {
@@ -198,7 +204,8 @@ export async function loadPorReceberItems(
     if (it.kind === "TUITION" && it.referenceMonth && /^\d{4}-\d{2}$/.test(it.referenceMonth)) {
       const day = dueDayOf.get(it.studentId) ?? normalizeDueDay(null);
       it.dueDate = `${it.referenceMonth}-${String(day).padStart(2, "0")}`;
-      it.overdue = isPastDueDay(now, it.referenceMonth, day);
+      it.exempt = statusOf.get(it.studentId) === "INATIVO" ? "inativo" : (pauses.get(it.studentId) ?? []).some((x) => isPauseActiveOn(x, today)) ? "em pausa" : null;
+      it.overdue = !it.exempt && isPastDueDay(now, it.referenceMonth, day);
     }
   }
   const order = { older: 0, month: 1, fees: 2, orders: 3 } as const;

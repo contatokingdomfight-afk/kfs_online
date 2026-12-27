@@ -5,6 +5,7 @@ import type { FinancialExpenseRow } from "@/lib/admin-finance-overview";
 import { FormLoadingModal } from "@/components/FormLoadingModal";
 import { paymentMethodLabelPt } from "@/lib/finance-payment-method";
 import { EXPENSE_CATEGORY_LABELS_PT } from "@/lib/retail/constants";
+import { ShowMoreList } from "@/components/ui/ShowMoreList";
 import { deleteFinancialExpense } from "../actions";
 
 type Labels = {
@@ -124,6 +125,9 @@ export function ExpenseList({ expenses, locale, labels, onEdit }: Props) {
             style={{ maxWidth: "100%" }}
           />
         </label>
+        <details className="fold">
+          <summary style={{ cursor: "pointer", minHeight: 40, display: "flex", alignItems: "center", fontSize: 13, color: "var(--text-secondary)" }}>Filtrar por data ou valor</summary>
+          <div style={{ display: "grid", gap: 10, paddingTop: 6 }}>
         <div
           style={{
             display: "grid",
@@ -195,13 +199,18 @@ export function ExpenseList({ expenses, locale, labels, onEdit }: Props) {
             </button>
           ) : null}
         </div>
+          </div>
+        </details>
       </div>
 
       {filteredExpenses.length === 0 ? (
         <p style={{ color: "var(--text-secondary)", fontSize: 15, margin: 0 }}>{labels.noExpensesFilter}</p>
       ) : null}
 
-      <ul
+      <ShowMoreList
+      key={`${search}|${dateFrom}|${dateTo}|${amountMin}|${amountMax}`}
+      step={10}
+      itemLabel="despesas"
       style={{
         listStyle: "none",
         padding: 0,
@@ -285,7 +294,7 @@ export function ExpenseList({ expenses, locale, labels, onEdit }: Props) {
           </div>
         </li>
       ))}
-    </ul>
+    </ShowMoreList>
     </>
   );
 }

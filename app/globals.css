@@ -1577,6 +1577,64 @@ html[data-kfs-native="capacitor"] body {
   .admin-chat-fab-wrap {
     bottom: calc(env(safe-area-inset-bottom, 0px) + 78px);
   }
+  /* Abre pelo cabeçalho: o botão flutuante tapava os botões das listas. */
+  .admin-chat-fab {
+    display: none !important;
+  }
+}
+
+.admin-chat-header-btn {
+  display: none;
+}
+
+@media (max-width: 1023.98px) {
+  .admin-chat-header-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--text-primary);
+    cursor: pointer;
+  }
+}
+
+/* Grupos recolhíveis (<details class="fold">): seta à direita que roda ao abrir. */
+.fold > summary {
+  gap: 10px;
+  list-style: none;
+}
+.fold > summary::-webkit-details-marker {
+  display: none;
+}
+.fold > summary > span:last-child {
+  margin-left: auto;
+}
+.fold > summary::after {
+  content: "";
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  margin: -4px 3px 0 0;
+  border-right: 2px solid var(--text-secondary);
+  border-bottom: 2px solid var(--text-secondary);
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+.fold[open] > summary::after {
+  margin-top: 4px;
+  transform: rotate(-135deg);
+}
+
+/* Menu lateral: barra de deslocamento discreta, da cor do tema. */
+.app-sidebar-nav {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
 }
 
 /* Telemóvel: o assistente aberto ocupa o ecrã inteiro (o próprio painel tem o botão fechar). */
@@ -1952,7 +2010,7 @@ html:has([data-dashboard]) body::-webkit-scrollbar {
 
 /* Admin · «A tratar hoje» (/admin/a-tratar): desktop = menu lateral + tabela; telemóvel = chips + cartões. */
 .todo-layout { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
-.todo-nav { flex: 0 0 280px; display: flex; flex-direction: column; gap: 6px; }
+.todo-nav { flex: 0 0 236px; display: flex; flex-direction: column; gap: 6px; }
 .todo-nav-link { min-height: 50px; }
 .todo-nav-title { flex: 1; }
 .todo-main { flex: 1 1 520px; min-width: 0; }
@@ -1960,15 +2018,23 @@ html:has([data-dashboard]) body::-webkit-scrollbar {
 .todo-head-text { flex: 1 1 240px; min-width: 0; }
 .todo-head-bulk { flex: 0 1 auto; display: flex; justify-content: flex-end; }
 .todo-thead,
-.todo-tr { display: grid; grid-template-columns: var(--todo-cols); gap: 12px; align-items: center; }
+.todo-tr { display: grid; grid-template-columns: var(--todo-cols); gap: 10px; align-items: center; }
 .todo-cell-label { display: none; }
 .todo-actions { display: flex; gap: 6px; justify-content: flex-end; align-items: center; flex-wrap: wrap; }
 .todo-bulk-stack { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .todo-hist-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: baseline; }
 
+/* Portátil pequeno e tablet: categorias numa linha por cima da tabela (ao lado não cabem). */
+@media (min-width: 761px) and (max-width: 1240px) {
+  .todo-nav { flex: 1 1 100%; flex-direction: row; flex-wrap: wrap; }
+  .todo-nav-clear { display: none; }
+  .todo-nav-link { flex: 0 0 auto; min-height: 44px; }
+}
+
 @media (max-width: 760px) {
   .todo-nav { flex: 1 1 100%; flex-direction: row; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
   .todo-nav::-webkit-scrollbar { display: none; }
+  .todo-nav-clear { display: none; }
   .todo-nav-link { flex: 0 0 auto; min-height: 44px; }
   .todo-nav-title { flex: 0 0 auto; white-space: nowrap; }
   .todo-head-bulk { flex: 1 1 100%; justify-content: flex-start; }

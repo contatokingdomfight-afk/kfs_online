@@ -70,6 +70,15 @@ export function filterSchools<Q>(query: Q, schoolIds: string[] | null | undefine
   return (query as unknown as { in: (column: string, values: string[]) => Q }).in(column, schoolIds);
 }
 
+/**
+ * Uma escola, ou null = Admin Geral em «Todas» → todas menos a Escola Demo (dados fictícios não entram nos números).
+ * Usar sempre que a função recebe `schoolId: string | null` (ver `resolveSchoolParam`).
+ */
+export function filterSchoolOrReal<Q>(query: Q, schoolId: string | null, column = "schoolId"): Q {
+  const q = query as unknown as { eq: (c: string, v: string) => Q; neq: (c: string, v: string) => Q };
+  return schoolId ? q.eq(column, schoolId) : q.neq(column, DEMO_SCHOOL_ID);
+}
+
 /** Aplica o escopo do utilizador a uma consulta Supabase. */
 export function scopeQuery<Q>(query: Q, scope: SchoolScope, column = "schoolId"): Q {
   return filterSchools(query, scopedSchoolIds(scope), column);

@@ -4,6 +4,12 @@
  * Suporta filtro por escola (schoolId opcional = todas as escolas).
  */
 
+import { DEMO_SCHOOL_ID } from "@/lib/demo";
+import { countsAsLateTuition } from "@/lib/admin-todo-rules";
+import { isPauseActiveOn, loadPausesByStudent } from "@/lib/tuition-pause";
+import { normalizeDueDay } from "@/lib/lisbon-payment-dates";
+import { calendarDateLisbon } from "@/lib/lesson-check-in-window";
+import { filterSchoolOrReal } from "@/lib/school-scope-rules";
 import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getCachedModalityRefs, getCachedSchools } from "@/lib/cached-reference-data";
@@ -48,7 +54,7 @@ export async function fetchExpandedLessonsInRange(
     .select(
       "id, modality, date, weekday, startTime, endTime, schoolId, isOneOff, coachId, isOpenClass, locationId, capacity, planningNotes"
     );
-  if (schoolId) lessonsQuery = lessonsQuery.eq("schoolId", schoolId);
+  lessonsQuery = filterSchoolOrReal(lessonsQuery, schoolId);
   const { data: lessonsRaw } = await lessonsQuery;
   const defs = rowsToLessonDefinitions(lessonsRaw ?? []);
   const cancellations = await fetchLessonCancellations(
@@ -56,6 +62,22 @@ export async function fetchExpandedLessonsInRange(
     defs.map((d) => d.id)
   );
   return expandLessonsForDateRange(defs, cancellations, rangeStart, rangeEnd);
+}
+
+/** Coaches ativos da escola; em «Todas» não conta os que só estão na Escola Demo. */
+async function countActiveCoaches(supabase: SupabaseClient, schoolId: string | null): Promise<number> {
+  const [{ data: coaches }, { data: links }] = await Promise.all([
+    supabase.from("Coach").select("id").eq("is_active", true),
+    supabase.from("CoachSchool").select("coachId, schoolId"),
+  ]);
+  const schoolsByCoach = new Map<string, string[]>();
+  for (const l of (links ?? []) as { coachId: string; schoolId: string }[]) {
+    schoolsByCoach.set(l.coachId, [...(schoolsByCoach.get(l.coachId) ?? []), l.schoolId]);
+  }
+  return ((coaches ?? []) as { id: string }[]).filter((c) => {
+    const ids = schoolsByCoach.get(c.id) ?? [];
+    return schoolId ? ids.includes(schoolId) : ids.length === 0 || ids.some((id) => id !== DEMO_SCHOOL_ID);
+  }).length;
 }
 
 export async function getAdminDashboardStats(
@@ -69,8 +91,8 @@ export async function getAdminDashboardStats(
 
   let studentsQuery = supabase
     .from("Student")
-    .select("id, userId, schoolId, primaryModality, planId, status, createdAt");
-  if (schoolId) studentsQuery = studentsQuery.eq("schoolId", schoolId);
+    .select("id, userId, schoolId, primaryModality, planId, status, createdAt, paymentDueDay");
+  studentsQuery = filterSchoolOrReal(studentsQuery, schoolId);
   const [{ data: rawStudents }, adminUserIds] = await Promise.all([
     studentsQuery,
     fetchAdminUserIdSet(supabase),
@@ -96,8 +118,8 @@ export async function getAdminDashboardStats(
   }
 
   let plansQuery = supabase.from("Plan").select("id, name, priceMonthly");
-  if (schoolId) plansQuery = plansQuery.eq("schoolId", schoolId);
-  const [{ data: plans }] = await Promise.all([plansQuery]);
+  plansQuery = filterSchoolOrReal(plansQuery, schoolId);
+  const [{ data: plans }, activeCoaches] = await Promise.all([plansQuery, countActiveCoaches(supabase, schoolId)]);
   const planPriceById: Record<string, number> = {};
   for (const p of plans ?? []) {
     planPriceById[(p as { id: string }).id] = Number((p as { priceMonthly?: number }).priceMonthly ?? 0);
@@ -138,20 +160,6 @@ export async function getAdminDashboardStats(
     studentsByPlan.push({ planId: null, planName: "Sem plano", count: noPlanCount });
   }
 
-  const { data: activeCoachRows } = await supabase.from("Coach").select("id").eq("is_active", true);
-  let activeCoaches = activeCoachRows?.length ?? 0;
-  if (schoolId && activeCoachRows && activeCoachRows.length > 0) {
-    const { data: coachSchoolRows } = await supabase
-      .from("CoachSchool")
-      .select("coachId")
-      .eq("schoolId", schoolId)
-      .in(
-        "coachId",
-        activeCoachRows.map((c) => c.id)
-      );
-    activeCoaches = new Set((coachSchoolRows ?? []).map((r) => (r as { coachId: string }).coachId)).size;
-  }
-
   let activeStudents = 0;
   /**
    * Receita mensal prevista: preço de tabela de cada aluno ativo. No plano família a
@@ -171,28 +179,29 @@ export async function getAdminDashboardStats(
     }
   }
 
-  let activeFamilyGroupsQuery = supabase.from("FamilyGroup").select("id").eq("isActive", true);
-  if (schoolId) activeFamilyGroupsQuery = activeFamilyGroupsQuery.eq("schoolId", schoolId);
-  const { data: activeFamilyGroups } = await activeFamilyGroupsQuery;
-  for (const fg of activeFamilyGroups ?? []) {
-    const result = await computeFamilyGroupMonthlyTuition(supabase, (fg as { id: string }).id);
-    if (!("error" in result)) projectedMonthlyRevenue += result.finalMonthlyAmount;
-  }
-
   // Inadimplência: entre quem tem plano e está ATIVO ou INADIMPLENTE (quem não paga passa a
   // INADIMPLENTE, por isso contar só ATIVOS dava quase sempre 0%).
-  const payingStudentIds = (students as { id: string; planId?: string | null; status?: string }[])
-    .filter((s) => s.planId && (s.status === "ATIVO" || s.status === "INADIMPLENTE"))
-    .map((s) => s.id);
+  const paying = (students as { id: string; planId?: string | null; status: string; paymentDueDay?: number | null }[]).filter(
+    (s) => s.planId && (s.status === "ATIVO" || s.status === "INADIMPLENTE")
+  );
+  const payingStudentIds = paying.map((s) => s.id);
+  const payingById = new Map(paying.map((s) => [s.id, s]));
+  const today = calendarDateLisbon(new Date());
+  const pauses = await loadPausesByStudent(supabase, payingStudentIds);
   let lateStudentsCount = 0;
   for (let i = 0; i < payingStudentIds.length; i += 200) {
     const { data: latePayments } = await supabase
       .from("Payment")
-      .select("studentId")
+      .select("studentId, referenceMonth")
       .eq("status", "LATE")
       .eq("paymentType", "TUITION")
       .in("studentId", payingStudentIds.slice(i, i + 200));
-    lateStudentsCount += new Set((latePayments ?? []).map((p) => (p as { studentId: string }).studentId)).size;
+    const late = ((latePayments ?? []) as { studentId: string; referenceMonth: string | null }[]).filter((p) => {
+      const s = payingById.get(p.studentId)!;
+      const paused = (pauses.get(p.studentId) ?? []).some((x) => isPauseActiveOn(x, today));
+      return countsAsLateTuition({ today, referenceMonth: p.referenceMonth, dueDay: normalizeDueDay(s.paymentDueDay), status: s.status, paused });
+    });
+    lateStudentsCount += new Set(late.map((p) => p.studentId)).size;
   }
   const delinquencyRate = {
     percent: payingStudentIds.length > 0 ? (lateStudentsCount / payingStudentIds.length) * 100 : 0,
@@ -230,7 +239,13 @@ export async function getAdminDashboardStats(
     for (const p of (open ?? []) as { amount: number | string }[]) outstandingThisMonth += Number(p.amount) || 0;
   }
   // Até as mensalidades do mês serem geradas (dia 1), mantém a estimativa pelo preço dos planos.
-  if (receivedThisMonth + outstandingThisMonth > 0) projectedMonthlyRevenue = receivedThisMonth + outstandingThisMonth;
+  if (receivedThisMonth + outstandingThisMonth > 0) {
+    projectedMonthlyRevenue = receivedThisMonth + outstandingThisMonth;
+  } else {
+    const { data: groups } = await filterSchoolOrReal(supabase.from("FamilyGroup").select("id").eq("isActive", true), schoolId);
+    const totals = await Promise.all(((groups ?? []) as { id: string }[]).map((g) => computeFamilyGroupMonthlyTuition(supabase, g.id)));
+    for (const t of totals) if (!("error" in t)) projectedMonthlyRevenue += t.finalMonthlyAmount;
+  }
 
   return {
     schools: schools.map((s) => ({ id: s.id, name: s.name })),

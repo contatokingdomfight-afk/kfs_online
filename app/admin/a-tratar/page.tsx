@@ -145,7 +145,7 @@ function BulkControl({ g, schoolId }: { g: AdminTodoGroup; schoolId: string | nu
 }
 
 function GroupTable({ g }: { g: AdminTodoGroup }) {
-  const cols = `minmax(170px, 1.6fr) ${g.columns.slice(1, -1).map(() => "minmax(0, 1fr)").join(" ")} minmax(200px, auto)`;
+  const cols = `minmax(120px, 1.5fr) ${g.columns.slice(1, -1).map(() => "minmax(64px, 1fr)").join(" ")} minmax(116px, 194px)`;
   const vars = { "--todo-cols": cols } as React.CSSProperties;
   return (
     <div>
@@ -205,6 +205,7 @@ export default async function AdminATratarPage({ searchParams }: { searchParams:
   ]);
   const requested = ADMIN_TODO_ORDER.includes(params.tipo as AdminTodoKind) ? (params.tipo as AdminTodoKind) : null;
   const current = groups.find((g) => g.kind === requested) ?? groups.find((g) => g.items.length > 0) ?? groups[0];
+  const clear = groups.filter((g) => g.items.length === 0 && g.kind !== current.kind);
   const qs = (tipo: string) => `/admin/a-tratar?tipo=${tipo}${schoolId ? `&school=${encodeURIComponent(schoolId)}` : ""}`;
   const historyRows = (history ?? []) as { kind: AdminTodoKind; label: string | null; action: string | null; doneAt: string }[];
 
@@ -222,7 +223,7 @@ export default async function AdminATratarPage({ searchParams }: { searchParams:
 
       <div className="todo-layout">
         <nav aria-label="Alertas" className="todo-nav">
-          {groups.map((g) => {
+          {groups.filter((g) => g.items.length > 0 || g.kind === current.kind).map((g) => {
             const active = g.kind === current.kind;
             const empty = g.items.length === 0;
             return (
@@ -243,6 +244,17 @@ export default async function AdminATratarPage({ searchParams }: { searchParams:
               </Link>
             );
           })}
+          {clear.length > 0 ? (
+            <details className="todo-nav-clear">
+              <summary style={{ cursor: "pointer", padding: "10px 14px", fontSize: 13, fontWeight: 600, color: "var(--text-secondary)" }}>Em dia ({clear.length})</summary>
+              {clear.map((g) => (
+                <Link key={g.kind} href={qs(g.kind)} style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 40, padding: "0 14px", fontSize: 13, color: "var(--text-secondary)", textDecoration: "none" }}>
+                  <span aria-hidden style={{ color: TONE_COLOR.green, display: "inline-flex" }}>{todoIcon(g.kind, 16)}</span>
+                  {g.title}
+                </Link>
+              ))}
+            </details>
+          ) : null}
         </nav>
 
         <section aria-labelledby="todo-title" className="card todo-main" style={{ padding: 0, overflow: "hidden" }}>

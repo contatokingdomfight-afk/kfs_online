@@ -1,3 +1,4 @@
+import { ShowMoreList } from "@/components/ui/ShowMoreList";
 import { isSuspiciousName } from "@/lib/auth/suspicious-name";
 import { getSchoolScope, resolveSchoolParam, scopedSchoolIds, filterSchools } from "@/lib/school-scope";
 import Link from "next/link";
@@ -14,8 +15,8 @@ import { studentPaymentReference } from "@/lib/revolut/match";
 import { ExportCsvButton } from "@/components/admin/ExportCsvButton";
 import { computeInsuranceStatus, INSURANCE_STATUS_LABEL } from "@/lib/insurance-settings";
 import { formatInTimeZone } from "date-fns-tz";
-import { LISBON_TZ } from "@/lib/lisbon-payment-dates";
-import { addDaysYmd, daysBetween, isTuitionOverdue, RISK_DAYS } from "@/lib/admin-todo-rules";
+import { LISBON_TZ, normalizeDueDay } from "@/lib/lisbon-payment-dates";
+import { addDaysYmd, countsAsLateTuition, daysBetween, RISK_DAYS } from "@/lib/admin-todo-rules";
 import { loadPausesByStudent, isPauseActiveOn } from "@/lib/tuition-pause";
 import { fetchAllPages, inChunks } from "@/lib/graduation/queries";
 
@@ -73,7 +74,7 @@ export default async function AdminAlunosPage({ searchParams }: { searchParams: 
 
   const [{ data: schools }, { data: studentsData }, { data: plansData }, modalitiesForFilter, latePayments, recentAttendance] = await Promise.all([
     filterSchools(supabase.from("School").select("id, name"), scope.kind === "school" ? scope.schoolIds : null, "id").eq("isActive", true).order("name", { ascending: true }),
-    filterSchools(supabase.from("Student").select("id, userId, status, primaryModality, schoolId, planId, createdAt, registrationMode, syntheticLoginEmail, paymentCode"), schoolIds).order("createdAt", { ascending: false }),
+    filterSchools(supabase.from("Student").select("id, userId, status, primaryModality, schoolId, planId, createdAt, registrationMode, syntheticLoginEmail, paymentCode, paymentDueDay"), schoolIds).order("createdAt", { ascending: false }),
     filterSchools(supabase.from("Plan").select("id, name"), schoolIds).eq("isActive", true).order("name", { ascending: true }),
     getCachedModalityRefs(supabase),
     fetchAllPages<{ studentId: string; amount: number | string; paymentType: string; referenceMonth: string | null }>((from, to) =>
@@ -153,19 +154,22 @@ export default async function AdminAlunosPage({ searchParams }: { searchParams: 
     );
   };
 
-  // Pagamentos em atraso (mesmos critérios do «A tratar hoje»: mensalidade só em atraso depois do dia de pagamento).
+  // Pagamentos em atraso (mesmos critérios do «A tratar hoje»: `countsAsLateTuition`; inativos ficam de fora).
   // Pausas de mensalidade em curso (selo «Em pausa»; sem atraso).
   const pausesByStudent = await loadPausesByStudent(supabase, filtered.map((s) => s.id));
   const pausedIds = new Set([...pausesByStudent.entries()].filter(([, ps]) => ps.some((p) => isPauseActiveOn(p, todayYmd))).map(([id]) => id));
+  const dueInfo = new Map(filtered.map((s) => [s.id, { status: String(s.status), dueDay: normalizeDueDay((s as { paymentDueDay?: number | null }).paymentDueDay) }]));
   const tuitionLateBy = new Map<string, number>();
   const feesLateBy = new Map<string, number>();
   for (const p of latePayments) {
     const amount = Number(p.amount) || 0;
     if (p.paymentType === "TUITION") {
-      const ref = p.referenceMonth ? String(p.referenceMonth).slice(0, 7) : null;
-      if (pausedIds.has(p.studentId) || (ref && !isTuitionOverdue(todayYmd, ref))) continue;
+      const info = dueInfo.get(p.studentId);
+      if (!info || !countsAsLateTuition({ today: todayYmd, referenceMonth: p.referenceMonth, ...info, paused: pausedIds.has(p.studentId) })) continue;
       tuitionLateBy.set(p.studentId, (tuitionLateBy.get(p.studentId) ?? 0) + amount);
     } else {
+      // Inativos ficam de fora, como em «Hoje» e no Financeiro.
+      if (dueInfo.get(p.studentId)?.status === "INATIVO") continue;
       feesLateBy.set(p.studentId, (feesLateBy.get(p.studentId) ?? 0) + amount);
     }
   }
@@ -444,7 +448,7 @@ export default async function AdminAlunosPage({ searchParams }: { searchParams: 
             : "Nenhum aluno com este filtro."}
         </p>
       ) : (
-        <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 10 }}>
+        <ShowMoreList key={JSON.stringify(params)} step={25} itemLabel="alunos" style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 10 }}>
           {filtered.map((s) => {
             const u = userById.get(s.userId);
             const primMod = (s as { primaryModality?: string | null }).primaryModality;
@@ -538,7 +542,7 @@ export default async function AdminAlunosPage({ searchParams }: { searchParams: 
               </li>
             );
           })}
-        </ul>
+        </ShowMoreList>
       )}
     </div>
   );

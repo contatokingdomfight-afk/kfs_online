@@ -69,18 +69,6 @@ export default async function AdminModalidadesPage() {
               <span style={{ fontSize: "clamp(15px, 3.8vw, 17px)", fontWeight: 600, color: "var(--text-primary)" }}>
                 {m.name}
               </span>
-              <span
-                style={{
-                  fontSize: "clamp(12px, 3vw, 14px)",
-                  padding: "2px 8px",
-                  borderRadius: "var(--radius-md)",
-                  backgroundColor: "var(--bg)",
-                  color: "var(--text-secondary)",
-                  fontFamily: "monospace",
-                }}
-              >
-                {m.code}
-              </span>
             </div>
             <DeleteModalityButton code={m.code} />
           </li>
