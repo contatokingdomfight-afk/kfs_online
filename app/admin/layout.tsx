@@ -43,7 +43,8 @@ export default async function AdminLayout({
     );
   }
   const kfsPath = await getKfsPathnameFromRequest();
-  if (access.kind === "granted" && kfsPath && !canAccessAdminPathname(access, kfsPath)) {
+  // `/admin` nunca redireciona para si próprio: sem permissões, o início explica o que fazer.
+  if (access.kind === "granted" && kfsPath && kfsPath !== "/admin" && !canAccessAdminPathname(access, kfsPath)) {
     redirect("/admin");
   }
 

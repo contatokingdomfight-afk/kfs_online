@@ -10,7 +10,7 @@ import { getLocaleFromCookies } from "@/lib/theme-locale-server";
 import { getTranslations } from "@/lib/i18n";
 import { getCachedResolvedAdminAccess } from "@/lib/permissions/get-cached-resolved";
 import { canAccessAdminPathname, isGranularRestrictedDashboard } from "@/lib/permissions/paths";
-import { hasAllV1AdminPermissions } from "@/lib/permissions/resolve";
+import { adminAccessAllows, hasAllV1AdminPermissions } from "@/lib/permissions/resolve";
 import { getAdminDashboardStatsCached } from "@/lib/admin-dashboard-stats";
 import { getTodayTrialClassesForAdmin } from "@/lib/today-trial-classes";
 import { MODALITY_LABELS } from "@/lib/lesson-utils";
@@ -19,6 +19,7 @@ import { AdminNavSearch } from "@/components/admin/AdminNavSearch";
 import { TodayTrialClassesHighlight } from "@/components/TodayTrialClassesHighlight";
 import { AdminTodoSummary } from "./dashboard/AdminTodoSummary";
 import { AdminHojeToday } from "./AdminHojeToday";
+import { LimitedHomeShortcuts } from "./LimitedHomeShortcuts";
 import { ShopAcademyTodayCard } from "./ShopAcademyTodayCard";
 
 export const dynamic = "force-dynamic";
@@ -44,7 +45,7 @@ export default async function AdminHojePage({ searchParams }: { searchParams: Se
   const access = await getCachedResolvedAdminAccess();
   const full = !(isGranularRestrictedDashboard(access) && !hasAllV1AdminPermissions(access));
   const can = (href: string) => access.kind !== "granted" || canAccessAdminPathname(access, href);
-  const { searchItems } = getAdminShellNav(t, access, isNetworkScope(await getSchoolScope()));
+  const { areas, searchItems } = getAdminShellNav(t, access, isNetworkScope(await getSchoolScope()));
 
   const todayTrials = can("/admin/experimentais") ? await getTodayTrialClassesForAdmin(client, schoolId) : [];
 
@@ -52,11 +53,11 @@ export default async function AdminHojePage({ searchParams }: { searchParams: Se
   const dateLabel = new Date().toLocaleDateString("pt-PT", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Lisbon" });
 
   const shortcuts = [
-    { href: "/admin/financeiro/novo", label: "Registar pagamento", icon: <Wallet size={20} aria-hidden /> },
-    { href: "/admin/alunos/novo", label: "Novo aluno", icon: <UserPlus size={20} aria-hidden /> },
-    { href: "/admin/loja/vendas/novo", label: "Registar venda", icon: <Receipt size={20} aria-hidden /> },
-    { href: "/admin/experimentais/novo", label: "Aula experimental", icon: <CalendarPlus size={20} aria-hidden /> },
-  ].filter((s) => can(s.href));
+    { href: "/admin/financeiro/novo", label: "Registar pagamento", needs: "admin:financeiro:write" as const, icon: <Wallet size={20} aria-hidden /> },
+    { href: "/admin/alunos/novo", label: "Novo aluno", needs: "admin:alunos:write" as const, icon: <UserPlus size={20} aria-hidden /> },
+    { href: "/admin/loja/vendas/novo", label: "Registar venda", needs: "admin:financeiro:write" as const, icon: <Receipt size={20} aria-hidden /> },
+    { href: "/admin/experimentais/novo", label: "Aula experimental", needs: "admin:comercial:write" as const, icon: <CalendarPlus size={20} aria-hidden /> },
+  ].filter((s) => can(s.href) && adminAccessAllows(access, s.needs));
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "clamp(16px, 4vw, 22px)", minWidth: 0, overflowX: "hidden", maxWidth: 1100 }}>
@@ -76,7 +77,7 @@ export default async function AdminHojePage({ searchParams }: { searchParams: Se
           <AdminTodoSummary client={client} schoolId={schoolId} />
         </Suspense>
       ) : (
-        <p style={{ margin: 0, maxWidth: 560, fontSize: 15, lineHeight: 1.6, color: "var(--text-secondary)" }}>{t("adminGranularHomeHint")}</p>
+        <LimitedHomeShortcuts areas={areas} />
       )}
 
       {shortcuts.length > 0 && (
