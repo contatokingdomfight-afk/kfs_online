@@ -55,7 +55,8 @@ export default async function CoachLayout({
     getKfsPathnameFromRequest(),
   ]);
 
-  if (access.kind === "granted" && kfsPath && !canAccessAdminPathname(access, kfsPath)) {
+  // `/coach` nunca redireciona para si próprio: sem permissões, é a página que explica o que fazer.
+  if (access.kind === "granted" && kfsPath && kfsPath !== "/coach" && !canAccessAdminPathname(access, kfsPath)) {
     redirect("/coach");
   }
 
