@@ -24,7 +24,7 @@ import { HD_IDLE_B, HD_POSES, SK_CX, SK_FOOT, SK_H, SK_HD_R, SK_HD_SCALE, SK_SCA
 import { ArenaAudio } from "@/lib/fighter/arena/sound";
 import { NO_WEAKNESS_TIP } from "@/lib/fighter/arena/story-styles";
 import { VectorAnimator } from "@/lib/fighter/arena/vector/animator";
-import { drawVectorFighter, drawVectorShadow, drawVectorStar, drawVectorTrail, vectorLook } from "@/lib/fighter/arena/vector/draw";
+import { bagRig, drawVectorBag, drawVectorFighter, drawVectorShadow, drawVectorStar, drawVectorTrail, vectorLook } from "@/lib/fighter/arena/vector/draw";
 import { engineTechLevels } from "@/lib/fighter/arena/techniques";
 import { BRAND_EMBLEM_HEADER } from "@/lib/brand";
 import { PixelFighter } from "@/components/fighter/PixelFighter";
@@ -79,8 +79,8 @@ const KEYMAP: Record<string, ArenaMoveName | "left" | "right" | "block" | "jump"
  * sempre (grelha 32×25 a ×4). Por agora o novo só aparece aos admins (em teste com o Modo História).
  */
 type SpriteKind = "old" | "skeleton" | "hd" | "vector";
-/** Boneco do Modo História: em vetor (2026-12-28). Para voltar ao boneco HD em píxeis, trocar por "hd". */
-const STORY_SPRITES = "vector" as SpriteKind;
+/** Boneco novo em toda a Arena: em vetor (2026-12-28). Para voltar aos píxeis, trocar por "hd". */
+const NEW_SPRITES = "vector" as SpriteKind;
 function poseCanvases(look: ArenaFighterSetup["look"], kind: SpriteKind): Record<PoseName, HTMLCanvasElement> {
   const grids = kind === "old" ? buildPoses(look) : buildSkeletonPoses(look, kind === "hd" ? SK_HD_R : 1);
   const out = {} as Record<PoseName, HTMLCanvasElement>;
@@ -218,8 +218,9 @@ function coachTip(st: ArenaResult["stats"]): string {
   return "boa gestão do combate! Usa mais o teu golpe especial para afastar o adversário quando ele pressiona.";
 }
 
-/** Golpes por distância e direção, e defesas (regras avançadas do Modo História). */
-function AdvancedHelp({ muaythai, touch }: { muaythai: boolean; touch: boolean }) {
+/** Golpes por distância e direção, e defesas (regras novas). */
+function AdvancedHelp({ moveset, touch }: { moveset: ArenaModality; touch: boolean }) {
+  const muaythai = moveset === "muaythai";
   const key = (k: string, name: string) => (touch ? name : k);
   const moves: [string, string, string, string][] = [
     [key("U", "JAB"), "Jab", "Cotovelada", "◀ giratório de braço"],
@@ -241,16 +242,17 @@ function AdvancedHelp({ muaythai, touch }: { muaythai: boolean; touch: boolean }
         <li><b>Defesa perfeita:</b> toca em <kbd>{def}</kbd> quando o «!» fica azul. Não perdes vida.</li>
         <li><b>Esquiva:</b> <kbd>{def}</kbd> + ◀ para trás, <kbd>{def}</kbd> + ▶ por baixo dos golpes à cabeça.</li>
         {muaythai && <li><b>Agarrar a perna:</b> <kbd>{key("O", "AGARRAR")}</kbd> quando vem um chute médio.</li>}
+        {moveset === "bjj" && <li><b>Finalizar:</b> derruba primeiro e carrega no ⚡ com o adversário no chão. As quedas não se bloqueiam: esquiva-te para trás. A pegada enche o ⚡ depressa.</li>}
         <li><b>Contra-ataque:</b> ataca logo a seguir a uma boa defesa: +50% de dano.</li>
-        <li>▶ é para o lado do adversário, ◀ é para longe dele.{touch ? "" : " Setas para andar, ↑ salta, L é o especial."}</li>
+        <li>▶ é para o lado do adversário, ◀ é para longe dele.{touch ? "" : muaythai ? " Setas para andar, ↑ salta, L é o especial." : " Setas para andar, L é o especial."}</li>
       </ul>
     </div>
   );
 }
 
 export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish, exitHref, nextHref, nextLabel, defaultStage = "kingdom", specialChoices: allChoices, defaultModality = "muaythai", training = false, focus = null, extraStages = [], story = false, rage = false, newSprites = false }: Props) {
-  // Boneco HD ou em vetor só no Modo História (e, por agora, só para quem vê o boneco novo: admins).
-  const kind: SpriteKind = !newSprites ? "old" : story ? STORY_SPRITES : "skeleton";
+  // Boneco e regras novas: por agora só para admins (`newSprites`), em todos os modos.
+  const kind: SpriteKind = newSprites ? NEW_SPRITES : "old";
   const vector = kind === "vector";
   /** Píxeis do canvas por píxel de jogo (o motor conta sempre em 480×270). */
   const res = vector ? 2 : 1;
@@ -387,10 +389,10 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
     const buzz = (ms: number | number[]) => { try { navigator.vibrate?.(ms); } catch { /* opcional */ } };
     const engine = new ArenaEngine({ ...fighter, special }, opponent, {
       // No boneco HD o «KO!» é desenhado grande no ecrã (K.O. de arcada); aqui fica só a legenda.
-      message: (t, sub) => { if (!msgRef.current) return; const title = newSprites && story && t === "KO!" ? "" : t; const html = t ? `${title}${sub ? `<small>${sub}</small>` : ""}` : "";
+      message: (t, sub) => { if (!msgRef.current) return; const title = newSprites && t === "KO!" ? "" : t; const html = t ? `${title}${sub ? `<small>${sub}</small>` : ""}` : "";
         msgRef.current.innerHTML = html;
         // Arcada: cada mensagem nova entra com um «salto» (reinicia a animação).
-        if (newSprites && story && title) { const el = msgRef.current; el.style.animation = "none"; void el.offsetWidth; el.style.animation = ""; }
+        if (newSprites && title) { const el = msgRef.current; el.style.animation = "none"; void el.offsetWidth; el.style.animation = ""; }
       },
       buzz,
       sfx: (n) => audioRef.current?.sfx(n),
@@ -491,11 +493,21 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
     const drawVectorFighters = (frames: number) => {
       if (!vec) return;
       const { p, c } = engine, taps = engine.clinch?.taps;
+      if (training) {
+        vec.p.anim.update(p, c, bagRig(c.x, c.face), frames);
+        drawVectorBag(ctx, c.x, ARENA_FLOOR, Math.max(-0.42, Math.min(0.42, engine.bag.a)), c.flash > 0);
+        ctx.save(); ctx.translate(0, ARENA_FLOOR);
+        drawVectorShadow(ctx, vec.p.anim.rig, p.h); drawVectorTrail(ctx, vec.p.anim.trail);
+        drawVectorFighter(ctx, vec.p.anim.rig, vec.p.look, p.x, "calm", engine.frame);
+        ctx.restore();
+        return;
+      }
       vec.p.anim.update(p, c, vec.c.anim.rig, frames, !taps || taps.p >= taps.c);
       vec.c.anim.update(c, p, vec.p.anim.rig, frames, !taps || taps.c > taps.p);
       ctx.save(); ctx.translate(0, ARENA_FLOOR);
       for (const f of [p, c]) drawVectorShadow(ctx, vec[f.side].anim.rig, f.h);
-      for (const f of [p, c].sort((a, b) => Number(a.state === "attack" || a.state === "catch") - Number(b.state === "attack" || b.state === "catch"))) {
+      const onTop = (f: Fighter) => Number(f.state === "attack" || f.state === "catch" || vec[f.side].anim.holding);
+      for (const f of [p, c].sort((a, b) => onTop(a) - onTop(b))) {
         const v = vec[f.side];
         drawVectorTrail(ctx, v.anim.trail);
         drawVectorFighter(ctx, v.anim.rig, f.flash > 0 ? v.flash : engine.raging && f === c && f.state !== "ko" ? { ...v.look, aura: "#ef4444" } : v.look, f.x, f.state === "ko" ? "ko" : f.state === "hit" || f.state === "down" ? "hurt" : "calm", engine.frame);
@@ -751,7 +763,7 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
     setTimeout(() => URL.revokeObjectURL(url), 5000);
   };
 
-  const wrapCls = [s.wrap, pixel.variable, fs ? s.fs : "", touch ? s.touchMode : "", rotated ? s.rotated : "", training ? s.training : "", newSprites && story ? s.arcade : ""].join(" ");
+  const wrapCls = [s.wrap, pixel.variable, fs ? s.fs : "", touch ? s.touchMode : "", rotated ? s.rotated : "", training ? s.training : "", newSprites ? s.arcade : ""].join(" ");
   const st = result?.stats;
   const acc = st && st.thrown ? Math.round((st.landed / st.thrown) * 100) : 0;
 
@@ -787,7 +799,7 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
           <div className={s.screen}>
             <div className={`${s.panel} ${s.pausePanel}`}>
               <h2 className={s.pix}>PAUSA</h2>
-              {vector && <AdvancedHelp muaythai={moveset === "muaythai"} touch={touch} />}
+              {vector && <AdvancedHelp moveset={moveset} touch={touch} />}
               <div className={s.row}>
                 <button type="button" className={`${s.btn} ${s.pri} ${s.big}`} onClick={resume}>▶ Continuar</button>
                 <button type="button" className={s.btn} onClick={goBack}>← Voltar à Arena</button>
@@ -878,7 +890,7 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
                 ))}
               </div>
 
-              {showHelp && vector && <AdvancedHelp muaythai={moveset === "muaythai"} touch={touch} />}
+              {showHelp && vector && <AdvancedHelp moveset={moveset} touch={touch} />}
               {showHelp && !vector && (
                 <div className={s.keys}>
                   <span><kbd>←</kbd><kbd>→</kbd>mover</span>{ui.jump && <span><kbd>↑</kbd>saltar</span>}<span><kbd>U</kbd>{ui.jab.toLowerCase()}</span><span><kbd>I</kbd>{ui.cross.toLowerCase()}</span>

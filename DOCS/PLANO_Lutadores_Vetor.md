@@ -1,6 +1,6 @@
 # Plano: lutadores em vetor no Fighter e no Modo História
 
-2026-12-28 · **Fases 1, 2 e 3 feitas** (3 por testar) (só admins, no Modo História). Base: [mockup H](mockup-bonecos-h-vetor.html).
+2026-12-28 · **Fases 1 a 4 feitas** (4 por testar) (só admins, em toda a Arena). Base: [mockup H](mockup-bonecos-h-vetor.html).
 
 ## Em resumo
 
@@ -151,6 +151,15 @@ Cada fase acaba com teu teste, `npm run verificar` e o teu OK antes do push.
 - Acessórios todos desenhados (chapéu, máscara, ombreiras, capa, avental, arco, faixa de monge) e corpo feminino na Mei Lin e na Irmã Dao.
 - O Tetsuo tem um gancho só dele, sem botão para o jogador.
 - Lição do Prólogo: duas falas do Velho Guarda, antes do combate com ele.
+
+## Como ficou a fase 4
+
+- Os admins veem o boneco e as regras novas em todos os modos: CPU, Desafios, Reinos, treino e História. Os alunos continuam com o boneco e as regras de sempre.
+- Para voltar atrás: `NEW_SPRITES` em `ArenaGame.tsx` ("hd" em vez de "vector"). Desliga também as regras novas.
+- **Treino:** saco desenhado em vetor. Os golpes com direção já se praticam lá; o clinch continua só em combate.
+- **Jiu-Jitsu:** kimono, faixa e mãos descalças; poses próprias para pegada, empurrão, queda, raspagem e projeção. As finalizações são três desenhos para os cinco nomes: chave de braço (armbar e triângulo), por cima (kimura e mata-leão) e chave de pé. Junto à parede, a chave de braço passa a chave de pé.
+- Os botões do Jiu-Jitsu e do Boxe não mudaram; ganharam a defesa perfeita, as esquivas e o contra-ataque. As quedas não se bloqueiam, só se esquivam.
+- Os avatares antes do combate continuam em píxeis (fase 5).
 
 ## Riscos
 

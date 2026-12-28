@@ -249,7 +249,7 @@ const BOXE_MOVES: MoveSet = {
 };
 const BJJ_MOVES: MoveSet = {
   jab: { label: "PEGADA", s: 4, a: 4, r: 8, dmg: 2, st: 5, stun: 12, push: 0, reach: 54, pose: "grip", wind: "jabW", hy: 132, chain: ["kickF", "kickR"], charge: 2.2 },
-  cross: { label: "EMPURRÃO", s: 5, a: 3, r: 10, dmg: 3, st: 7, stun: 14, push: 22, reach: 56, pose: "cross", wind: "crossW", hy: 130, chain: ["kickF"] },
+  cross: { label: "EMPURRÃO", s: 5, a: 3, r: 10, dmg: 3, st: 7, stun: 14, push: 22, reach: 56, pose: "cross", wind: "crossW", anim: "push", hy: 130, chain: ["kickF"] },
   kickF: { label: "QUEDA", s: 9, a: 5, r: 18, dmg: 8, st: 15, stun: 95, push: 2, reach: 56, pose: "shoot", wind: "shootW", hy: 200, chain: [], heavy: true, sweep: true },
   kickR: { label: "RASPAGEM", s: 7, a: 4, r: 16, dmg: 7, st: 14, stun: 85, push: 2, reach: 50, pose: "sweep", wind: "sweepW", hy: 228, chain: [], heavy: true, sweep: true },
   sweep: { label: "PROJEÇÃO", s: 10, a: 5, r: 20, dmg: 12, st: 18, stun: 115, push: 0, reach: 50, pose: "throw", wind: "throwW", hy: 160, chain: [], heavy: true, sweep: true, throw: true },
@@ -336,19 +336,19 @@ export type ArenaPhase = "intro" | "fight" | "ko" | "victory" | "end";
 export type SfxName = "whoosh" | "special" | "hit" | "heavy" | "block" | "bell" | "ko" | "win" | "lose" | "crack" | "smash" | "perfect";
 
 /** Finalizações do Jiu-Jitsu: cada tentativa sai uma (com a sua pose). */
-const SUBMISSIONS: { word: string; pose: PoseName }[] = [
-  { word: "ARMBAR!", pose: "submitLeg" },
-  { word: "TRIÂNGULO!", pose: "submitChoke" },
-  { word: "KIMURA!", pose: "submit" },
-  { word: "MATA-LEÃO!", pose: "submitChoke" },
-  { word: "CHAVE DE PÉ!", pose: "submitLeg" },
+const SUBMISSIONS: { word: string; pose: PoseName; /** No boneco em vetor (ver SUBMITS em vector/animator.ts). */ anim: string }[] = [
+  { word: "ARMBAR!", pose: "submitLeg", anim: "armbar" },
+  { word: "TRIÂNGULO!", pose: "submitChoke", anim: "armbar" },
+  { word: "KIMURA!", pose: "submit", anim: "mount" },
+  { word: "MATA-LEÃO!", pose: "submitChoke", anim: "mount" },
+  { word: "CHAVE DE PÉ!", pose: "submitLeg", anim: "footlock" },
 ];
 export type ArenaResult = { won: boolean; roundsWon: number; roundsLost: number; durationSec: number; stats: FighterStats; /** Modalidade com que o jogador lutou. */ modality?: ArenaModality };
 export type ArenaEngineOpts = {
   training?: boolean;
   /** Reinos: arma em foco (+50% de dano). */ focus?: ArenaWeapon | null;
   /** Modo História: o mestre fica furioso a partir do segundo round (mais rápido e agressivo). */ rage?: boolean;
-  /** Modo História: golpes por distância e direção, defesa perfeita, esquivas e contra-ataque. */ advanced?: boolean;
+  /** Regras novas (por agora só admins): golpes por distância e direção, defesa perfeita, esquivas e contra-ataque. */ advanced?: boolean;
 };
 export type ArenaHooks = {
   message?: (title: string, sub: string) => void;
@@ -415,7 +415,7 @@ export class ArenaEngine {
     this.training = !!opts.training;
     this.focus = opts.focus ?? null;
     this.rage = !!opts.rage;
-    this.advanced = !!opts.advanced && !this.training;
+    this.advanced = !!opts.advanced;
     this.style = this.advanced ? opponent.fight ?? null : null;
     this.skill = Math.max(0, Math.min(1, (26 - opponent.ai.react) / 18));
     this.resetRound(true);
@@ -689,7 +689,7 @@ export class ArenaEngine {
     if (f.exhausted && f === this.c && this.style?.weak?.kind === "tired") this.float(f.x, 96, "SEM FÔLEGO!", "#38bdf8", 12);
     f.counterT = 0;
     f.state = "attack"; f.move = m; f.moveName = name; f.t = 0; f.hitDone = false; f.stats.thrown++;
-    if (m.submission) { const sub = SUBMISSIONS[Math.floor(Math.random() * SUBMISSIONS.length)]; f.move = { ...m, pose: sub.pose, word: sub.word }; }
+    if (m.submission) { const sub = SUBMISSIONS[Math.floor(Math.random() * SUBMISSIONS.length)]; f.move = { ...m, pose: sub.pose, word: sub.word, anim: sub.anim }; }
     this.hooks.sfx?.(m.cost ? "special" : "whoosh");
     return true;
   }
