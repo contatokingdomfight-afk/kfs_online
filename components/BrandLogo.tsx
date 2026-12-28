@@ -33,7 +33,7 @@ export function BrandLogo({
   href,
   className,
   priority = false,
-  ariaLabel = "PM Team",
+  ariaLabel = "Kingdom Fight School",
 }: Props) {
   const isHeader = variant === "header";
   const src = isHeader ? BRAND_LOGO_EMBLEM : BRAND_LOGO;

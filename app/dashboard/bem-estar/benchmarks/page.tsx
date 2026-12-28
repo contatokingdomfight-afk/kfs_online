@@ -6,7 +6,7 @@ import { BenchmarkForm } from "./BenchmarkForm";
 import { BENCHMARK_PRESETS } from "@/lib/benchmark-presets";
 
 export const metadata = {
-  title: "Benchmarks | PM Team",
+  title: "Benchmarks | KFS",
 };
 
 export default async function BenchmarksPage() {

@@ -119,7 +119,7 @@ export function FighterStudio({ name, schoolName, avatar, traits, grade, ctx, le
             <InlineInfoTip ariaLabel="Como funciona o Fighter" detail={HOW_IT_WORKS} />
           </div>
           <p className="text-sm text-[var(--text-secondary)]">
-            {[schoolName ?? "PM Team", grade.modality, grade.name ? `Grau ${grade.name}` : null].filter(Boolean).join(" · ")}
+            {[schoolName ?? "Kingdom Fight School", grade.modality, grade.name ? `Grau ${grade.name}` : null].filter(Boolean).join(" · ")}
           </p>
 
           <div className="mt-3 flex items-center gap-3">
@@ -279,7 +279,7 @@ export function FighterStudio({ name, schoolName, avatar, traits, grade, ctx, le
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
                 <span className={label}>A tua Marca</span>
-                <InlineInfoTip ariaLabel="Sobre a Marca" detail="O teu emblema pixel: só tu o tens em toda a rede PM Team, e é teu para sempre, mesmo que mudes o resto do visual." />
+                <InlineInfoTip ariaLabel="Sobre a Marca" detail="O teu emblema pixel: só tu o tens em toda a rede Kingdom Fight School, e é teu para sempre, mesmo que mudes o resto do visual." />
               </div>
               <div className="font-mono text-sm font-bold text-[var(--text-primary)]">{emblemTag(avatar.signatureCode)}</div>
             </div>

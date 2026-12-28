@@ -117,7 +117,7 @@ export default async function SistemaPontuacaoLayout({
         sidebarLinks={sidebarLinks}
         initialTheme={theme}
         initialLocale={locale}
-        headerTitle="PM Team"
+        headerTitle="KFS"
         headerExtra={headerExtra}
         headerExtrasDesktopOnly={dbUser.role === "ADMIN" ? <ViewAsSwitcher /> : undefined}
         mobileBottomNavSheetLead={dbUser.role === "ADMIN" ? <ViewAsSwitcher /> : undefined}

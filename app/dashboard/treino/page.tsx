@@ -30,7 +30,7 @@ import { loadTrainingSessions } from "@/lib/training-load.server";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Treino | PM Team",
+  title: "Treino | KFS",
 };
 
 function ymdDaysAgo(days: number): string {

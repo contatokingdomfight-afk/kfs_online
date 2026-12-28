@@ -3,7 +3,7 @@ import { formatCertificateDate } from "@/lib/graduation/certificate";
 import { gloveSvg, isGloveModality } from "@/lib/graduation/glove-svg";
 import s from "./certificate.module.css";
 
-const EMBLEM = "/brand/pm-team-emblem.png";
+const EMBLEM = "/brand/kfs-emblem.svg";
 
 /** Impressão: só o certificado, A4 horizontal, sem margens (CSS global — os módulos não aceitam html/body). */
 const PRINT_CSS = `@media print {
@@ -31,7 +31,7 @@ export function GraduationCertificate({ data, id, variant = "dark" }: { data: Ce
 
         <div className={s.hd}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className={s.hemb} src={EMBLEM} alt="PM Team" />
+          <img className={s.hemb} src={EMBLEM} alt="Kingdom Fight School" />
           <div className={s.hbrand}>
             <div className={`${s.kf} ${s.silver}`}>KINGDOM FIGHT</div>
             <div className={`${s.sch} ${s.silver}`}>

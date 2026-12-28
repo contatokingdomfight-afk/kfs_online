@@ -93,7 +93,7 @@ export function buildFighterCardElement(data: FighterCardData, ctaHost: string) 
           whiteSpace: "nowrap",
         }}
       >
-        PM TEAM
+        KINGDOM FIGHT
       </div>
 
       {/* Cabeçalho / marca */}
@@ -107,7 +107,7 @@ export function buildFighterCardElement(data: FighterCardData, ctaHost: string) 
             color: BRAND_PRIMARY,
           }}
         >
-          PM TEAM
+          KINGDOM FIGHT SCHOOL
         </div>
       </div>
 

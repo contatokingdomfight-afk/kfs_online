@@ -14,12 +14,12 @@ export function getLocalBusinessJsonLd() {
     "@context": "https://schema.org",
     "@type": "SportsActivityLocation",
     "@id": `${origin}/#escola`,
-    name: "PM Team",
-    /** Nome anterior: liga o site à ficha do Google, às avaliações e aos diretórios que ainda o usam. */
-    alternateName: "Kingdom Fight School",
+    name: "Kingdom Fight School",
+    /** Sigla usada na plataforma e nas redes. */
+    alternateName: "KFS",
     legalName: GYM_ENROLLMENT_INFO.name,
     url: origin,
-    logo: `${origin}/brand/pm-team-emblem.png`,
+    logo: `${origin}/icons/kfs-emblem-512.png`,
     image: `${origin}/opengraph-image`,
     telephone: GYM_ENROLLMENT_INFO.phone,
     email: GYM_ENROLLMENT_INFO.email,

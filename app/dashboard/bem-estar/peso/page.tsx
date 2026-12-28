@@ -5,7 +5,7 @@ import { getLocaleFromCookies } from "@/lib/theme-locale-server";
 import { WeightEntryForm, WeightGoalsForm } from "./WeightForms";
 
 export const metadata = {
-  title: "Peso | PM Team",
+  title: "Peso | KFS",
 };
 
 export default async function PesoPage() {

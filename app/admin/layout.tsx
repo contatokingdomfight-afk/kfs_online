@@ -60,7 +60,7 @@ export default async function AdminLayout({
         sidebarLead={<AdminNavSearch items={searchItems} compact />}
         initialTheme={theme}
         initialLocale={locale}
-        headerTitle="PM Team"
+        headerTitle="KFS"
         headerAvatar={{
           href: "/admin/configuracoes",
           imageUrl: (dbUser as { avatarUrl?: string | null }).avatarUrl ?? null,

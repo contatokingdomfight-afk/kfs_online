@@ -84,7 +84,7 @@ export async function loadArenaFighter(studentId: string): Promise<(ArenaFighter
     classes: stats.totalClasses,
     traits: codes,
     schoolId: core.schoolId,
-    schoolName: core.schoolName ?? "PM Team",
+    schoolName: core.schoolName ?? "Kingdom Fight School",
     ageGroup: arenaAgeGroup(calculateAge(core.dateOfBirth)),
   };
 }
