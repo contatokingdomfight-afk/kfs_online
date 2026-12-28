@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSchoolScope, isNetworkScope, resolveSchoolParam } from "@/lib/school-scope";
 import Link from "next/link";
 import { Suspense } from "react";
-import { BarChart3, CalendarPlus, ChevronRight, Receipt, UserPlus, Wallet } from "lucide-react";
+import { BarChart3, CalendarPlus, ChevronRight, KanbanSquare, Receipt, UserPlus, Wallet } from "lucide-react";
 import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { AdminConfigMissing } from "@/components/AdminConfigMissing";
 import { getCurrentDbUser } from "@/lib/auth/get-current-user";
@@ -54,11 +54,13 @@ export default async function AdminHojePage({ searchParams }: { searchParams: Se
   const dateLabel = new Date().toLocaleDateString("pt-PT", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Lisbon" });
 
   const shortcuts = [
+    // Sem `needs`: o quadro é de toda a equipa de admin. No telemóvel é o caminho direto para lá.
+    { href: "/admin/tarefas", label: "Tarefas", needs: null, icon: <KanbanSquare size={20} aria-hidden /> },
     { href: "/admin/financeiro/novo", label: "Registar pagamento", needs: "admin:financeiro:write" as const, icon: <Wallet size={20} aria-hidden /> },
     { href: "/admin/alunos/novo", label: "Novo aluno", needs: "admin:alunos:write" as const, icon: <UserPlus size={20} aria-hidden /> },
     { href: "/admin/loja/vendas/novo", label: "Registar venda", needs: "admin:financeiro:write" as const, icon: <Receipt size={20} aria-hidden /> },
     { href: "/admin/experimentais/novo", label: "Aula experimental", needs: "admin:comercial:write" as const, icon: <CalendarPlus size={20} aria-hidden /> },
-  ].filter((s) => can(s.href) && adminAccessAllows(access, s.needs));
+  ].filter((s) => can(s.href) && (!s.needs || adminAccessAllows(access, s.needs)));
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "clamp(16px, 4vw, 22px)", minWidth: 0, overflowX: "hidden", maxWidth: 1100 }}>
