@@ -16,6 +16,8 @@ export type CoachPayoutRowView = {
   modalities: string;
   studentCount: number;
   received: number;
+  /** Já ganho no mês, separado em mensalidades e pacotes personal. */
+  parts: { tuition: { amount: number; students: number }; personal: { amount: number; packs: number } };
   forecast: number;
   canMark: boolean;
   /** Forma usada da última vez com este professor (vem escolhida). */
@@ -84,6 +86,8 @@ export function CoachPayoutRow({ row, first = false }: { row: CoachPayoutRowView
   );
   const firstName = row.name.split(/\s+/)[0] ?? row.name;
   const lastLabel = paymentMethodLabelPt(row.lastMethod);
+  const { tuition, personal } = row.parts;
+  const packsLabel = `${personal.packs} ${personal.packs === 1 ? "pacote" : "pacotes"}`;
   const short = method === "CASH" && row.received > row.cashOnHand;
 
   return (
@@ -98,6 +102,11 @@ export function CoachPayoutRow({ row, first = false }: { row: CoachPayoutRowView
             ? `✓ Pago ${new Date(row.paid.at).toLocaleDateString("pt-PT", { day: "2-digit", month: "2-digit" })}${row.paid.method ? ` · ${paymentMethodLabelPt(row.paid.method)}` : ""} · ${row.paid.by}`
             : `${row.modalities || "—"} · ${row.studentCount} ${row.studentCount === 1 ? "aluno pago" : "alunos pagos"}`}
         </span>
+        {!row.paid && personal.packs > 0 && (
+          <span>
+            Mensalidades {eur(tuition.amount)} · Personal {eur(personal.amount)} ({packsLabel})
+          </span>
+        )}
       </div>
       <div className={styles.amount}>
         {eur(row.paid ? row.paid.amount : row.received)}
@@ -134,8 +143,20 @@ export function CoachPayoutRow({ row, first = false }: { row: CoachPayoutRowView
               {row.modalities || "—"} · {row.studentCount} {row.studentCount === 1 ? "aluno pago" : "alunos pagos"}
             </p>
 
+            {personal.packs > 0 && (
+              <>
+                <div className={styles.field}>
+                  <span>Mensalidades · {tuition.students} {tuition.students === 1 ? "aluno" : "alunos"}</span>
+                  <strong>{eur(tuition.amount)}</strong>
+                </div>
+                <div className={styles.field}>
+                  <span>Aulas personal · {packsLabel}</span>
+                  <strong>{eur(personal.amount)}</strong>
+                </div>
+              </>
+            )}
             <div className={styles.field}>
-              <span>Valor (regras do contrato)</span>
+              <span>{personal.packs > 0 ? "A pagar" : "Valor (regras do contrato)"}</span>
               <strong>{eur(row.received)}</strong>
             </div>
 

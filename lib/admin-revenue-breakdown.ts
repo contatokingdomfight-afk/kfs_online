@@ -232,7 +232,7 @@ export async function getRevenueBreakdown(
     rows.push({ key: "plan:none", label: "", amount: noPlan, category: "PLAN_NONE" });
   }
   if (dropInTotal > 0) {
-    rows.push({ key: "drop-in:total", label: "Aulas avulsas", amount: dropInTotal, category: "DROP_IN" });
+    rows.push({ key: "drop-in:total", label: "Aulas avulsas/personal", amount: dropInTotal, category: "DROP_IN" });
   }
   for (const courseId of [...byCourse.keys()].sort(
     (a, b) => (courseNameById.get(a) ?? a).localeCompare(courseNameById.get(b) ?? b, "pt")

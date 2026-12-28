@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   computeCoachMonth,
+  PERSONAL_PLAN_RULE,
   round2,
   type CoachMonthSummary,
   type CoachShareMode,
@@ -10,6 +11,7 @@ import {
   type PlanRule,
   type TuitionCharge,
 } from "@/lib/coach-revenue";
+import { isPersonalTableMissing } from "@/lib/personal-training";
 
 type PlanRow = { id: string; name: string; priceMonthly: number | string; modalityScope: string | null; coachShareMode: string | null; coachShareValue: number | string | null };
 
@@ -34,15 +36,15 @@ export function monthRange(month: string): { start: string; end: string } {
   return { start, end };
 }
 
-/** Mensalidades do mês de uma escola, já com o plano de cada aluno (famílias expandidas por membro). */
+/** Mensalidades e pacotes personal do mês de uma escola, já com o plano de cada aluno (famílias expandidas por membro). */
 export async function loadSchoolTuitionCharges(db: SupabaseClient, schoolId: string, month: string): Promise<TuitionCharge[]> {
   const { start, end } = monthRange(month);
   const [{ data: paid }, { data: unpaid }] = await Promise.all([
     db
       .from("Payment")
-      .select("id, studentId, status, paidAt, amount")
+      .select("id, studentId, status, paidAt, amount, paymentType")
       .eq("schoolId", schoolId)
-      .eq("paymentType", "TUITION")
+      .in("paymentType", ["TUITION", "EXTRA_SESSION"])
       .eq("status", "PAID")
       .gte("paidAt", start)
       .lt("paidAt", end),
@@ -54,8 +56,18 @@ export async function loadSchoolTuitionCharges(db: SupabaseClient, schoolId: str
       .eq("referenceMonth", month)
       .neq("status", "PAID"),
   ]);
+  // Pacotes de aulas personal: professor e percentagem gravados no registo do pagamento.
+  const paidIds = (paid ?? []).map((p) => p.id as string);
+  const { data: shareRows, error: shareErr } = paidIds.length
+    ? await db.from("PaymentPersonalShare").select("paymentId, coachId, sharePct").in("paymentId", paidIds)
+    : { data: [] as { paymentId: string; coachId: string; sharePct: number | string }[], error: null };
+  if (shareErr && !isPersonalTableMissing(shareErr)) throw new Error(shareErr.message);
+  const personalByPayment = new Map((shareRows ?? []).map((r) => [r.paymentId as string, { coachId: r.coachId as string, sharePct: Number(r.sharePct) }]));
+  // Aulas avulsas sem professor associado não contam para ninguém.
+  const paidCounting = (paid ?? []).filter((p) => p.paymentType === "TUITION" || personalByPayment.has(p.id as string));
+
   // Mensalidade a 0 € (bolsa de 100%, família isenta): ninguém recebe.
-  const payments = ([...(paid ?? []), ...(unpaid ?? [])] as { id: string; studentId: string; status: string; paidAt: string | null; amount: number | string | null }[]).filter(
+  const payments = ([...paidCounting, ...(unpaid ?? [])] as { id: string; studentId: string; status: string; paidAt: string | null; amount: number | string | null }[]).filter(
     (p) => Number(p.amount ?? 0) > 0
   );
   if (payments.length === 0) return [];
@@ -118,6 +130,22 @@ export async function loadSchoolTuitionCharges(db: SupabaseClient, schoolId: str
     const groupId = groupByPayer.get(p.studentId);
     const groupMembers = groupId ? membersByGroup.get(groupId) : undefined;
     const amount = Number(p.amount ?? 0);
+    const personal = personalByPayment.get(p.id);
+    if (personal) {
+      charges.push({
+        key: `${p.id}:${p.studentId}`,
+        studentId: p.studentId,
+        studentName: nameByUser.get(studentById.get(p.studentId)?.userId ?? "") ?? "—",
+        plan: PERSONAL_PLAN_RULE,
+        primaryModality: null,
+        secondaryModality: null,
+        paid: isPaid,
+        paidAt: p.paidAt,
+        amountPaid: amount,
+        personal,
+      });
+      continue;
+    }
     if (groupMembers && groupMembers.length > 0) {
       // O pagamento do grupo divide-se pelos membros em proporção ao preço de cada plano.
       const priceSum = groupMembers.reduce((a, m) => a + (planById.get(m.referencePlanId ?? "")?.price ?? 0), 0);

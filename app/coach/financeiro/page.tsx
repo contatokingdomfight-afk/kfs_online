@@ -235,10 +235,11 @@ export default async function CoachFinanceiroPage({ searchParams }: { searchPara
               <br />1 modalidade → 40% · 2 modalidades → 35% por cada uma que dás
               <br />todas as modalidades → 80% ÷ professores da escola
               <br />Pack 5 Aulas → 10,00 € fixos
+              <br />aulas personal → a tua percentagem × (valor pago ÷ 1,23)
             </div>
             <p style={{ margin: "8px 0 0", fontSize: 12.5, color: "var(--text-secondary)" }}>
-              Conta só quem pagou neste mês, sempre pelo preço de tabela: fidelização, pack família e cupões são descontos da escola e
-              não reduzem a tua parte. Bolsa de 100%: ninguém recebe.
+              Conta só quem pagou neste mês. As mensalidades contam sempre pelo preço de tabela: fidelização, pack família e cupões são descontos da escola e
+              não reduzem a tua parte. Bolsa de 100%: ninguém recebe. Nas aulas personal conta o valor que o aluno pagou.
             </p>
           </section>
 

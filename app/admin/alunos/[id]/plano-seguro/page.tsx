@@ -3,6 +3,9 @@ import { AdminConfigMissing } from "@/components/AdminConfigMissing";
 import { getCurrentDbUser } from "@/lib/auth/get-current-user";
 import { redirect } from "next/navigation";
 import { AdminAlunoQuickActions } from "../EditarAlunoForm";
+import { StudentPersonalCoachSection } from "../StudentPersonalCoachSection";
+import { isPersonalPlan } from "@/lib/kingdom-plans-constants";
+import { loadPersonalCoachOptions, loadStudentPersonalCoaches } from "@/lib/personal-training";
 import { StudentInsuranceSection } from "../StudentInsuranceSection";
 import { StudentDropInSessionsPanel } from "@/components/students/StudentDropInSessionsPanel";
 import { getFeeSettingsForStudent } from "@/lib/school-fees";
@@ -22,13 +25,19 @@ export default async function AdminAlunoPlanoSeguroPage({ params }: Props) {
 
   const { data: student } = await supabase
     .from("Student")
-    .select("id, userId, planId, adminGrantedFullAccess, syntheticLoginEmail")
+    .select("id, userId, planId, schoolId, adminGrantedFullAccess, syntheticLoginEmail")
     .eq("id", studentId)
     .single();
 
   if (!student) return null;
 
   const { data: user } = await supabase.from("User").select("role, email").eq("id", student.userId).maybeSingle();
+
+  const { data: plan } = student.planId ? await supabase.from("Plan").select("name").eq("id", student.planId).maybeSingle() : { data: null };
+  const schoolId = (student.schoolId as string | null) ?? "";
+  const personal = isPersonalPlan(student.planId, plan?.name as string | null | undefined)
+    ? await Promise.all([loadPersonalCoachOptions(supabase, [schoolId]), loadStudentPersonalCoaches(supabase, [studentId])])
+    : null;
 
   const [{ data: waiverRow }, { data: agreementRow }, { data: enrollmentRow }, { data: coverageRow }, insuranceSettings] =
     await Promise.all([
@@ -76,6 +85,10 @@ export default async function AdminAlunoPlanoSeguroPage({ params }: Props) {
         initialLoginEmail={user?.email ?? null}
         initialSyntheticLoginEmail={Boolean((student as { syntheticLoginEmail?: boolean }).syntheticLoginEmail)}
       />
+
+      {personal && (
+        <StudentPersonalCoachSection studentId={studentId} coachId={personal[1].get(studentId) ?? null} options={personal[0].get(schoolId) ?? []} />
+      )}
 
       <StudentInsuranceSection
         studentId={studentId}

@@ -33,7 +33,7 @@ export type ExtratoResult = {
   error: string | null;
 };
 
-const TYPE_LABEL: Record<string, string> = { TUITION: "Mensalidade", INSURANCE: "Seguro", ENROLLMENT: "Matrícula" };
+const TYPE_LABEL: Record<string, string> = { TUITION: "Mensalidade", INSURANCE: "Seguro", ENROLLMENT: "Matrícula", EXTRA_SESSION: "Aulas avulsas/personal" };
 
 function lisbonDay(iso: string): string {
   return formatInTimeZone(new Date(iso), LISBON_TZ, "yyyy-MM-dd");
@@ -64,7 +64,7 @@ export async function loadExtrato(
       fetchAllPages<Record<string, unknown>>((f, t) =>
         filterSchools(supabase.from("Payment").select("id, studentId, amount, paymentMethod, paymentType, referenceMonth, referenceYear, paidAt, createdAt"), schoolIds)
           .eq("status", "PAID")
-          .in("paymentType", ["TUITION", "ENROLLMENT", "INSURANCE"])
+          .in("paymentType", ["TUITION", "ENROLLMENT", "INSURANCE", "EXTRA_SESSION"])
           .gte("paidAt", startIso)
           .order("paidAt", { ascending: true })
           .range(f, t)

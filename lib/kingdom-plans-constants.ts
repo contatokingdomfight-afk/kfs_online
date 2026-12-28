@@ -16,7 +16,10 @@ export const KINGDOM_WEEK_MONTHLY_PRICE_EUR = 25;
 /** Plano interno (2 €) para testar métodos de pagamento — nunca aparece a alunos novos. */
 export const KINGDOM_PLAN_TESTE_PAGAMENTOS_ID = "plan-teste-pagamentos";
 
-export const PLANS_EXCLUDED_FROM_SELF_SERVICE: readonly string[] = [KINGDOM_PLAN_FAMILIA_ID, KINGDOM_PLAN_TESTE_PAGAMENTOS_ID];
+/** Plano Personal (0 €, pago por pacotes registados à mão) — só a secretaria o atribui. */
+export const KINGDOM_PLAN_PERSONAL_ID = "plan-personal";
+
+export const PLANS_EXCLUDED_FROM_SELF_SERVICE: readonly string[] = [KINGDOM_PLAN_FAMILIA_ID, KINGDOM_PLAN_TESTE_PAGAMENTOS_ID, KINGDOM_PLAN_PERSONAL_ID];
 
 /**
  * Plano família: agrupamento para desconto na mensalidade. A modalidade de cada membro
@@ -29,9 +32,14 @@ export function isFamilyPlan(planId?: string | null, name?: string | null): bool
   return n.includes("famil");
 }
 
+/** Plano Personal: 0 € por mês, pago por pacotes. Cada escola pode ter o seu (reconhecido pelo nome). */
+export function isPersonalPlan(planId?: string | null, name?: string | null): boolean {
+  return planId === KINGDOM_PLAN_PERSONAL_ID || /\bpersonal\b/i.test(name ?? "");
+}
+
 /** Planos que não podem ser escolhidos em /escolher-plano (gestão na secretaria). */
 export function isPlanExcludedFromSelfService(planId?: string | null, name?: string | null): boolean {
   if (!planId) return false;
   if (PLANS_EXCLUDED_FROM_SELF_SERVICE.includes(planId)) return true;
-  return isFamilyPlan(planId, name);
+  return isFamilyPlan(planId, name) || isPersonalPlan(planId, name);
 }

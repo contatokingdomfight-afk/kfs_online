@@ -8,6 +8,8 @@ export type CoachSchoolModalities = {
   schoolName: string;
   offered: { code: string; name: string }[];
   selected: string[];
+  /** Percentagem nas aulas personal; null = não dá. */
+  personalSharePct: number | null;
 };
 
 function SchoolForm({ coachId, school }: { coachId: string; school: CoachSchoolModalities }) {
@@ -56,9 +58,24 @@ function SchoolForm({ coachId, school }: { coachId: string; school: CoachSchoolM
           );
         })}
       </div>
+      <label style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 4 }}>
+        <span style={{ fontSize: 13, color: "var(--text-secondary)" }}>Aulas personal: percentagem do pacote (%)</span>
+        <input
+          name="personalSharePct"
+          className="input"
+          inputMode="decimal"
+          autoComplete="off"
+          placeholder="Ex.: 50"
+          defaultValue={school.personalSharePct == null ? "" : String(school.personalSharePct).replace(".", ",")}
+          style={{ maxWidth: 160 }}
+        />
+        <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>
+          Conta sobre o valor pago, sem IVA, e só para este professor. Vazio = não dá aulas personal. Os pacotes já registados não mudam.
+        </span>
+      </label>
       <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
         <button type="submit" className="btn btn-secondary" disabled={pending} style={{ fontSize: 13 }}>
-          {pending ? "A guardar…" : "Guardar modalidades"}
+          {pending ? "A guardar…" : "Guardar"}
         </button>
         {state?.ok && <span style={{ fontSize: 13, color: "var(--success, #34d399)" }}>Guardado.</span>}
         {state?.error && <span style={{ fontSize: 13, color: "var(--danger)" }}>{state.error}</span>}
@@ -72,7 +89,7 @@ export function CoachModalitiesEditor({ coachId, schools }: { coachId: string; s
   return (
     <div className="card" style={{ padding: "clamp(16px, 4vw, 20px)", marginTop: "clamp(20px, 5vw, 24px)", display: "flex", flexDirection: "column", gap: 10 }}>
       <div>
-        <span style={{ fontSize: "clamp(14px, 3.5vw, 16px)", fontWeight: 600 }}>Modalidades que dá (remuneração)</span>
+        <span style={{ fontSize: "clamp(14px, 3.5vw, 16px)", fontWeight: 600 }}>Modalidades e comissão</span>
         <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--text-secondary)" }}>
           Decidem que mensalidades contam para este professor. Se uma modalidade tiver vários professores, divide-se em partes iguais.
         </p>
