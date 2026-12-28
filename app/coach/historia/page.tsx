@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
-import { getCurrentDbUser } from "@/lib/auth/get-current-user";
 import { getSchoolScope, scopedSchoolIds } from "@/lib/school-scope";
 import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { arenaName } from "@/lib/fighter/arena/arena.server";
+import { canConfirmStory } from "@/lib/fighter/arena/story-access.server";
 import { STORY_TITLE } from "@/lib/fighter/arena/story";
 import { loadPendingChallenges, loadRecentConfirmations } from "@/lib/fighter/arena/story.server";
 import { StoryChallengeConfirm } from "@/components/story/StoryChallengeConfirm";
@@ -13,8 +13,7 @@ export const metadata = { title: "Desafios da história" };
 
 /** Professores e admin: confirmar os desafios do Modo História feitos na escola. */
 export default async function CoachHistoriaPage() {
-  const dbUser = await getCurrentDbUser();
-  if (!dbUser || dbUser.role !== "ADMIN") redirect("/coach");
+  if (!(await canConfirmStory())) redirect("/coach");
   const schoolIds = scopedSchoolIds(await getSchoolScope());
   const db = getAdminClientOrNull().client;
   if (!db) return <p>Configuração do servidor em falta.</p>;

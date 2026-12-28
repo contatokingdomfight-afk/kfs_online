@@ -85,13 +85,20 @@ export type PendingChallenge = {
  */
 export async function loadPendingChallenges(opts: { schoolIds: string[] | null; studentIds?: string[] }): Promise<PendingChallenge[]> {
   const c = db();
-  let q = c.from("ArenaMatch").select("studentId, storyChapter, storyStep, createdAt, schoolId").eq("mode", "HISTORIA").eq("won", true).order("createdAt").limit(20000);
-  if (opts.schoolIds) q = q.in("schoolId", opts.schoolIds);
-  if (opts.studentIds) q = q.in("studentId", opts.studentIds.length ? opts.studentIds : ["-"]);
-  const { data } = await q;
+  // Só vitórias sobre os mestres, aos blocos: o Supabase devolve no máximo 1000 linhas de cada vez.
+  const bosses = STORY.flatMap((ch) => { const b = ch.foes.find((f) => f.boss); return ch.challenge && b ? [`and(storyChapter.eq.${ch.n},storyStep.eq.${b.step})`] : []; }).join(",");
+  const data: { studentId: string; storyChapter: number; storyStep: number; createdAt: string }[] = [];
+  for (let from = 0; from < 20000; from += 1000) {
+    let q = c.from("ArenaMatch").select("studentId, storyChapter, storyStep, createdAt").eq("mode", "HISTORIA").eq("won", true).or(bosses).order("createdAt").order("id").range(from, from + 999);
+    if (opts.schoolIds) q = q.in("schoolId", opts.schoolIds);
+    if (opts.studentIds) q = q.in("studentId", opts.studentIds.length ? opts.studentIds : ["-"]);
+    const { data: rows } = await q;
+    data.push(...((rows ?? []) as typeof data));
+    if ((rows ?? []).length < 1000) break;
+  }
   // Primeira vez que cada aluno venceu o mestre de cada capítulo.
   const beatAt = new Map<string, string>();
-  for (const r of (data ?? []) as { studentId: string; storyChapter: number; storyStep: number; createdAt: string }[]) {
+  for (const r of data) {
     const boss = STORY.find((x) => x.n === r.storyChapter)?.foes.find((f) => f.boss);
     if (!boss || boss.step !== r.storyStep) continue;
     const k = `${r.studentId}|${r.storyChapter}`;
