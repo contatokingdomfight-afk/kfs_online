@@ -120,17 +120,17 @@ export function countsAsLateTuition(o: { today: string; referenceMonth: string |
   return !ref || isTuitionOverdue(o.today, ref, o.dueDay);
 }
 
-/** A vencer: ainda dentro do prazo e a no máximo DUE_SOON_DAYS dias dele. */
-export function tuitionDueSoon(today: string, referenceMonth: string, dueDay: number = TUITION_DUE_DAY): { daysLeft: number } | null {
+/** A vencer: ainda dentro do prazo e a no máximo `withinDays` dias dele. */
+export function tuitionDueSoon(today: string, referenceMonth: string, dueDay: number = TUITION_DUE_DAY, withinDays: number = DUE_SOON_DAYS): { daysLeft: number } | null {
   const daysLeft = daysBetween(today, tuitionDueDate(referenceMonth, dueDay));
-  return daysLeft >= 0 && daysLeft <= DUE_SOON_DAYS ? { daysLeft } : null;
+  return daysLeft >= 0 && daysLeft <= withinDays ? { daysLeft } : null;
 }
 
-/** Aniversário hoje (0) ou amanhã (1); devolve também a idade que faz. */
-export function birthdaySoon(today: string, dateOfBirth: string | null): { inDays: 0 | 1; age: number } | null {
+/** Aniversário de hoje (0) até daqui a `withinDays` dias (omissão: amanhã); devolve também a idade que faz. */
+export function birthdaySoon(today: string, dateOfBirth: string | null, withinDays = 1): { inDays: number; age: number } | null {
   if (!dateOfBirth) return null;
   const dob = dateOfBirth.slice(0, 10);
-  for (const inDays of [0, 1] as const) {
+  for (let inDays = 0; inDays <= withinDays; inDays++) {
     const day = addDaysYmd(today, inDays);
     if (day.slice(5) === dob.slice(5)) return { inDays, age: Number(day.slice(0, 4)) - Number(dob.slice(0, 4)) };
   }
