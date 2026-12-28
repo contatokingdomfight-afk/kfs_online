@@ -5,6 +5,7 @@ import type { SchoolScope } from "@/lib/school-scope-rules";
 import { scopedSchoolIds } from "@/lib/school-scope";
 import { DEMO_SCHOOL_ID } from "@/lib/demo";
 import { loadSchoolCoachMonth } from "@/lib/coach-revenue.server";
+import { splitPaidLines } from "@/lib/coach-revenue";
 import { CoachPayoutRow, type CoachPayoutRowView } from "./CoachPayoutRow";
 
 const eur = formatEur;
@@ -76,6 +77,7 @@ export async function loadCoachPayouts(db: SupabaseClient, scope: Exclude<School
           .join(", "),
         studentCount: s.studentCount,
         received: s.received,
+        parts: splitPaidLines(s.lines),
         forecast: s.forecast,
         canMark: month < current,
         lastMethod: lastMethod.get(s.coachId) ?? "TRANSFER",
@@ -127,7 +129,7 @@ export function CoachPayoutsSection({ data }: { data: CoachPayoutsData }) {
           )}
           {s.rows.length === 0 ? (
             <p style={{ margin: "12px 0", fontSize: 14, color: "var(--text-secondary)" }}>
-              Sem professores com modalidades registadas nesta escola. As modalidades de cada professor definem-se ao aprovar o pedido de acesso.
+              Sem professores com modalidades registadas nesta escola. As modalidades e a percentagem das aulas personal definem-se na ficha de cada professor.
             </p>
           ) : (
             <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>

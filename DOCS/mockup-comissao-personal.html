@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mockup · Aulas personal por professor</title>
+<style>
+:root{--bg:#0b0b0b;--sf:#141414;--tx:#fff;--t2:#a1a1aa;--pr:#c1121f;--pt:#f0525c;--ok:#22c55e;--bd:#27272a}
+*{box-sizing:border-box}body{margin:0;background:#1c1c20;color:var(--tx);font:15px/1.45 system-ui,Segoe UI,sans-serif;padding:24px}
+h1{font-size:22px;margin:0 0 4px}.lead{color:var(--t2);margin:0 0 28px;max-width:800px}
+.step{margin:0 0 36px}.step>h2{font-size:17px;margin:0 0 2px}.step>p{margin:0 0 12px;color:var(--t2);font-size:14px}
+.pair{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap}
+.frame{background:var(--bg);border:1px solid #3f3f46;border-radius:14px;padding:18px}
+.desk{flex:1 1 640px;max-width:860px}.phone{width:360px;flex:none;border-radius:26px;border-width:5px;padding:14px}
+.tag{font-size:11px;color:var(--t2);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:16px}
+.card h3{margin:0 0 4px;font-size:16px}.mut{color:var(--t2);font-size:13px;margin:0}
+.grid{display:grid;gap:14px;margin-top:14px}.desk .grid.two{grid-template-columns:1fr 1fr}
+label{display:block;font-size:13px;color:var(--t2)}
+input,select{width:100%;min-height:44px;margin-top:5px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:0 12px;font:inherit}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.chip{border:1px solid var(--bd);border-radius:99px;padding:9px 14px;font-size:14px}.chip.on{background:#3a0c11;border-color:var(--pr)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--pr);color:#fff;font-weight:700;border:0;font:inherit;font-weight:700;margin-top:16px}.phone .btn{width:100%}
+.calc{background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:12px;margin-top:14px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:14px}.row span{color:var(--t2)}.row.big{border-top:1px solid var(--bd);margin-top:4px;padding-top:9px;font-weight:700}.row.big span{color:var(--tx)}
+.suf{position:relative}.suf input{padding-right:34px}.suf i{position:absolute;right:13px;top:17px;color:var(--t2);font-style:normal}
+.warn{border-left:3px solid #eab308;background:#1f1a08;border-radius:8px;padding:9px 12px;font-size:13px;margin-top:12px}
+.head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.ok{color:var(--ok)}
+</style></head><body>
+<h1>Aulas personal: percentagem de cada professor</h1>
+<p class="lead">Proposta. Nomes, valores e percentagens são exemplos. Nada disto existe ainda na plataforma.</p><div id="app"></div>
+<script>
+const eur=n=>n.toLocaleString('pt-PT',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+const S=[
+["1. Professor: definir a percentagem","Admin → Professores → ficha. Cada professor tem a sua, por escola.",()=>`<div class="card"><h3>Modalidades e comissão</h3><p class="mut">PM Team Sintra</p>
+<div class="grid"><div><label>Modalidades que dá</label><div class="chips"><span class="chip on">✓ Muay Thai</span><span class="chip">Boxe</span><span class="chip">Jiu-Jitsu</span><span class="chip on">✓ Muay Thai KIDS</span></div></div></div>
+<div class="grid two"><label>Aulas personal: percentagem do pacote<div class="suf"><input value="50" inputmode="decimal"><i>%</i></div></label><div class="mut" style="align-self:end;padding-bottom:4px">Conta sobre o valor pago, sem IVA. Vazio = não dá aulas personal.</div></div>
+<button class="btn">Guardar</button></div>`],
+["2. Aluno: ligar ao professor","Admin → Alunos → ficha → Plano e seguro. O professor só aparece no plano Personal.",()=>`<div class="card"><h3>Plano</h3><div class="grid two"><label>Plano<select><option>Personal · sem mensalidade</option><option>1 Modalidade · 55 €</option></select></label><label>Professor das aulas personal<select><option>Professor A · 50%</option><option>Professor B · 60%</option></select></label></div>
+<p class="mut" style="margin-top:12px">Sem cobrança mensal. Mantém o acesso, o check-in e as avaliações.</p><button class="btn">Guardar</button></div>`],
+["3. Registar um pacote","Admin → Financeiro → Registar pagamento. Muda o valor ou o professor para veres a conta.",()=>`<div class="card"><h3>Aluno Exemplo</h3><p class="mut">Plano Personal</p><div class="grid two"><label>Valor do pacote<div class="suf"><input class="v" value="264" inputmode="decimal"><i>€</i></div></label><label>Professor<select class="p"><option value="50">Professor A · 50%</option><option value="60">Professor B · 60%</option></select></label><label>Recebido em<input value="27/12/2026"></label><label>Forma de pagamento<select><option>Transferência</option><option>MBWay</option><option>Espécie</option></select></label></div>
+<div class="calc"></div><button class="btn">Registar pacote</button></div>`],
+["4. Pagar ao professor","Admin → Financeiro → Pagar. As aulas personal aparecem à parte das mensalidades.",()=>`<div class="card"><div class="head"><div><h3>Professor A</h3><p class="mut">Muay Thai, Muay Thai KIDS · 12 alunos</p></div><strong style="font-size:20px">${eur(322.00)}</strong></div>
+<div class="calc"><div class="row"><span>Mensalidades · 12 alunos</span><b>${eur(214.68)}</b></div><div class="row"><span>Aulas personal · 1 pacote (50% de ${eur(214.63)})</span><b>${eur(107.32)}</b></div><div class="row big"><span>A pagar</span><b>${eur(322.00)}</b></div></div><button class="btn">Pagar</button></div>`],
+];
+document.getElementById('app').innerHTML=S.map(([t,d,f])=>`<section class="step"><h2>${t}</h2><p>${d}</p><div class="pair"><div class="frame desk"><div class="tag">Computador</div>${f()}</div><div class="frame phone"><div class="tag">Telemóvel</div>${f()}</div></div></section>`).join('')
++`<section class="step"><h2>Regras</h2><p>A percentagem fica gravada em cada pacote. Se a mudares mais tarde, os pacotes antigos não mudam.<br>O pacote conta só para o professor escolhido, mesmo que outros deem a mesma modalidade.</p></section>`;
+document.querySelectorAll('.v').forEach(v=>{const c=v.closest('.card'),p=c.querySelector('.p'),o=c.querySelector('.calc');const r=()=>{const x=parseFloat(v.value.replace(',','.'))||0,b=Math.round(x/1.23*100)/100,q=Math.round(b*p.value)/100;o.innerHTML=`<div class="row"><span>Valor sem IVA</span><b>${eur(b)}</b></div><div class="row"><span>Professor (${p.value}%)</span><b>${eur(q)}</b></div><div class="row big"><span>Fica para a escola</span><b class="ok">${eur(b-q)}</b></div>`};v.oninput=p.onchange=r;r()});
+</script></body></html>

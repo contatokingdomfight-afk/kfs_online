@@ -114,7 +114,7 @@ export async function getTreasuryBalances(
     paged((f, t) =>
       filterSchools(supabase.from("Payment").select("id, amount, paymentMethod, paidAt, status, paymentType"), schoolIds)
         .eq("status", "PAID")
-        .eq("paymentType", "TUITION")
+        .in("paymentType", ["TUITION", "EXTRA_SESSION"])
         .order("id")
         .range(f, t)
     ),

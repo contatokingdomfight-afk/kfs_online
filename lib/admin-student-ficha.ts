@@ -126,7 +126,7 @@ export const loadStudentAdminSummary = cache(async function loadStudentAdminSumm
         perWeek,
       };
 
-  const TYPE: Record<string, string> = { TUITION: "Mensalidade", INSURANCE: "Seguro", ENROLLMENT: "Matrícula", EXTRA_SESSION: "Aula avulsa" };
+  const TYPE: Record<string, string> = { TUITION: "Mensalidade", INSURANCE: "Seguro", ENROLLMENT: "Matrícula", EXTRA_SESSION: "Aulas avulsas/personal" };
   const recentPayments = rows.slice(0, 4).map((r) => ({
     id: r.id,
     label: `${TYPE[r.paymentType] ?? r.paymentType}${r.referenceMonth ? ` · ${monthLabelPt(String(r.referenceMonth).slice(0, 7))}` : r.referenceYear ? ` ${r.referenceYear}` : ""}`,

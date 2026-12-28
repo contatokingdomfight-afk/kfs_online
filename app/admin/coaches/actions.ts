@@ -9,6 +9,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { stripe } from "@/lib/stripe/server";
 import { loadModalityOffering, offeredModalities } from "@/lib/school-modalities";
 import { canDecideCoachRequest, normalizeCoachModalityCodes } from "@/lib/coach-access-request";
+import { isPersonalTableMissing, parseSharePct } from "@/lib/personal-training";
 import { sendCoachAccessDecision } from "@/lib/notifications/email";
 
 export type CreateCoachResult = { error?: string };
@@ -558,7 +559,7 @@ export async function rejectCoachAccessRequest(
   return { ok: true };
 }
 
-/** Modalidades que o professor dá numa escola (base da remuneração). Substitui as anteriores dessa escola. */
+/** Modalidades que o professor dá numa escola e percentagem nas aulas personal (base da remuneração). Substitui as anteriores dessa escola. */
 export async function setCoachSchoolModalities(
   _prev: CoachRequestDecisionResult | null,
   formData: FormData
@@ -571,6 +572,8 @@ export async function setCoachSchoolModalities(
   const schoolId = String(formData.get("schoolId") ?? "");
   if (!coachId || !schoolId) return { error: "Pedido inválido." };
   if (!canAccessSchool(await getSchoolScope(), schoolId)) return { error: "Esta escola não é tua." };
+  const sharePct = parseSharePct(String(formData.get("personalSharePct") ?? ""));
+  if (sharePct === undefined) return { error: "Percentagem inválida: usa um valor entre 0 e 100." };
 
   const supabase = createAdminClient();
   const { data: link } = await supabase.from("CoachSchool").select("coachId").eq("coachId", coachId).eq("schoolId", schoolId).maybeSingle();
@@ -587,7 +590,14 @@ export async function setCoachSchoolModalities(
       .insert(codes.map((modalityCode) => ({ coachId, schoolId, modalityCode, createdByUserId: dbUser.id })));
     if (error) return { error: "Não foi possível guardar." };
   }
+  const { error: rateErr } =
+    sharePct === null
+      ? await supabase.from("CoachPersonalRate").delete().eq("coachId", coachId).eq("schoolId", schoolId)
+      : await supabase
+          .from("CoachPersonalRate")
+          .upsert({ coachId, schoolId, sharePct, updatedByUserId: dbUser.id, updatedAt: new Date().toISOString() }, { onConflict: "coachId,schoolId" });
+  if (rateErr && !(sharePct === null && isPersonalTableMissing(rateErr))) return { error: "As modalidades ficaram guardadas, mas a percentagem das aulas personal não." };
   revalidatePath(`/admin/coaches/${coachId}`);
-  revalidatePath("/admin/financeiro/coaches");
+  revalidatePath("/admin/financeiro", "layout");
   return { ok: true };
 }

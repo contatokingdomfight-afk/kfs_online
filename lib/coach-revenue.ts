@@ -7,6 +7,7 @@
  *  - SPLIT_POOL:  % dividida por todos os professores da escola com modalidades de adultos (pack «todas» = 80%);
  *  - FIXED:       € fixos, para o(s) professor(es) da modalidade principal (Kingdom Week = 10 €);
  *  - NONE:        professor não recebe.
+ *  - Aulas personal: % do próprio professor (gravada no pacote) sobre o valor PAGO ÷ 1,23, só para ele.
  * Vários professores na mesma modalidade → partes iguais.
  */
 
@@ -38,7 +39,12 @@ export type TuitionCharge = {
   paidAt: string | null;
   /** Parte do pagamento real (com IVA, já com descontos) que cabe a este aluno; nas famílias divide-se pelo preço de cada plano. */
   amountPaid?: number;
+  /** Pacote de aulas personal: só este professor recebe, com a percentagem fixada no registo. */
+  personal?: { coachId: string; sharePct: number };
 };
+
+/** Os pacotes personal aparecem sempre sob este nome, mesmo que o aluno mude de plano mais tarde. */
+export const PERSONAL_PLAN_RULE: PlanRule = { id: "personal", name: "Aulas personal", price: 0, scope: "NONE", mode: "NONE", value: null };
 
 export type CoachShareLine = {
   key: string;
@@ -51,6 +57,8 @@ export type CoachShareLine = {
   amount: number;
   paid: boolean;
   paidAt: string | null;
+  /** Pacote de aulas personal (mostrado à parte das mensalidades). */
+  personal?: boolean;
 };
 
 export type CoachMonthSummary = {
@@ -79,7 +87,7 @@ export function isKidsModality(code: string): boolean {
 }
 
 function pct(n: number): string {
-  return `${Number.isInteger(n) ? n : n.toFixed(1).replace(".", ",")}%`;
+  return `${String(round2(n)).replace(".", ",")}%`;
 }
 
 /** Modalidades do aluno que contam para o plano (a 2.ª só nos planos de 2 modalidades). */
@@ -99,6 +107,11 @@ export function splitCharge(
   coachModalities: ReadonlyMap<string, ReadonlySet<string>>
 ): { coachId: string; amount: number; rule: string; modalities: string[] }[] {
   const { plan } = charge;
+  if (charge.personal) {
+    const { coachId, sharePct } = charge.personal;
+    const amount = round2((baseWithoutVat(charge.amountPaid ?? 0) * sharePct) / 100);
+    return amount > 0 ? [{ coachId, amount, rule: pct(sharePct), modalities: [] }] : [];
+  }
   const value = plan.value ?? 0;
   if (plan.mode === "NONE" || value <= 0) return [];
   const base = baseWithoutVat(plan.price);
@@ -141,12 +154,13 @@ export function computeCoachMonth(
   coachModalities: ReadonlyMap<string, ReadonlySet<string>>
 ): Map<string, CoachMonthSummary> {
   const out = new Map<string, CoachMonthSummary>();
-  for (const coachId of coachModalities.keys()) {
-    out.set(coachId, { coachId, received: 0, pending: 0, forecast: 0, studentCount: 0, paidStudentCount: 0, pendingStudentCount: 0, lines: [] });
-  }
+  const empty = (coachId: string): CoachMonthSummary => ({ coachId, received: 0, pending: 0, forecast: 0, studentCount: 0, paidStudentCount: 0, pendingStudentCount: 0, lines: [] });
+  for (const coachId of coachModalities.keys()) out.set(coachId, empty(coachId));
   for (const charge of charges) {
     for (const s of splitCharge(charge, coachModalities)) {
-      const sum = out.get(s.coachId)!;
+      // Quem só dá aulas personal pode não ter modalidades definidas.
+      const sum = out.get(s.coachId) ?? empty(s.coachId);
+      out.set(s.coachId, sum);
       sum.lines.push({
         key: charge.key,
         studentId: charge.studentId,
@@ -157,6 +171,7 @@ export function computeCoachMonth(
         amount: s.amount,
         paid: charge.paid,
         paidAt: charge.paidAt,
+        ...(charge.personal ? { personal: true } : {}),
       });
     }
   }
@@ -172,6 +187,18 @@ export function computeCoachMonth(
     sum.lines.sort((a, b) => Number(b.paid) - Number(a.paid) || a.studentName.localeCompare(b.studentName, "pt"));
   }
   return out;
+}
+
+/** Separa o que o professor já ganhou no mês em mensalidades e aulas personal. */
+export function splitPaidLines(lines: readonly CoachShareLine[]) {
+  const paid = lines.filter((l) => l.paid);
+  const sum = (ls: readonly CoachShareLine[]) => round2(ls.reduce((a, l) => a + l.amount, 0));
+  const personal = paid.filter((l) => l.personal);
+  const tuition = paid.filter((l) => !l.personal);
+  return {
+    tuition: { amount: sum(tuition), students: new Set(tuition.map((l) => l.studentId)).size },
+    personal: { amount: sum(personal), packs: personal.length },
+  };
 }
 
 /** Linhas agrupadas por plano + regra, para a tabela «Por plano». */

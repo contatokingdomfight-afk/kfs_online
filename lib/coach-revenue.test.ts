@@ -4,7 +4,9 @@ import {
   computeCoachMonth,
   groupLinesByPlan,
   isKidsModality,
+  PERSONAL_PLAN_RULE,
   splitCharge,
+  splitPaidLines,
   type PlanRule,
   type TuitionCharge,
 } from "./coach-revenue";
@@ -49,6 +51,23 @@ describe("splitCharge (exemplos do Anexo II)", () => {
     // P50 é outro plano com preço de tabela 50 €; o desconto de fidelização sobre P55 não muda P55.price.
     expect(splitCharge(charge(P55, "MUAY_THAI"), school)[0].amount).toBe(17.89);
     expect(splitCharge(charge(P50, "MUAY_THAI"), school)[0].amount).toBe(16.26);
+  });
+
+  it("aulas personal: % do professor sobre o valor pago sem IVA, só para ele", () => {
+    const pack: TuitionCharge = { ...charge(PERSONAL_PLAN_RULE, "MUAY_THAI"), amountPaid: 264, personal: { coachId: "rui", sharePct: 50 } };
+    // Dois professores de Muay Thai: o pacote não se divide.
+    const shared = mods({ rui: ["MUAY_THAI"], ana: ["MUAY_THAI"] });
+    expect(splitCharge(pack, shared)).toEqual([{ coachId: "rui", amount: 107.32, rule: "50%", modalities: [] }]);
+    expect(splitCharge({ ...pack, personal: { coachId: "rui", sharePct: 47.5 } }, shared)[0]).toMatchObject({ amount: 101.95, rule: "47,5%" });
+    expect(splitCharge({ ...pack, amountPaid: 0 }, shared)).toEqual([]);
+  });
+
+  it("aulas personal: professor sem modalidades também entra no mês, separado das mensalidades", () => {
+    const pack: TuitionCharge = { ...charge(PERSONAL_PLAN_RULE, null), key: "a", amountPaid: 264, personal: { coachId: "novo", sharePct: 50 } };
+    const month = computeCoachMonth([pack, { ...pack, key: "b" }, charge(P55, "MUAY_THAI", null, true, "s2")], mods({ rui: ["MUAY_THAI"] }));
+    expect(month.get("novo")?.received).toBe(214.64);
+    expect(splitPaidLines(month.get("novo")!.lines)).toEqual({ tuition: { amount: 0, students: 0 }, personal: { amount: 214.64, packs: 2 } });
+    expect(splitPaidLines(month.get("rui")!.lines)).toEqual({ tuition: { amount: 17.89, students: 1 }, personal: { amount: 0, packs: 0 } });
   });
 
   it("2 modalidades com o mesmo professor: 70% = 45,53 €", () => {

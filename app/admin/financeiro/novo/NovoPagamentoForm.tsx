@@ -12,6 +12,8 @@ import { blurActiveElementBeforeSubmit } from "@/lib/blur-before-form-submit";
 import { formatDecimalAmountInput, parseDecimalAmount } from "@/lib/parse-decimal-amount";
 import { PaymentMethodSelect } from "@/components/admin/PaymentMethodSelect";
 import { VoidLateTuitionForm } from "@/components/admin/VoidLateTuitionForm";
+import { todayYmdLisbon } from "@/lib/lisbon-payment-dates";
+import { PersonalPackForm } from "./PersonalPackForm";
 import { FormLoadingModal } from "@/components/FormLoadingModal";
 
 type Props = {
@@ -236,7 +238,7 @@ export function NovoPagamentoForm({ defaultReferenceMonth, initialRow, urlAmount
         >
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
             <h2 style={{ margin: 0, fontSize: "clamp(16px, 4vw, 18px)", fontWeight: 600, color: "var(--text-primary)" }}>
-              Registar pagamento
+              {selected.personal ? "Registar pacote de aulas personal" : "Registar pagamento"}
             </h2>
             <button type="button" className="btn btn-secondary" style={{ fontSize: 14 }} onClick={clearSelection}>
               ← Escolher outro aluno
@@ -259,7 +261,7 @@ export function NovoPagamentoForm({ defaultReferenceMonth, initialRow, urlAmount
               Plano: {selected.planName ?? "—"}
               {selected.priceMonthly > 0 && <> · Sugestão: {selected.priceMonthly.toFixed(2)} €/mês</>}
             </div>
-            <div style={{ marginTop: 4, color: "var(--text-secondary)" }}>
+            {!selected.personal && <div style={{ marginTop: 4, color: "var(--text-secondary)" }}>
               Mês {referenceMonth}:{" "}
               {selected.existingPayment ? (
                 <>
@@ -269,7 +271,7 @@ export function NovoPagamentoForm({ defaultReferenceMonth, initialRow, urlAmount
               ) : (
                 "sem registo neste mês."
               )}
-            </div>
+            </div>}
             {selected.isPaymentSuspended && (
               <p style={{ margin: "10px 0 0 0", fontSize: 13, color: "var(--danger)", fontWeight: 500 }}>
                 Acesso suspenso por falta de pagamento. Marca este mês como «Pago» para repor o plano do aluno.
@@ -364,6 +366,15 @@ export function NovoPagamentoForm({ defaultReferenceMonth, initialRow, urlAmount
                 </Link>
               )}
             </div>
+          ) : selected.personal ? (
+            <PersonalPackForm
+              key={selected.studentId}
+              studentId={selected.studentId}
+              options={selected.personal.options}
+              defaultCoachId={selected.personal.coachId}
+              defaultAmount={urlAmount}
+              today={todayYmdLisbon()}
+            />
           ) : (
           <form
             action={formAction}

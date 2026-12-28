@@ -8,6 +8,8 @@ import { hasPendingOnboardingPayments } from "@/lib/ensure-onboarding-pending-pa
 import { getFamilyContext } from "@/lib/family-group";
 import { resolvePlanMonthlyTuition, resolveFamilyGroupTitularSuggestedAmount } from "@/lib/family-tuition";
 import { individualLoyaltyDiscount } from "@/lib/loyalty/service";
+import { isPersonalPlan } from "@/lib/kingdom-plans-constants";
+import { loadPersonalCoachOptions, loadStudentPersonalCoaches, type PersonalCoachOption } from "@/lib/personal-training";
 import { tuitionStartMonthFromCreatedAt, isTuitionMonthBeforeEnrollment } from "@/lib/student-tuition-start";
 
 export type StudentPaymentRow = {
@@ -37,6 +39,8 @@ export type StudentPaymentRow = {
   tuitionStartMonth: string;
   /** LATE gerado antes da inscrição — anular, não registar pagamento. */
   isErroneousLate: boolean;
+  /** Plano Personal: regista-se um pacote (com professor) em vez de mensalidade. */
+  personal?: { coachId: string | null; options: PersonalCoachOption[] } | null;
 };
 
 /**
@@ -51,7 +55,7 @@ export async function loadStudentPaymentRows(
 
   const { data: students } = await supabase
     .from("Student")
-    .select("id, userId, planId, suspendedPlanId, paymentSuspendedAt, createdAt")
+    .select("id, userId, planId, schoolId, suspendedPlanId, paymentSuspendedAt, createdAt")
     .in("id", studentIds);
 
   if (!students?.length) return [];
@@ -103,6 +107,15 @@ export async function loadStudentPaymentRows(
   const feesByStudent = new Map(studentIds.map((id, i) => [id, onboardingFeesList[i]]));
   const familyByStudent = new Map(studentIds.map((id, i) => [id, familyContexts[i]]));
 
+  const personalPlanIds = new Set((plans ?? []).filter((p) => isPersonalPlan(p.id, p.name)).map((p) => p.id as string));
+  const personalStudents = students.filter((s) => s.planId && personalPlanIds.has(s.planId as string));
+  const [personalOptions, personalCoach] = personalStudents.length
+    ? await Promise.all([
+        loadPersonalCoachOptions(supabase, [...new Set(personalStudents.map((s) => s.schoolId as string).filter(Boolean))]),
+        loadStudentPersonalCoaches(supabase, personalStudents.map((s) => s.id as string)),
+      ])
+    : [new Map<string, PersonalCoachOption[]>(), new Map<string, string>()];
+
   const rows: StudentPaymentRow[] = [];
   for (const s of students) {
     const u = userById.get(s.userId);
@@ -148,6 +161,10 @@ export async function loadStudentPaymentRows(
       existingPayment,
       tuitionStartMonth,
       isErroneousLate,
+      personal:
+        s.planId && personalPlanIds.has(s.planId as string)
+          ? { coachId: personalCoach.get(s.id) ?? null, options: personalOptions.get(s.schoolId as string) ?? [] }
+          : null,
       isPaymentSuspended: Boolean(row.paymentSuspendedAt && !row.planId && row.suspendedPlanId),
       isFirstPaymentEligible: firstPaymentByStudent.get(s.id) ?? false,
       hasPendingOnboarding: pendingByStudent.get(s.id) ?? false,

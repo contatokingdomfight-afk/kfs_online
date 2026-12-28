@@ -1,3 +1,4 @@
+import { isPersonalTableMissing } from "@/lib/personal-training";
 import { CoachModalitiesEditor, type CoachSchoolModalities } from "./CoachModalitiesEditor";
 import { loadModalityOffering, offeredModalities } from "@/lib/school-modalities";
 import { BACKOFFICE_SCHOOLS_FILTER } from "@/lib/cached-reference-data";
@@ -54,12 +55,17 @@ export default async function AdminCoachEditarPage({ params }: Props) {
   // Modalidades por escola (remuneração): só as escolas do coach que este admin pode gerir.
   const editableSchools = schoolsList.filter((s) => initialSchoolIds.includes(s.id));
   const { data: coachMods } = await supabase.from("CoachModality").select("schoolId, modalityCode").eq("coachId", coachId);
+  const { data: personalRates, error: personalErr } = await supabase.from("CoachPersonalRate").select("schoolId, sharePct").eq("coachId", coachId);
+  // Sem isto, uma falha de leitura mostrava o campo vazio e «Guardar» apagava a percentagem.
+  if (personalErr && !isPersonalTableMissing(personalErr)) throw new Error(personalErr.message);
+  const personalPct = new Map((personalRates ?? []).map((r) => [r.schoolId as string, Number(r.sharePct)]));
   const modalitySchools: CoachSchoolModalities[] = await Promise.all(
     editableSchools.map(async (s) => ({
       schoolId: s.id as string,
       schoolName: (s.name as string) ?? s.id,
       offered: offeredModalities(await loadModalityOffering(supabase, s.id as string), s.id as string).map((m) => ({ code: m.code, name: m.name })),
       selected: (coachMods ?? []).filter((m) => m.schoolId === s.id).map((m) => m.modalityCode as string),
+      personalSharePct: personalPct.get(s.id as string) ?? null,
     }))
   );
 
