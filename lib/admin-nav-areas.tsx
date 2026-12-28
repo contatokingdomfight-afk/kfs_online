@@ -18,6 +18,7 @@ import {
   GraduationCap,
   Handshake,
   Home,
+  KanbanSquare,
   Layers,
   ListChecks,
   Lock,
@@ -90,7 +91,8 @@ export function getAdminNavAreas(t: (key: MessageKey) => string): AdminNavArea[]
       icon: <Home size={I} aria-hidden />,
       mobileIcon: "home",
       items: [
-        { label: "A tratar hoje", href: "/admin/a-tratar", icon: <ListChecks size={I} aria-hidden />, hint: "Pagamentos, seguros, adesões e outros alertas", keywords: "alertas pendentes tarefas" },
+        { label: "A tratar hoje", href: "/admin/a-tratar", icon: <ListChecks size={I} aria-hidden />, hint: "Pagamentos, seguros, adesões e outros alertas", keywords: "alertas pendentes" },
+        { label: "Tarefas", href: "/admin/tarefas", icon: <KanbanSquare size={I} aria-hidden />, hint: "Quadro da equipa: por fazer, em curso e feito", keywords: "tarefas quadro board demandas pendentes kanban" },
         { label: "Relatórios", href: "/admin/dashboard", icon: <BarChart3 size={I} aria-hidden />, hint: "KPIs, alunos, dinheiro e treino", keywords: "dashboard estatisticas kpi graficos" },
         { label: "Notificações", href: "/admin/notificacoes", icon: <Bell size={I} aria-hidden />, keywords: "avisos mensagens" },
       ],

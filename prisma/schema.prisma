@@ -606,3 +606,38 @@ model TribeLike {
   @@unique([postId, userId])
   @@index([postId])
 }
+
+/// Quadro de tarefas do admin (/admin/tarefas). Escola e utilizadores com FK só na base de dados.
+model AdminTask {
+  id              String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  title           String
+  description     String?
+  /// TODO, DOING ou DONE (CHECK na base de dados).
+  status          String    @default("TODO")
+  highPriority    Boolean   @default(false)
+  area            String
+  schoolId        String
+  /// Só o Admin Geral vê.
+  internal        Boolean   @default(false)
+  assigneeUserId  String?
+  dueOn           DateTime? @db.Date
+  doneAt          DateTime? @db.Timestamptz(6)
+  createdByUserId String?
+  createdAt       DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime  @default(now()) @db.Timestamptz(6)
+
+  comments AdminTaskComment[]
+
+  @@index([schoolId, status])
+}
+
+model AdminTaskComment {
+  id           String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  taskId       String
+  task         AdminTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  authorUserId String?
+  body         String
+  createdAt    DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([taskId, createdAt])
+}

@@ -12,7 +12,7 @@ type Props = {
 };
 
 /** Listas e relatórios que se mantêm abertos ao trocar de escola (o resto volta ao início). */
-const STAY_ON = ["/admin/dashboard", "/admin/dashboard/loja-academy", "/admin/documentos-adesao", "/admin/tribo", "/admin/turmas", "/admin/alunos", "/admin/a-tratar"];
+const STAY_ON = ["/admin/dashboard", "/admin/dashboard/loja-academy", "/admin/documentos-adesao", "/admin/tribo", "/admin/turmas", "/admin/alunos", "/admin/a-tratar", "/admin/tarefas"];
 
 /** Seletor de escola no topo do backoffice (Admin Geral, ou staff com mais de uma escola). */
 export function SchoolPicker({ schools, selectedSchoolId, allowAll }: Props) {

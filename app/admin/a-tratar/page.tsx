@@ -1,5 +1,6 @@
 import { filterSchools, getSchoolScope, resolveSchoolParam } from "@/lib/school-scope";
 import Link from "next/link";
+import { Suspense } from "react";
 import type { ReactNode } from "react";
 import { AcceptTrialButton } from "@/app/admin/experimentais/AcceptTrialButton";
 import { ChevronLeft, MessageCircle } from "lucide-react";
@@ -10,6 +11,7 @@ import { loadAdminTodo, type AdminTodoGroup, type AdminTodoItem } from "@/lib/ad
 import { ADMIN_TODO_ORDER, type AdminTodoKind } from "@/lib/admin-todo-rules";
 import { BulkTodoButton, TodoActionButton, WhatsAppSequence } from "./TodoButtons";
 import { confirmOrderPayment } from "@/app/admin/loja/encomendas/actions";
+import { MyTasksToday } from "@/app/admin/tarefas/MyTasksToday";
 import { TONE_COLOR, todoIcon } from "./todo-ui";
 
 export const dynamic = "force-dynamic";
@@ -220,6 +222,10 @@ export default async function AdminATratarPage({ searchParams }: { searchParams:
           <h1 style={{ margin: 0, fontSize: "clamp(22px, 5vw, 26px)", fontWeight: 800 }}>A tratar hoje</h1>
         </div>
       </header>
+
+      <Suspense fallback={null}>
+        <MyTasksToday />
+      </Suspense>
 
       <div className="todo-layout">
         <nav aria-label="Alertas" className="todo-nav">

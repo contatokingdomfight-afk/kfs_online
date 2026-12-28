@@ -105,6 +105,10 @@ export function canAccessAdminPathname(
   if (p.startsWith("/admin/area/") || p.startsWith("/coach/area/")) {
     return access.codes.size > 0;
   }
+  /* Quadro de tarefas: toda a equipa de admin; a página e as ações filtram por escola (lib/admin-tasks.ts). */
+  if (p === "/admin/tarefas") {
+    return access.codes.size > 0;
+  }
   if (p === "/coach" || p === "/coach/") {
     return access.codes.size > 0;
   }
