@@ -49,6 +49,8 @@ const publicPaths = [
   "/opengraph-image",
   "/robots.txt",
   "/sitemap.xml",
+  /** Verificação do site na Google Search Console. */
+  "/google9cb39fea2914bcd5.html",
   "/diagnostico-sessao",
 ];
 
