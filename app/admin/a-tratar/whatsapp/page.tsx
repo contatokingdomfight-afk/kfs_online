@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { AdminConfigMissing } from "@/components/AdminConfigMissing";
 import { loadAdminTodo } from "@/lib/admin-todo";
-import { TODO_EMAIL_DAYS, todoItemId } from "@/lib/admin-todo-email";
+import { todoItemId } from "@/lib/admin-todo-email";
 import { ADMIN_TODO_ORDER, type AdminTodoKind } from "@/lib/admin-todo-rules";
 import { hasAdminPermission } from "@/lib/permissions/assert";
 import { getSchoolScope } from "@/lib/school-scope";
@@ -10,7 +10,7 @@ import { getAdminClientOrNull } from "@/lib/supabase/admin";
 export const dynamic = "force-dynamic";
 
 /**
- * Passagem do e-mail semanal para o WhatsApp: o e-mail só leva o id do item; o telefone e a
+ * Passagem dos e-mails «A tratar» para o WhatsApp: o e-mail só leva o id do item; o telefone e a
  * mensagem são lidos aqui, já com login, permissão e escola verificados. Não envia nada.
  */
 export default async function TodoWhatsAppPage({ searchParams }: { searchParams: Promise<{ tipo?: string; id?: string }> }) {
@@ -27,7 +27,7 @@ export default async function TodoWhatsAppPage({ searchParams }: { searchParams:
   const schoolIds: (string | null)[] = scope.kind === "network" ? [null] : scope.kind === "school" ? scope.schoolIds : [];
   let target: string | null = null;
   for (const schoolId of schoolIds) {
-    const groups = await loadAdminTodo(result.client, schoolId, { upcomingDays: TODO_EMAIL_DAYS });
+    const groups = await loadAdminTodo(result.client, schoolId);
     const item = groups.find((g) => g.kind === kind)?.items.find((it) => todoItemId(it) === id);
     if (item) {
       target = item.whatsappUrl;

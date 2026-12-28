@@ -1,8 +1,14 @@
 import type { AdminTodoGroup, AdminTodoItem } from "@/lib/admin-todo";
 import type { AdminTodoKind } from "@/lib/admin-todo-rules";
 
-/** O e-mail é semanal: o que está para breve cobre a semana toda. */
-export const TODO_EMAIL_DAYS = 7;
+export type TodoEmailCadence = "diario" | "semanal";
+
+/** Perdem o sentido se chegarem tarde: saem todos os dias. Os restantes saem à segunda. */
+const DAILY = new Set<AdminTodoKind>(["confirmar", "aniversarios", "vencer", "semana"]);
+
+export function todoEmailCadence(kind: AdminTodoKind): TodoEmailCadence {
+  return DAILY.has(kind) ? "diario" : "semanal";
+}
 
 /** Dados de saúde: no e-mail vai só o número, sem nomes. */
 const COUNT_ONLY = new Set<AdminTodoKind>(["pausas", "carga", "fisicas"]);
@@ -33,11 +39,9 @@ const NOUN: Record<AdminTodoKind, [string, string]> = {
   experimentais: ["pessoa", "pessoas"],
 };
 
-/** Resumos próprios do e-mail (janela de 7 dias, ou sem referência a saúde). */
+/** Resumos próprios do e-mail (aniversários só do dia; pausas sem referência a saúde). */
 const SUMMARY: Partial<Record<AdminTodoKind, string>> = {
-  vencer: "Vencem nos próximos 7 dias",
-  aniversarios: "Fazem anos nos próximos 7 dias. Envia os parabéns no próprio dia.",
-  confirmar: "Aulas experimentais dos próximos 7 dias",
+  aniversarios: "Fazem anos hoje",
   pausas: "Acompanhar quem está em pausa e quem regressou",
 };
 
@@ -85,10 +89,10 @@ const BTN = "display:inline-block;padding:11px 16px;border-radius:8px;font-size:
 
 export type TodoEmail = { kind: AdminTodoKind; count: number; subject: string; html: string; text: string };
 
-/** Um e-mail por assunto com itens por tratar. Sem telefones: o WhatsApp abre através da plataforma. */
-export function buildTodoEmails(groups: AdminTodoGroup[], origin: string): TodoEmail[] {
+/** Um e-mail por assunto desse ritmo com itens por tratar. Sem telefones: o WhatsApp abre através da plataforma. */
+export function buildTodoEmails(groups: AdminTodoGroup[], origin: string, cadence: TodoEmailCadence): TodoEmail[] {
   return groups
-    .filter((g) => g.items.length > 0)
+    .filter((g) => g.items.length > 0 && todoEmailCadence(g.kind) === cadence)
     .map((g) => {
       const n = g.items.length;
       const count = `${n} ${NOUN[g.kind][n === 1 ? 0 : 1]}`;
