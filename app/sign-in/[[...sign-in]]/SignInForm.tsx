@@ -13,7 +13,7 @@ import { isEmailNotConfirmedError } from "@/lib/auth/email-confirmation";
 import { translateAuthErrorMessage } from "@/lib/auth/auth-error-messages";
 import { TurnstileWidget, captchaOptions, turnstileEnabled } from "@/components/TurnstileWidget";
 import { getTranslations } from "@/lib/i18n";
-import { BRAND_LOGO_SVG } from "@/lib/brand";
+import { BRAND_LOGO_PNG } from "@/lib/brand";
 import type { Locale } from "@/lib/i18n";
 
 export function SignInForm() {
@@ -125,10 +125,10 @@ export function SignInForm() {
         <Link href="/" aria-label="Kingdom Fight School" className="mx-auto mb-3 block" style={{ width: "min(34vw, 140px, 17dvh)" }}>
           {/* eslint-disable-next-line @next/next/no-img-element -- logo estático */}
           <img
-            src={BRAND_LOGO_SVG}
+            src={BRAND_LOGO_PNG}
             alt="Kingdom Fight School"
-            width={780}
-            height={878}
+            width={1024}
+            height={1024}
             style={{ width: "100%", height: "auto", display: "block" }}
           />
         </Link>
