@@ -475,6 +475,33 @@ export async function sendFinancialWeeklyAlertToAdmin(
   }
 }
 
+/**
+ * E-mails semanais «A tratar», um por assunto, num só pedido ao Resend.
+ * Só envia para TODO_WEEKLY_EMAIL: sem esta variável não sai nada (sem endereço alternativo, de propósito).
+ */
+export async function sendWeeklyTodoEmails(
+  emails: { subject: string; html: string; text: string }[],
+  weekId: string
+): Promise<{ sent: number; skipped?: string; error?: string }> {
+  const apiKey = process.env.RESEND_API_KEY;
+  const to = process.env.TODO_WEEKLY_EMAIL?.trim();
+  if (!apiKey) return { sent: 0, skipped: "RESEND_API_KEY não definida" };
+  if (!to) return { sent: 0, skipped: "TODO_WEEKLY_EMAIL não definida" };
+  if (emails.length === 0) return { sent: 0 };
+  try {
+    const { Resend } = await import("resend");
+    const { error } = await new Resend(apiKey).batch.send(
+      emails.map((e) => ({ from: getFrom(), to: [to], subject: e.subject, text: e.text, html: wrapTransactionalEmail(e.html) })),
+      // Se o cron repetir no mesmo dia, o Resend não volta a enviar.
+      { idempotencyKey: `a-tratar-${weekId}` }
+    );
+    if (error) return { sent: 0, error: String(error.message ?? error) };
+    return { sent: emails.length };
+  } catch (e) {
+    return { sent: 0, error: e instanceof Error ? e.message : "Erro ao enviar email." };
+  }
+}
+
 function escapeHtml(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
