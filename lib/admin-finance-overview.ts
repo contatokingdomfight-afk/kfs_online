@@ -3,7 +3,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { currentReferenceMonthLisbon } from "@/lib/lisbon-payment-dates";
-import { getRevenueBreakdown } from "@/lib/admin-revenue-breakdown";
+import { getRevenueBreakdown, sumPaidInMonth } from "@/lib/admin-revenue-breakdown";
 import type { ExpenseCategory } from "@/lib/retail/constants";
 import type { FinancePaymentMethod } from "@/lib/finance-payment-method";
 import type { CashDepositRow } from "@/lib/cash-balance";
@@ -22,13 +22,12 @@ export type FinancialExpenseRow = {
   paymentMethod: FinancePaymentMethod | null;
 };
 
-function monthDateBounds(yyyyMm: string): { start: string; end: string; endExclusiveIso: string } {
+function monthDateBounds(yyyyMm: string): { start: string; end: string } {
   const [y, m] = yyyyMm.split("-").map(Number);
   const lastDay = new Date(y, m, 0).getDate();
   const start = `${yyyyMm}-01`;
   const end = `${yyyyMm}-${String(lastDay).padStart(2, "0")}`;
-  const endNext = new Date(y, m, 1);
-  return { start, end, endExclusiveIso: endNext.toISOString() };
+  return { start, end };
 }
 
 /**
@@ -48,11 +47,11 @@ function countActiveStudents(
 export type FinanceiroOverview = {
   referenceMonth: string;
   activeStudents: number;
-  /** Mensalidades PAID com referenceMonth = mês corrente. */
+  /** Mensalidades recebidas no mês (paidAt), sejam ou não desse mês. */
   revenueTuitionMonth: number;
-  /** Matrícula + seguro PAID registados no mês (createdAt). */
+  /** Matrícula + seguro recebidos no mês (paidAt). */
   revenueOnboardingMonth: number;
-  /** Soma das duas (caixa total de pagamentos de alunos no mês). */
+  /** Tudo o que entrou no mês: as duas + aulas avulsas, cursos, eventos, loja e receitas manuais. */
   revenueCurrentMonth: number;
   expensesCurrentMonth: number;
   /** Soma das despesas com data no mês e kind FIXED. */
@@ -81,7 +80,7 @@ export async function getFinanceiroOverview(
     referenceMonthOverride && /^\d{4}-\d{2}$/.test(referenceMonthOverride)
       ? referenceMonthOverride
       : currentReferenceMonthLisbon(new Date());
-  const { start, end, endExclusiveIso } = monthDateBounds(referenceMonth);
+  const { start, end } = monthDateBounds(referenceMonth);
   const base: FinanceiroOverview = {
     referenceMonth,
     activeStudents: 0,
@@ -191,52 +190,26 @@ export async function getFinanceiroOverview(
     };
   }
   const activeStudents = countActiveStudents(students ?? []);
-  const studentIds = (students ?? []).map((s) => (s as { id: string }).id);
-
-  let revenueTuitionMonth = 0;
-  let revenueOnboardingMonth = 0;
-  if (studentIds.length > 0) {
-    const [{ data: tuitionPayments, error: tuitionErr }, { data: onboardingPayments, error: onboardingErr }] =
-      await Promise.all([
-        supabase
-          .from("Payment")
-          .select("amount")
-          .eq("status", "PAID")
-          .eq("paymentType", "TUITION")
-          .in("studentId", studentIds)
-          .eq("referenceMonth", referenceMonth),
-        supabase
-          .from("Payment")
-          .select("amount")
-          .eq("status", "PAID")
-          .in("paymentType", ["ENROLLMENT", "INSURANCE"])
-          .in("studentId", studentIds)
-          .gte("createdAt", `${start}T00:00:00.000Z`)
-          .lt("createdAt", endExclusiveIso),
-      ]);
-
-    const payErr = tuitionErr ?? onboardingErr;
-    if (payErr) {
-      return {
-        ...base,
-        activeStudents,
-        allExpenses: all,
-        expensesCurrentMonth,
-        expensesFixedMonth,
-        expensesVariableMonth,
-        balanceCurrentMonth: 0 - expensesCurrentMonth,
-        expensesError,
-        overviewError: payErr.message,
-      };
-    }
-
-    for (const p of tuitionPayments ?? []) {
-      revenueTuitionMonth += Number((p as { amount: string | number }).amount);
-    }
-    for (const p of onboardingPayments ?? []) {
-      revenueOnboardingMonth += Number((p as { amount: string | number }).amount);
-    }
+  const [tuitionPaid, onboardingPaid] = await Promise.all([
+    sumPaidInMonth(supabase, referenceMonth, ["TUITION"], schoolIds),
+    sumPaidInMonth(supabase, referenceMonth, ["ENROLLMENT", "INSURANCE"], schoolIds),
+  ]);
+  const payErr = tuitionPaid.error ?? onboardingPaid.error;
+  if (payErr) {
+    return {
+      ...base,
+      activeStudents,
+      allExpenses: all,
+      expensesCurrentMonth,
+      expensesFixedMonth,
+      expensesVariableMonth,
+      balanceCurrentMonth: 0 - expensesCurrentMonth,
+      expensesError,
+      overviewError: payErr,
+    };
   }
+  const revenueTuitionMonth = tuitionPaid.total;
+  const revenueOnboardingMonth = onboardingPaid.total;
 
   const revenueBreakdown = await getRevenueBreakdown(supabase, referenceMonth, schoolIds);
   const revenueFromSources = revenueBreakdown.error ? 0 : revenueBreakdown.total;

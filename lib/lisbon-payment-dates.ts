@@ -74,6 +74,16 @@ export function previousReferenceMonthLisbon(now: Date): string {
   return `${py}-${pad2(pm)}`;
 }
 
+/** Início do mês e início do mês seguinte em Lisboa, em ISO (para filtrar datas com hora: `>= startIso` e `< endExclusiveIso`). */
+export function lisbonMonthBoundsIso(month: string): { startIso: string; endExclusiveIso: string } {
+  const [y, m] = month.split("-").map(Number);
+  const next = m === 12 ? `${y + 1}-01` : `${y}-${pad2(m + 1)}`;
+  return {
+    startIso: toDate(`${month}-01T00:00:00.000`, { timeZone: LISBON_TZ }).toISOString(),
+    endExclusiveIso: toDate(`${next}-01T00:00:00.000`, { timeZone: LISBON_TZ }).toISOString(),
+  };
+}
+
 /** Data civil de hoje em Lisboa (YYYY-MM-DD). */
 export function todayYmdLisbon(now: Date = new Date()): string {
   return formatInTimeZone(now, LISBON_TZ, "yyyy-MM-dd");

@@ -65,7 +65,7 @@ export default async function AdminFinanceiroReceberPage({ searchParams }: { sea
       <FinanceKpis>
         <FinanceKpi label="Por receber" value={eur(toReceive)} sub={`${items.length} ${items.length === 1 ? "pagamento" : "pagamentos"}`} />
         <FinanceKpi label="Em atraso" value={eur(lateTotal)} sub={`${lateStudents} ${lateStudents === 1 ? "aluno" : "alunos"}${notGenerated > 0 ? ` · ${eur(notGenerated)} ainda sem cobrança criada` : " · já passou o dia de pagamento"}`} dot="neg" valueTone={lateTotal > 0 ? "neg" : undefined} />
-        <FinanceKpi label={`Recebido em ${monthLabelPt(referenceMonth)}`} value={eur(overview.revenueCurrentMonth)} sub="mensalidades, seguros e matrículas" dot="pos" valueTone="pos" />
+        <FinanceKpi label={`Recebido em ${monthLabelPt(referenceMonth)}`} value={eur(overview.revenueCurrentMonth)} sub="mensalidades, seguros, matrículas e loja" dot="pos" valueTone="pos" />
       </FinanceKpis>
 
       {autoActive.length || autoOverdue ? (
