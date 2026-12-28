@@ -2,18 +2,15 @@
 
 import { revalidatePath } from "next/cache";
 import { getCurrentDbUser } from "@/lib/auth/get-current-user";
-import { adminPermissionError } from "@/lib/permissions/assert";
 import { schoolAccessErrorForStudent } from "@/lib/school-scope";
 import { getAdminClientOrNull } from "@/lib/supabase/admin";
+import { canConfirmStory } from "@/lib/fighter/arena/story-access.server";
 import { storyChallenge } from "@/lib/fighter/arena/story";
 import { saveChallengeDone } from "@/lib/fighter/arena/story.server";
 
 async function guard(): Promise<{ error?: string; userId?: string }> {
   const dbUser = await getCurrentDbUser();
-  // Modo História em teste: só admins.
-  if (!dbUser || dbUser.role !== "ADMIN") return { error: "Só os admins podem confirmar desafios (Modo História em teste)." };
-  const permErr = await adminPermissionError("admin:alunos:write");
-  if (permErr) return { error: permErr };
+  if (!dbUser || !(await canConfirmStory())) return { error: "Não autorizado." };
   return { userId: dbUser.id };
 }
 

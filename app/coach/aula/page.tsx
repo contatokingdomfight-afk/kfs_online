@@ -1,5 +1,5 @@
 import { getSchoolScope, scopedSchoolIds, filterSchools } from "@/lib/school-scope";
-import { canSeeStory } from "@/lib/fighter/arena/story-access.server";
+import { canConfirmStory } from "@/lib/fighter/arena/story-access.server";
 import { loadPhysicalLogsOn, loadPhysicalStudentInfo, loadSchoolExercises } from "@/lib/physical-training/logs.server";
 import type { CustomExercise } from "@/lib/physical-training/exercises";
 import { loadPendingChallenges } from "@/lib/fighter/arena/story.server";
@@ -152,7 +152,7 @@ export default async function CoachAulaPage({
     if (present.length > 0) {
       const ids = present.map((s) => s.studentId);
       const [info, existing, custom] = await Promise.all([loadPhysicalStudentInfo(ids, adminSupabase), loadPhysicalLogsOn(ids, occurrenceYmd, adminSupabase), loadSchoolExercises(selectedLesson.schoolId, adminSupabase)]);
-      storyPending = (await canSeeStory()) ? await loadPendingChallenges({ schoolIds: null, studentIds: ids }).catch(() => []) : [];
+      storyPending = (await canConfirmStory()) ? await loadPendingChallenges({ schoolIds: null, studentIds: ids }).catch(() => []) : [];
       physical = {
         students: present.map((s) => ({ studentId: s.studentId, name: s.name ?? s.email, age: info[s.studentId]?.age ?? null, sex: info[s.studentId]?.sex ?? null })),
         existing,

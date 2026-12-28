@@ -166,7 +166,7 @@ Cada fase acaba com teu teste, `npm run verificar` e o teu OK antes do push.
 - **Arena:** todos os alunos têm o boneco e as regras novas. Para voltar aos antigos: `newSprites = false` nos parâmetros de `ArenaGame`.
 - **Avatar:** `PixelFighter` manteve o nome, mas desenha o mesmo boneco do combate, em SVG (`vector/svg.ts`). Muda de uma vez no perfil, no armário, no início, no coach, na cerimónia do grau e nos cartões da Arena.
 - As técnicas de assinatura continuam marcadas no avatar com riscos amarelos.
-- **Modo História:** continua só para admins; abre-se em `story-access.server.ts`.
+- **Modo História:** aberto a todos os alunos a 2026-12-28 (`story-access.server.ts`). Os professores confirmam os desafios em «Desafios da história» ou na página da aula.
 - O código dos bonecos antigos fica até a versão nova estar estável no site.
 
 ## Riscos
