@@ -20,6 +20,7 @@ import { TodayTrialClassesHighlight } from "@/components/TodayTrialClassesHighli
 import { AdminTodoSummary } from "./dashboard/AdminTodoSummary";
 import { AdminHojeToday } from "./AdminHojeToday";
 import { LimitedHomeShortcuts } from "./LimitedHomeShortcuts";
+import { MyTasksToday } from "./tarefas/MyTasksToday";
 import { ShopAcademyTodayCard } from "./ShopAcademyTodayCard";
 
 export const dynamic = "force-dynamic";
@@ -71,6 +72,10 @@ export default async function AdminHojePage({ searchParams }: { searchParams: Se
       <div className="admin-mobile-only">
         <AdminNavSearch items={searchItems} />
       </div>
+
+      <Suspense fallback={null}>
+        <MyTasksToday />
+      </Suspense>
 
       {full ? (
         <Suspense fallback={<div className="card" style={{ minHeight: 160 }} aria-busy="true" />}>
