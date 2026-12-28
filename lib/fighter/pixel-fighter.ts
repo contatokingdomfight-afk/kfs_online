@@ -26,6 +26,8 @@ export type FighterLook = {
   beltColor?: string;
   /** Acessórios dos mestres do Modo História (chapéu, máscara, capa…). */
   extras?: LookExtra[];
+  /** Corpo feminino, com top (só no boneco em vetor). */
+  female?: boolean;
 };
 
 /** Acessório desenhado por cima (ou por trás) do lutador. */

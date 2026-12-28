@@ -16,6 +16,7 @@ import { getTreasuryBalances } from "@/lib/cash-balance";
 import { formatEur } from "@/lib/finance/format";
 import { FinanceKpi, FinanceKpis, FinanceSection } from "../_components/FinanceUi";
 import { CoachPayoutsSection, loadCoachPayouts } from "../coaches/CoachPayoutsSection";
+import { StatementImport } from "./StatementImport";
 
 export const dynamic = "force-dynamic";
 
@@ -100,6 +101,7 @@ export default async function AdminFinanceiroPagarPage({ searchParams }: { searc
           {feesThisMonth.length === 1 ? "pagamento" : "pagamentos"} online) — lançadas sozinhas, veem-se no Extrato.
         </p>
       )}
+      <StatementImport />
       <QuickExpensePanel
         defaultDate={todayYmd}
         recent={recent}

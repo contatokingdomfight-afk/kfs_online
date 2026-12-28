@@ -17,6 +17,7 @@
 .wrap * { box-sizing: border-box; }
 .stage { position: relative; width: 100%; aspect-ratio: 16 / 9; max-width: 100%; container-type: inline-size; margin: 0 auto; overflow: hidden; }
 .canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.smooth { image-rendering: auto; }
 .pix { font-family: var(--font-pixel), ui-monospace, monospace; }
 
 /* Ecrã inteiro (real ou simulado) e ecrãs de toque: o palco encaixa pela altura */
@@ -79,7 +80,13 @@
 .panel p { font-size: 1.45cqw; color: #8a93a8; line-height: 1.5; margin: 0 0 1.2cqw; }
 .panel p b { color: #e8ebf2; }
 .keys { display: flex; flex-wrap: wrap; gap: .8cqw 1.6cqw; justify-content: center; font-size: 1.25cqw; color: #8a93a8; margin: 0 0 1.6cqw; }
-.keys kbd { font: 1cqw var(--font-pixel), ui-monospace, monospace; border: 1px solid #475569; border-bottom-width: 3px; border-radius: 4px; padding: .3cqw .6cqw; color: #e8ebf2; margin-right: .4cqw; }
+.adv { font-size: 1.3cqw; line-height: 1.45; color: #cbd5e1; margin: 0 auto 1.4cqw; text-align: left; max-width: 74cqw; }
+.adv table { width: 100%; border-collapse: collapse; margin-bottom: .8cqw; }
+.adv th, .adv td { padding: .25cqw .8cqw; border-bottom: 1px solid #334155; font-weight: 400; }
+.adv thead th { color: #8a93a8; }
+.adv ul { list-style: none; margin: 0; padding: 0; }
+.adv b { color: #fde047; }
+.adv kbd, .keys kbd { font: 1cqw var(--font-pixel), ui-monospace, monospace; border: 1px solid #475569; border-bottom-width: 3px; border-radius: 4px; padding: .3cqw .6cqw; color: #e8ebf2; margin-right: .4cqw; }
 .row { display: flex; gap: 1cqw; justify-content: center; flex-wrap: wrap; }
 .btn { font: 700 1.5cqw Inter, system-ui, sans-serif; padding: 1.1cqw 2cqw; border-radius: .9cqw; border: 1px solid #262d3d; background: #1b2130; color: #e8ebf2; cursor: pointer; text-decoration: none; display: inline-block; }
 .pri { background: #f97316; border-color: #f97316; color: #111; }

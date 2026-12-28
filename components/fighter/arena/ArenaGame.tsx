@@ -22,6 +22,9 @@ import { ARENA_MODALITIES, modalityLook, modalitySpecial, type ArenaAiProfile, t
 import { STAGES, STORY_STAGES, createStage, type StageId } from "@/lib/fighter/arena/stages";
 import { HD_IDLE_B, HD_POSES, SK_CX, SK_FOOT, SK_H, SK_HD_R, SK_HD_SCALE, SK_SCALE, SK_W, buildSkeletonPoses, drawSkeletonFighter, exprOf, lerpJoints } from "@/lib/fighter/arena/skeleton";
 import { ArenaAudio } from "@/lib/fighter/arena/sound";
+import { NO_WEAKNESS_TIP } from "@/lib/fighter/arena/story-styles";
+import { VectorAnimator } from "@/lib/fighter/arena/vector/animator";
+import { drawVectorFighter, drawVectorShadow, drawVectorStar, drawVectorTrail, vectorLook } from "@/lib/fighter/arena/vector/draw";
 import { engineTechLevels } from "@/lib/fighter/arena/techniques";
 import { BRAND_EMBLEM_HEADER } from "@/lib/brand";
 import { PixelFighter } from "@/components/fighter/PixelFighter";
@@ -75,7 +78,9 @@ const KEYMAP: Record<string, ArenaMoveName | "left" | "right" | "block" | "jump"
  * Poses do lutador. Boneco novo (por esqueleto, ver skeleton.ts: grelha 64×50 a ×2) ou o boneco de
  * sempre (grelha 32×25 a ×4). Por agora o novo só aparece aos admins (em teste com o Modo História).
  */
-type SpriteKind = "old" | "skeleton" | "hd";
+type SpriteKind = "old" | "skeleton" | "hd" | "vector";
+/** Boneco do Modo História: em vetor (2026-12-28). Para voltar ao boneco HD em píxeis, trocar por "hd". */
+const STORY_SPRITES = "vector" as SpriteKind;
 function poseCanvases(look: ArenaFighterSetup["look"], kind: SpriteKind): Record<PoseName, HTMLCanvasElement> {
   const grids = kind === "old" ? buildPoses(look) : buildSkeletonPoses(look, kind === "hd" ? SK_HD_R : 1);
   const out = {} as Record<PoseName, HTMLCanvasElement>;
@@ -160,12 +165,14 @@ async function lockLandscape(): Promise<boolean> {
 /** Repetição do KO: últimos ~3 s do combate (15 imagens/s), guardados numa roda de canvases. */
 const REPLAY_FPS = 15;
 const REPLAY_FRAMES = 45;
+/** Boneco em vetor: imagens um pouco maiores (o canvas do jogo tem o dobro da resolução). */
+const REPLAY_VECTOR = 4 / 3;
 type Replay = { frames: HTMLCanvasElement[]; next: number; count: number; frozen: boolean; lastAt: number };
 const newReplay = (): Replay => ({ frames: [], next: 0, count: 0, frozen: false, lastAt: 0 });
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Monta um vídeo curto (normal + câmara lenta + cartão final) para partilhar. Devolve null se o browser não deixar. */
-async function buildKoVideo(rp: Replay, title: string, sub: string, font: string): Promise<File | null> {
+async function buildKoVideo(rp: Replay, title: string, sub: string, font: string, smooth = false): Promise<File | null> {
   if (typeof MediaRecorder === "undefined") return null;
   const c = document.createElement("canvas");
   c.width = 960; c.height = 540;
@@ -176,7 +183,7 @@ async function buildKoVideo(rp: Replay, title: string, sub: string, font: string
   if (n < 10) return null;
   const ordered = Array.from({ length: n }, (_, i) => rp.frames[(rp.next - n + i + REPLAY_FRAMES) % REPLAY_FRAMES]);
   const x = c.getContext("2d")!;
-  x.imageSmoothingEnabled = false;
+  x.imageSmoothingEnabled = smooth;
   const label = (big: string, small: string) => {
     x.textAlign = "center";
     x.font = `36px ${font}`; x.fillStyle = "#000"; x.fillText(big, 483, 83); x.fillStyle = "#fde047"; x.fillText(big, 480, 80);
@@ -211,7 +218,42 @@ function coachTip(st: ArenaResult["stats"]): string {
   return "boa gestão do combate! Usa mais o teu golpe especial para afastar o adversário quando ele pressiona.";
 }
 
+/** Golpes por distância e direção, e defesas (regras avançadas do Modo História). */
+function AdvancedHelp({ muaythai, touch }: { muaythai: boolean; touch: boolean }) {
+  const key = (k: string, name: string) => (touch ? name : k);
+  const moves: [string, string, string, string][] = [
+    [key("U", "JAB"), "Jab", "Cotovelada", "◀ giratório de braço"],
+    [key("I", "DIRETO"), "Direto", "Cotovelada ascendente", "◀ cotovelada giratória"],
+    [key("J", "FRENTE"), "Teep", "Joelhada", "◀ giratório ao corpo"],
+    [key("K", "TRÁS"), "Chute médio", "Low kick", "▶ alto · ◀ giratório à cabeça"],
+    [key("O", "AGARRAR"), "Clinch", "Clinch", "▶ rasteira"],
+  ];
+  const def = key("S", "DEF");
+  return (
+    <div className={s.adv}>
+      {muaythai && (
+        <table>
+          <thead><tr><th>Botão</th><th>Normal</th><th>Colado</th><th>Com direção</th></tr></thead>
+          <tbody>{moves.map(([k, ...cells]) => <tr key={k}><th scope="row"><kbd>{k}</kbd></th>{cells.map((x, i) => <td key={i}>{x}</td>)}</tr>)}</tbody>
+        </table>
+      )}
+      <ul>
+        <li><b>Defesa perfeita:</b> toca em <kbd>{def}</kbd> quando o «!» fica azul. Não perdes vida.</li>
+        <li><b>Esquiva:</b> <kbd>{def}</kbd> + ◀ para trás, <kbd>{def}</kbd> + ▶ por baixo dos golpes à cabeça.</li>
+        {muaythai && <li><b>Agarrar a perna:</b> <kbd>{key("O", "AGARRAR")}</kbd> quando vem um chute médio.</li>}
+        <li><b>Contra-ataque:</b> ataca logo a seguir a uma boa defesa: +50% de dano.</li>
+        <li>▶ é para o lado do adversário, ◀ é para longe dele.{touch ? "" : " Setas para andar, ↑ salta, L é o especial."}</li>
+      </ul>
+    </div>
+  );
+}
+
 export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish, exitHref, nextHref, nextLabel, defaultStage = "kingdom", specialChoices: allChoices, defaultModality = "muaythai", training = false, focus = null, extraStages = [], story = false, rage = false, newSprites = false }: Props) {
+  // Boneco HD ou em vetor só no Modo História (e, por agora, só para quem vê o boneco novo: admins).
+  const kind: SpriteKind = !newSprites ? "old" : story ? STORY_SPRITES : "skeleton";
+  const vector = kind === "vector";
+  /** Píxeis do canvas por píxel de jogo (o motor conta sempre em 480×270). */
+  const res = vector ? 2 : 1;
   // Cada lutador na sua modalidade: o aluno escolhe a dele, independente da do adversário.
   const [playerMod, setPlayerMod] = useState<ArenaModality>(defaultModality);
   const fighter: ArenaFighterSetup = {
@@ -302,6 +344,7 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
     if (screen !== "start") return;
     const ctx = canvasRef.current?.getContext("2d");
     if (!ctx) return;
+    ctx.setTransform(res, 0, 0, res, 0, 0);
     ctx.imageSmoothingEnabled = false;
     const stage = createStage(stageId, schoolName, getEmblem());
     let raf = 0, t = 0;
@@ -309,7 +352,7 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
     const tick = () => { t++; stage.draw(ctx, t); raf = requestAnimationFrame(tick); };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [screen, stageId, schoolName]);
+  }, [screen, stageId, schoolName, res]);
   const finishRef = useRef(onFinish);
   finishRef.current = onFinish;
   const sendResult = (r: ArenaResult) => {
@@ -360,10 +403,10 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
         const rp = replayRef.current;
         if (r.won && rp.frozen) {
           setKoVideo("busy");
-          buildKoVideo(rp, "KO!", `${fighter.name.toUpperCase()} vs ${opponent.name.toUpperCase()}`, pixel.style.fontFamily).then(setKoVideo).catch(() => setKoVideo(null));
+          buildKoVideo(rp, "KO!", `${fighter.name.toUpperCase()} vs ${opponent.name.toUpperCase()}`, pixel.style.fontFamily, vector).then(setKoVideo).catch(() => setKoVideo(null));
         } else setKoVideo(null);
       },
-    }, { training, focus, rage });
+    }, { training, focus, rage, advanced: vector });
     engineRef.current = engine;
     audioRef.current?.startMusic();
     const onVisibility = () => {
@@ -371,9 +414,12 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
       else if (engine.phase !== "victory" && engine.phase !== "end") audioRef.current?.startMusic();
     };
     document.addEventListener("visibilitychange", onVisibility);
-    // Boneco HD só no Modo História (e, por agora, só para quem vê o boneco novo: admins).
-    const kind: SpriteKind = !newSprites ? "old" : story ? "hd" : "skeleton";
-    const poses = { p: poseCanvases(fighter.look, kind), c: poseCanvases(opponent.look, kind) };
+    // O boneco em vetor desenha-se em cada quadro; os outros são imagens preparadas à partida.
+    const poses = vector ? null : { p: poseCanvases(fighter.look, kind), c: poseCanvases(opponent.look, kind) };
+    const vec = vector ? {
+      p: { anim: new VectorAnimator("p"), look: vectorLook(fighter.look), flash: vectorLook(fighter.look, true) },
+      c: { anim: new VectorAnimator("c"), look: vectorLook(opponent.look), flash: vectorLook(opponent.look, true) },
+    } : null;
     const { PX, PW, PH, FOOT } = poseGeometry(kind);
     // Boneco HD: quadros intermédios nos golpes (meio caminho entre guarda, preparação e golpe), desenhados quando precisos.
     const looks = { p: { ...fighter.look, aura: null, limbs: [] }, c: { ...opponent.look, aura: null, limbs: [] } };
@@ -404,7 +450,16 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
       return rt < rr * 0.35 ? tween(f.side, pose, wind) : rt > rr * 0.75 ? tween(f.side, wind, "idle") : null;
     };
     const stage = createStage(stageId, schoolName, getEmblem());
+    // Boneco em vetor: o cenário desenha-se à parte, na resolução dele, e só depois se amplia (muito mais leve).
+    const back = vector ? document.createElement("canvas") : null;
+    if (back) { back.width = ARENA_W; back.height = 270; }
+    const backCtx = back?.getContext("2d") ?? null;
+    if (backCtx) backCtx.imageSmoothingEnabled = false;
+    // Telemóvel lento: se os quadros não acompanham, o canvas passa para metade da resolução.
+    let slow = 0, light = false;
+    if (vector) { canvasRef.current!.width = ARENA_W * res; canvasRef.current!.height = 270 * res; }
     const ctx = canvasRef.current!.getContext("2d")!;
+    ctx.setTransform(res, 0, 0, res, 0, 0);
     ctx.imageSmoothingEnabled = false;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const pixelFamily = pixel.style.fontFamily;
@@ -432,7 +487,31 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
       ctx.fillStyle = "#fde047"; ctx.fillRect(-8, y0 + 60, 16, 16);
       ctx.restore();
     };
+    /** Boneco em vetor: avança a animação dos dois e desenha-os (quem ataca fica por cima). */
+    const drawVectorFighters = (frames: number) => {
+      if (!vec) return;
+      const { p, c } = engine, taps = engine.clinch?.taps;
+      vec.p.anim.update(p, c, vec.c.anim.rig, frames, !taps || taps.p >= taps.c);
+      vec.c.anim.update(c, p, vec.p.anim.rig, frames, !taps || taps.c > taps.p);
+      ctx.save(); ctx.translate(0, ARENA_FLOOR);
+      for (const f of [p, c]) drawVectorShadow(ctx, vec[f.side].anim.rig, f.h);
+      for (const f of [p, c].sort((a, b) => Number(a.state === "attack" || a.state === "catch") - Number(b.state === "attack" || b.state === "catch"))) {
+        const v = vec[f.side];
+        drawVectorTrail(ctx, v.anim.trail);
+        drawVectorFighter(ctx, v.anim.rig, f.flash > 0 ? v.flash : engine.raging && f === c && f.state !== "ko" ? { ...v.look, aura: "#ef4444" } : v.look, f.x, f.state === "ko" ? "ko" : f.state === "hit" || f.state === "down" ? "hurt" : "calm", engine.frame);
+      }
+      // Aviso do golpe a chegar: «!» amarelo; fica azul quando já dá para a defesa perfeita.
+      const m = c.move, left = m ? m.s + 1 - c.t : 0;
+      if (engine.advanced && engine.phase === "fight" && c.state === "attack" && m && !c.hitDone && left > 0 && Math.abs(c.x - p.x) <= m.reach + 12) {
+        const h = vec.c.anim.rig.head;
+        ctx.font = `16px ${pixel.style.fontFamily}`; ctx.textAlign = "center"; ctx.lineJoin = "round"; ctx.lineWidth = 5; ctx.strokeStyle = "#0b0808";
+        ctx.fillStyle = left <= engine.perfectFrames(p) ? "#7dd3fc" : "#fde047";
+        ctx.strokeText("!", h.x, h.y - 26); ctx.fillText("!", h.x, h.y - 26);
+      }
+      ctx.restore();
+    };
     const drawFighter = (f: Fighter) => {
+      if (!poses) return;
       if (training && f.side === "c") { drawBag(f); return; }
       const img = hdFrame(f) ?? poses[f.side][engine.poseOf(f)];
       const bob = kind === "hd" ? (f.state === "idle" ? -Math.round(Math.abs(Math.sin((engine.t + (f.side === "c" ? 40 : 0)) * 0.08)) * 2) : f.state === "win" ? -Math.round(Math.abs(Math.sin(engine.t * 0.12)) * 10) : 0)
@@ -475,12 +554,24 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
 
     let raf = 0, acc = 0, last = performance.now();
     const loop = (now: number) => {
+      const gap = now - last;
+      if (vector && !light && gap < 200) {
+        slow = Math.max(0, slow + (gap > 24 ? 1 : -1));
+        if (slow > 45) {
+          light = true;
+          canvasRef.current!.width = ARENA_W; canvasRef.current!.height = 270;
+          ctx.imageSmoothingEnabled = false;
+        }
+      }
       acc += Math.min(100, now - last); last = now;
-      while (acc >= 1000 / 60) { engine.step(); acc -= 1000 / 60; }
+      // Quadros que o motor avançou mesmo (parado na pausa e no congelamento do impacto).
+      let frames = 0;
+      while (acc >= 1000 / 60) { if (!engine.paused && engine.hitStop <= 0) frames++; engine.step(); acc -= 1000 / 60; }
       ctx.save();
       if (engine.shake && !reduce) ctx.translate((Math.random() - 0.5) * engine.shake, (Math.random() - 0.5) * engine.shake * 0.6);
-      stage.draw(ctx, engine.frame);
+      if (back && backCtx) { stage.draw(backCtx, engine.frame); ctx.drawImage(back, 0, 0); } else stage.draw(ctx, engine.frame);
       [engine.p, engine.c].sort((a, b) => Number(a.state === "attack") - Number(b.state === "attack")).forEach(drawFighter);
+      drawVectorFighters(frames);
       if (engine.flashT > 0) { ctx.fillStyle = `rgba(255,255,255,${engine.flashT / 11})`; ctx.fillRect(0, 0, ARENA_W, 270); }
       if (engine.phase === "victory") {
         if (engine.wins.p === 2) {
@@ -495,6 +586,7 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
         if (e.kind === "spark") { ctx.fillStyle = e.color; ctx.globalAlpha = 1 - e.t / 26; ctx.fillRect(Math.round(e.x), Math.round(e.y), 3, 3); ctx.globalAlpha = 1; }
         else if (e.kind === "star") {
           // Faísca em estrela (estilo arcada): núcleo branco e raios amarelos; depois um anel que se abre.
+          if (vector) { drawVectorStar(ctx, e.x, e.y, e.t / 12, e.big); continue; }
           if (kind !== "hd") continue;
           const x = Math.round(e.x), y = Math.round(e.y), k = e.t;
           if (k < 3) {
@@ -513,7 +605,7 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
       }
       ctx.restore();
       // K.O. de arcada (boneco HD): letras grandes a piscar entre vermelho e amarelo, com contorno grosso.
-      if (kind === "hd" && engine.phase === "ko" && engine.koType === "KO!" && engine.t < 110) {
+      if ((kind === "hd" || vector) && engine.phase === "ko" && engine.koType === "KO!" && engine.t < 110) {
         const a = Math.floor(engine.t / 6) % 2 === 0, size = engine.t < 4 ? 40 + (4 - engine.t) * 10 : 40;
         ctx.save(); ctx.font = `${size}px ${pixelFamily}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
         ctx.lineJoin = "miter"; ctx.lineWidth = 10; ctx.strokeStyle = "#140c1c"; ctx.strokeText("K.O.", 240, 104);
@@ -526,8 +618,9 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
       if (!rp.frozen && engine.phase !== "intro" && now - rp.lastAt >= 1000 / REPLAY_FPS) {
         rp.lastAt = now;
         let fr = rp.frames[rp.next];
-        if (!fr) { fr = document.createElement("canvas"); fr.width = ARENA_W; fr.height = 270; rp.frames[rp.next] = fr; }
-        fr.getContext("2d")!.drawImage(canvasRef.current!, 0, 0);
+        const k = vector ? REPLAY_VECTOR : 1;
+        if (!fr) { fr = document.createElement("canvas"); fr.width = ARENA_W * k; fr.height = 270 * k; rp.frames[rp.next] = fr; }
+        fr.getContext("2d")!.drawImage(canvasRef.current!, 0, 0, fr.width, fr.height);
         rp.next = (rp.next + 1) % REPLAY_FRAMES; rp.count++;
       }
       if (!rp.frozen && engine.phase === "ko" && engine.t >= 50 && engine.wins.p === 2 && engine.c.state === "ko") rp.frozen = true;
@@ -665,7 +758,7 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
   const content = (
     <div ref={wrapRef} className={wrapCls} onPointerDown={() => audioRef.current?.start()}>
       <div className={s.stage}>
-        <canvas ref={canvasRef} className={s.canvas} width={480} height={270} />
+        <canvas ref={canvasRef} className={`${s.canvas} ${vector ? s.smooth : ""}`} width={ARENA_W * res} height={270 * res} />
         <div ref={hudRef} className={s.hud}>
           {(["p", "c"] as const).map((side) => {
             const f = side === "p" ? player : opponent;
@@ -694,6 +787,7 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
           <div className={s.screen}>
             <div className={`${s.panel} ${s.pausePanel}`}>
               <h2 className={s.pix}>PAUSA</h2>
+              {vector && <AdvancedHelp muaythai={moveset === "muaythai"} touch={touch} />}
               <div className={s.row}>
                 <button type="button" className={`${s.btn} ${s.pri} ${s.big}`} onClick={resume}>▶ Continuar</button>
                 <button type="button" className={s.btn} onClick={goBack}>← Voltar à Arena</button>
@@ -784,7 +878,8 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
                 ))}
               </div>
 
-              {showHelp && (
+              {showHelp && vector && <AdvancedHelp muaythai={moveset === "muaythai"} touch={touch} />}
+              {showHelp && !vector && (
                 <div className={s.keys}>
                   <span><kbd>←</kbd><kbd>→</kbd>mover</span>{ui.jump && <span><kbd>↑</kbd>saltar</span>}<span><kbd>U</kbd>{ui.jab.toLowerCase()}</span><span><kbd>I</kbd>{ui.cross.toLowerCase()}</span>
                   <span><kbd>J</kbd>{ui.kickF.toLowerCase()}</span><span><kbd>K</kbd>{ui.kickR.toLowerCase()}</span><span><kbd>L</kbd>especial ⚡</span><span><kbd>S</kbd>defender</span>{ui.sweep && <span><kbd>O</kbd>{ui.sweep.toLowerCase()} (de perto{moveset === "muaythai" ? ": clinch ou queda, ao acaso" : ""})</span>}
@@ -809,6 +904,7 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
             <div className={s.panel}>
               <h2 className={s.pix} style={{ color: result.won ? "#fde047" : "#f87171" }}>{result.won ? "VITÓRIA!" : "DERROTA"}</h2>
               <p>{result.roundsWon}–{result.roundsLost} contra {opponent.name}</p>
+              {vector && !result.won && opponent.fight && <p className={s.tip}><b>Pista:</b> {opponent.fight.weak?.tip ?? NO_WEAKNESS_TIP}</p>}
               <div className={s.reward}>
                 {saved == null ? "A gravar…" : saved.error ? saved.error : `+${saved.points} PONTOS DE ARENA`}
               </div>
