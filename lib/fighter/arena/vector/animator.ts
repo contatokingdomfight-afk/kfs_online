@@ -8,7 +8,7 @@ import { GUARD, POSE_KEYS, VPOSES, solve, strikePoint, targetPoint, type Anchor,
 
 type Strike = { wind: VPoseName; hit: VPoseName; anchor: Anchor; pt: Striker; target: Target; /** Pontapés: recolhem a perna antes de voltar à guarda. */ recoil?: boolean; react: VPoseName; /** Giratório: pose a meio da volta. */ turn?: VPoseName };
 
-/** Golpe do motor (pela animação própria ou, sem ela, pela pose) → golpe do boneco. As poses de Jiu-Jitsu ainda não existem aqui (fase 4). */
+/** Golpe do motor (pela animação própria ou, sem ela, pela pose) → golpe do boneco. */
 export const STRIKES: Record<string, Strike> = {
   jab: { wind: "jab0", hit: "jab", anchor: "B", pt: "hF", target: "head", react: "hitHead" },
   cross: { wind: "dir0", hit: "dir", anchor: "F", pt: "hB", target: "head", react: "hitHigh" },
@@ -31,7 +31,22 @@ export const STRIKES: Record<string, Strike> = {
   jumpElbow: { wind: "jump", hit: "jumpElbow", anchor: "H", pt: "eB", target: "head", react: "hitHigh" },
   jumpKick: { wind: "jump", hit: "jumpKick", anchor: "H", pt: "aF", target: "body", react: "hitTeep" },
 };
-const strikeOf = (m: MoveDef): Strike => STRIKES[m.anim ?? m.pose] ?? STRIKES.cross;
+Object.assign(STRIKES, {
+  grip: { wind: "grip0", hit: "grip", anchor: "B", pt: "hF", target: "chin", react: "pulled" },
+  push: { wind: "push0", hit: "push", anchor: "B", pt: "hF", target: "body", react: "hitTeep" },
+  shoot: { wind: "shoot0", hit: "shoot", anchor: "B", pt: "hF", target: "thigh", react: "fly" },
+  throw: { wind: "throw0", hit: "throw", anchor: "F", pt: "hF", target: "body", react: "fly" },
+} satisfies Record<string, Strike>);
+/**
+ * Finalizações, com o adversário já no chão: onde se prende (`grab`) e se é do lado da cabeça dele (`far`).
+ * O golpe em falso (adversário de pé) é uma entrada às pernas.
+ */
+const SUBMITS: Record<string, { pose: VPoseName; grab: "aF" | "hF" | "head"; far?: boolean }> = {
+  footlock: { pose: "footlock", grab: "aF" },
+  armbar: { pose: "armbar", grab: "hF", far: true },
+  mount: { pose: "mount", grab: "head" },
+};
+const strikeOf = (m: MoveDef): Strike => STRIKES[m.anim ?? m.pose] ?? (m.submission ? STRIKES.shoot : STRIKES.cross);
 
 const easeIn = (t: number) => t * t;
 const easeOut = (t: number) => 1 - (1 - t) ** 2;
@@ -67,14 +82,19 @@ export class VectorAnimator {
   private wall = 0;
   private react: VPoseName = "hitHead";
   private clock: number;
+  /** Finalização em curso (fica presa até ao fim do round). */
+  private lock: { kind: (typeof SUBMITS)[string]; x: number; q: number } | null = null;
+  /** KO de quem já estava no chão: não se volta a levantar para cair. */
+  private grounded = false;
 
   constructor(side: "p" | "c") { this.clock = side === "c" ? 40 : 0; }
 
   /** Avança `dt` quadros do motor. `clinchLead`: no clinch, está a ganhar a disputa. */
   update(f: Fighter, o: Fighter, foe: Rig, dt: number, clinchLead = true): Rig {
     // Round novo: o motor cria lutadores novos.
-    if (this.fighter !== f) { this.fighter = f; this.pose = { ...GUARD }; this.key = ""; this.off = 0; this.step = 0; this.spread = 0; this.wall = 0; this.anchor = "H"; this.trail = []; }
+    if (this.fighter !== f) { this.fighter = f; this.pose = { ...GUARD }; this.key = ""; this.off = 0; this.step = 0; this.spread = 0; this.wall = 0; this.anchor = "H"; this.trail = []; this.lock = null; this.grounded = false; }
     this.clock += dt;
+    if (this.submit(f, o, foe, dt)) return this.rig;
     this.off *= Math.exp(-dt / 5);
     const close = f.state !== "clinch" && f.state !== "catch" && f.state !== "caught" && f.h === 0 && o.h === 0 ? clamp((MIN_GAP - Math.abs(o.x - f.x)) / 2, 0, 15) : 0;
     this.spread += (close * (Math.sign(f.x - o.x) || -f.face) - this.spread) * (1 - Math.exp(-dt / 6));
@@ -91,12 +111,43 @@ export class VectorAnimator {
     return this.rig;
   }
 
+  /** A segurar uma finalização (desenha-se por cima do adversário). */
+  get holding(): boolean { return !!this.lock; }
+
+  /** Finalização: agarra o adversário caído e segura até ao fim do round. */
+  private submit(f: Fighter, o: Fighter, foe: Rig, dt: number): boolean {
+    const kind = f.state === "attack" && f.move?.submission ? SUBMITS[f.move.anim ?? ""] : undefined;
+    const lying = o.state === "ko" || (o.state === "down" && o.h === 0);
+    if (!this.lock && kind && lying && !(f.hitDone && o.state !== "ko")) {
+      this.from = { ...this.pose }; this.trail = []; this.key = "submit";
+      this.lock = { kind, x: this.rig.hip.x, q: 0 };
+      // Sem espaço do lado da cabeça (parede): fica-se pela chave de pé.
+      const room = foe.hF.x + f.face * 45;
+      if (kind.far && (room < 16 || room > ARENA_W - 16)) this.lock.kind = SUBMITS.footlock;
+    }
+    const L = this.lock;
+    if (!L) return false;
+    if (!lying || (f.state !== "attack" && f.state !== "idle")) {
+      // Acabou: volta ao sítio do motor sem saltar.
+      this.off += this.rig.hip.x - (f.x + this.spread + this.off); this.lock = null; this.step = 0; this.anchor = "H";
+      return false;
+    }
+    L.q = Math.min(1, L.q + dt / 9);
+    const e = easeInOut(L.q), pull = L.q === 1 ? Math.sin(this.clock * 0.16) * 2 : 0;
+    const dir = (L.kind.far && L.q > 0.5 ? -f.face : f.face) as 1 | -1, end = VPOSES[L.kind.pose];
+    const want = foe[L.kind.grab].x - solve(end, 0, dir, "H")[L.kind.grab === "aF" ? "hB" : "hF"].x;
+    this.pose = { ...blend(this.from, end, e), lean: this.from.lean + (end.lean - this.from.lean) * e - pull };
+    this.rig = solve(this.pose, L.x + (want - L.x) * e, dir, "H", Math.sin(Math.PI * L.q) * (L.kind.far ? 24 : 10));
+    return true;
+  }
+
   private baseX(f: Fighter) { return f.x + this.spread + this.off + f.face * this.step; }
 
   private enter(key: string, f: Fighter, o: Fighter) {
     // Volta interrompida (ou acabada): segue para a guarda pelo lado mais perto.
     const near = (a: number) => a - 360 * Math.round(a / 360);
     this.pose = { ...this.pose, spin: near(this.pose.spin), hs: near(this.pose.hs) };
+    this.grounded = key === "ko" && this.key === "down" && f.h === 0;
     this.key = key; this.from = { ...this.pose }; this.reach = 0; this.trail = [];
     if (f.state === "hit") this.react = o.state === "attack" && o.move ? strikeOf(o.move).react : "hitHead";
     const next: Anchor = f.state === "attack" && f.move ? strikeOf(f.move).anchor : f.state === "caught" ? "F" : "H";
@@ -166,7 +217,12 @@ export class VectorAnimator {
         else if (f.t > f.stunFor - 24) { to = VPOSES.kneel; speed = 5; }
         else { to = VPOSES.sit; speed = 3.5; }
         break;
-      case "ko": to = f.h > 0 ? VPOSES.fly : f.t < 6 ? VPOSES.hitHigh : f.t < 18 ? VPOSES.fall : VPOSES.down; speed = f.t < 18 ? 3 : 4; break;
+      case "ko":
+        if (this.grounded) { // desiste: bate com a mão no chão
+          const tap = f.t < 60 ? Math.max(0, Math.sin(f.t * 0.5)) * 26 : 0;
+          to = { ...VPOSES.down, uB: VPOSES.down.uB - tap, fB: VPOSES.down.fB - tap }; speed = 2; break;
+        }
+        to = f.h > 0 ? VPOSES.fly : f.t < 6 ? VPOSES.hitHigh : f.t < 18 ? VPOSES.fall : VPOSES.down; speed = f.t < 18 ? 3 : 4; break;
       case "win": to = { ...VPOSES.win, uF: 142 + 6 * s, uB: 212 - 6 * s, air: Math.abs(Math.sin(f.t * 0.12)) * 10 }; speed = 5; break;
       default: to = { ...GUARD, tF: 30 + 2.5 * s, sF: -2.5 * s, tB: -14 + 1.5 * s, sB: -38 - 2.5 * s, uF: 58 + 2 * s, uB: 42 - 2 * s };
     }

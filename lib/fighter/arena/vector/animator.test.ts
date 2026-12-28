@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ArenaEngine } from "../engine";
-import { cpuLook, getCpuTier, type ArenaMoveName } from "../config";
+import { cpuLook, getCpuTier, modalitySpecial, type ArenaMoveName } from "../config";
 import { VectorAnimator } from "./animator";
+import { bagRig } from "./draw";
 import { strikePoint, targetPoint } from "./rig";
 
 const tier = getCpuTier(1)!;
@@ -29,6 +30,41 @@ describe("boneco em vetor", () => {
     for (let i = 0; i < 40 && engine.c.hp === before; i++) { foe = c.rig; step(); }
     expect(engine.c.hp).toBeLessThan(before);
     expect(Math.abs(strikePoint(p.rig, pt).x - targetPoint(foe, target).x)).toBeLessThan(12);
+  });
+
+  it.each([[0], [0.3], [0.5], [0.7], [0.9]])("finalização de Jiu-Jitsu no chão, até ao fim do round (sorteio %s)", (roll) => {
+    const t = getCpuTier(16)!, bjj = { ...setup, look: cpuLook(t), special: modalitySpecial(t.special, "bjj"), moveset: "bjj" as const, ai: t.ai };
+    const engine = new ArenaEngine(bjj, bjj, {}, { advanced: true });
+    (engine as unknown as { cpuInput: () => object }).cpuInput = () => ({});
+    engine.phase = "fight"; engine.p.x = 214; engine.c.x = 266; engine.p.sp = 100;
+    const p = new VectorAnimator("p"), c = new VectorAnimator("c");
+    const step = () => { engine.step(); p.update(engine.p, engine.c, c.rig, 1); c.update(engine.c, engine.p, p.rig, 1); };
+    const random = vi.spyOn(Math, "random").mockImplementation(() => roll);
+    engine.press("kickF");
+    for (let i = 0; i < 45; i++) step();
+    expect(engine.c.state).toBe("down");
+    engine.p.x = engine.c.x - engine.p.face * 40;
+    engine.press("special");
+    for (let i = 0; i < 60; i++) step();
+    expect(engine.c.state).toBe("ko");
+    expect(p.holding).toBe(true);
+    // Os dois no chão, juntos.
+    expect(p.rig.hip.y).toBeGreaterThan(-50);
+    expect(c.rig.hip.y).toBeGreaterThan(-50);
+    expect(Math.abs(p.rig.hip.x - c.rig.hip.x)).toBeLessThan(110);
+    random.mockRestore();
+  });
+
+  it("no treino, os golpes novos batem na superfície do saco", () => {
+    const engine = new ArenaEngine(setup, { ...setup, ai: tier.ai }, {}, { training: true, advanced: true });
+    engine.phase = "fight"; engine.p.x = 270;
+    const p = new VectorAnimator("p");
+    const step = () => { engine.step(); p.update(engine.p, engine.c, bagRig(engine.c.x, engine.c.face), 1); };
+    for (let i = 0; i < 20; i++) step();
+    engine.press("kickR");
+    for (let i = 0; i < 40 && engine.bag.hits === 0; i++) step();
+    expect(engine.bag.hits).toBe(1);
+    expect(Math.abs(strikePoint(p.rig, "shinB").x - engine.c.x)).toBeLessThan(30);
   });
 
   it("quem fica KO junto à parede não sai do ecrã", () => {

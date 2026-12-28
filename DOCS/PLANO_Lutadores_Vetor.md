@@ -1,6 +1,6 @@
 # Plano: lutadores em vetor no Fighter e no Modo História
 
-2026-12-28 · **Fases 1, 2 e 3 feitas** (3 por testar) (só admins, no Modo História). Base: [mockup H](mockup-bonecos-h-vetor.html).
+2026-12-28 · **Fases 1 a 5 feitas** (5 em `dev`, por testar e publicar). Os alunos só veem depois de publicado. Base: [mockup H](mockup-bonecos-h-vetor.html).
 
 ## Em resumo
 
@@ -111,8 +111,8 @@ Faltam desenhar os acessórios: chapéu, máscara, ombreira, capa, avental, carr
 | **1. Boneco no jogo** ✅ | Desenho vetor ligado ao motor, com as regras de hoje. Cabelos, grau, aura e roupa de boxe | Admins, na História |
 | **2. Golpes e defesas** ✅ | Tabela de golpes, defesa perfeita, esquivas, contra-ataque | Admins, na História |
 | **3. Mestres** ✅ | Estilos, pontos fracos, acessórios, corpo feminino, lição do Prólogo | Admins, na História |
-| **4. Resto da Arena** | CPU, Desafios, Reinos, treino e Jiu-Jitsu | Admins |
-| **5. Abrir** | Avatar novo no perfil e abertura aos alunos | Todos, quando decidires |
+| **4. Resto da Arena** ✅ | CPU, Desafios, Reinos, treino e Jiu-Jitsu | Admins |
+| **5. Abrir** ✅ | Avatar novo no perfil e abertura aos alunos | Todos, quando decidires |
 
 Cada fase acaba com teu teste, `npm run verificar` e o teu OK antes do push.
 
@@ -151,6 +151,23 @@ Cada fase acaba com teu teste, `npm run verificar` e o teu OK antes do push.
 - Acessórios todos desenhados (chapéu, máscara, ombreiras, capa, avental, arco, faixa de monge) e corpo feminino na Mei Lin e na Irmã Dao.
 - O Tetsuo tem um gancho só dele, sem botão para o jogador.
 - Lição do Prólogo: duas falas do Velho Guarda, antes do combate com ele.
+
+## Como ficou a fase 4
+
+- Os admins veem o boneco e as regras novas em todos os modos: CPU, Desafios, Reinos, treino e História. Os alunos continuam com o boneco e as regras de sempre.
+- Para voltar atrás: `NEW_SPRITES` em `ArenaGame.tsx` ("hd" em vez de "vector"). Desliga também as regras novas.
+- **Treino:** saco desenhado em vetor. Os golpes com direção já se praticam lá; o clinch continua só em combate.
+- **Jiu-Jitsu:** kimono, faixa e mãos descalças; poses próprias para pegada, empurrão, queda, raspagem e projeção. As finalizações são três desenhos para os cinco nomes: chave de braço (armbar e triângulo), por cima (kimura e mata-leão) e chave de pé. Junto à parede, a chave de braço passa a chave de pé.
+- Os botões do Jiu-Jitsu e do Boxe não mudaram; ganharam a defesa perfeita, as esquivas e o contra-ataque. As quedas não se bloqueiam, só se esquivam.
+- Os avatares antes do combate continuam em píxeis (fase 5).
+
+## Como ficou a fase 5
+
+- **Arena:** todos os alunos têm o boneco e as regras novas. Para voltar aos antigos: `newSprites = false` nos parâmetros de `ArenaGame`.
+- **Avatar:** `PixelFighter` manteve o nome, mas desenha o mesmo boneco do combate, em SVG (`vector/svg.ts`). Muda de uma vez no perfil, no armário, no início, no coach, na cerimónia do grau e nos cartões da Arena.
+- As técnicas de assinatura continuam marcadas no avatar com riscos amarelos.
+- **Modo História:** continua só para admins; abre-se em `story-access.server.ts`.
+- O código dos bonecos antigos fica até a versão nova estar estável no site.
 
 ## Riscos
 

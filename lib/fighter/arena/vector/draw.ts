@@ -3,7 +3,7 @@
  * pele, cabelo, luvas, calções, faixa/mongkol, braçadeira do grau, aura, traços e roupa de boxe.
  */
 import type { FighterLook } from "../../pixel-fighter";
-import { mix, type Pt, type Rig } from "./rig";
+import { GUARD, mix, solve, type Pt, type Rig } from "./rig";
 
 type C2D = CanvasRenderingContext2D;
 type Side = "F" | "B";
@@ -24,6 +24,7 @@ export type VectorLook = {
   beard: string | null; topknot: string | null; longhair: string | null;
   /** Acessórios dos mestres (cor de cada um). */
   kasa: string | null; mask: string | null; shoulder: string | null; cape: string | null; apron: string | null; bow: string | null; sash: string | null;
+  /** Kimono (cor) e faixa. */ gi: string | null; belt: string;
   /** Corpo feminino: ombros e cintura mais estreitos, com top (cor). */ top: string | null;
 };
 
@@ -31,17 +32,18 @@ export type VectorLook = {
 export function vectorLook(look: FighterLook, flash = false): VectorLook {
   const l = (c: string) => (flash ? blendHex(c, "#ffffff", 0.5) : c);
   const extra = (k: string, col = look.hairColor) => { const e = look.extras?.find((x) => x.kind === k); return e ? l(e.color ?? col) : null; };
-  const boxe = look.outfit === "boxe";
+  const boxe = look.outfit === "boxe", gi = look.outfit === "gi" ? l(look.outfitColor ?? "#f4f4f5") : null;
   return {
-    skin: l(look.skin), gloves: l(look.gloves), shorts: l(look.shorts), trim: l(look.shortsTrim), hair: l(look.hairColor), wraps: l("#ece7dd"),
-    hairStyle: look.hairStyle, band: look.bandColors?.length ? look.bandColors.map(l) : null,
+    skin: l(look.skin), gloves: gi ? l(look.skin) : l(look.gloves), shorts: l(look.shorts), trim: l(look.shortsTrim), hair: l(look.hairColor), wraps: l("#ece7dd"),
+    hairStyle: look.hairStyle, band: look.bandColors?.length && !gi ? look.bandColors.map(l) : null,
     headgear: look.headgear ? { ...look.headgear, color: l(look.headgear.color), trim: look.headgear.trim ? l(look.headgear.trim) : undefined } : null,
     shirt: boxe ? l(look.outfitColor ?? "#dc2626") : null, boxe, aura: look.aura,
     arm: (look.morph.arms ? 1.16 : 1) * (look.female ? 0.88 : 1), leg: (look.morph.legs ? 1.14 : 1) * (look.female ? 0.94 : 1), wide: (look.morph.shoulders ? 2.5 : 0) - (look.female ? 1.5 : 0), scale: 1 + look.morph.height * 0.05,
     beard: extra("beard"), topknot: extra("topknot"), longhair: extra("longhair"),
     kasa: extra("kasa", "#d4a24c"), mask: extra("mask", "#dc2626"), shoulder: extra("shoulder", "#10b981"), cape: extra("cape", "#991b1b"),
     apron: extra("apron", "#b45309"), bow: extra("bow", "#8a5a2b"), sash: extra("sash", "#ea580c"),
-    top: look.female && !boxe ? l(look.gloves) : null,
+    gi, belt: l(look.beltColor ?? "#f4f4f5"),
+    top: look.female && !gi && !boxe ? l(look.gloves) : null,
   };
 }
 
@@ -62,6 +64,13 @@ function quad(c: C2D, a: Pt, b: Pt, wa: number, wb: number, col: string, lw: num
 /** Perna (`f` = luz: a do lado de lá é mais escura). */
 function leg(c: C2D, w: Rig, s: Side, C: VectorLook, f: number) {
   const z = C.leg, p = w[`p${s}`], k = w[`k${s}`], a = w[`a${s}`], t = w[`t${s}`], skin = dark(C.skin, f), wrap = dark(C.wraps, f);
+  if (C.gi) { // calças do kimono, largas, e pé descalço
+    const g = dark(C.gi, f), hem = mix(k, a, 0.86), fold = dark(C.gi, f * 0.8);
+    line(c, a, t, 13 * z, INK); line(c, hem, a, 13 * z, INK); line(c, a, t, 9 * z, skin); line(c, hem, a, 9 * z, skin);
+    line(c, p, k, 25 * z, INK); line(c, k, hem, 22 * z, INK, "butt"); dot(c, k, 11 * z, INK); line(c, p, k, 21 * z, g); line(c, k, mix(k, a, 0.83), 18 * z, g, "butt"); dot(c, k, 9.4 * z, g);
+    line(c, mix(p, k, 0.8), mix(k, a, 0.25), 2, fold); line(c, mix(k, a, 0.7), mix(k, a, 0.8), 15 * z, fold, "butt");
+    return;
+  }
   line(c, p, k, 20 * z, INK); line(c, k, a, 17 * z, INK); line(c, a, t, 13 * z, INK);
   line(c, p, k, 16 * z, skin); line(c, k, a, 13 * z, skin); line(c, a, t, 9 * z, skin);
   if (C.boxe) { // bota
@@ -76,6 +85,14 @@ function leg(c: C2D, w: Rig, s: Side, C: VectorLook, f: number) {
 
 function arm(c: C2D, w: Rig, s: Side, C: VectorLook, f: number) {
   const z = C.arm, a = w[`s${s}`], e = w[`e${s}`], h = w[`h${s}`], skin = dark(C.skin, f), g = dark(C.gloves, f);
+  if (C.gi) { // manga larga e mão descalça
+    const gi = dark(C.gi, f), cuff = mix(e, h, 0.72);
+    line(c, e, h, 11 * z, INK); dot(c, h, 7.6, INK); line(c, e, h, 7.4 * z, skin); dot(c, h, 5.8, skin);
+    line(c, a, e, 18 * z, INK); line(c, e, cuff, 17 * z, INK, "butt"); dot(c, e, 8.5 * z, INK);
+    line(c, a, e, 14 * z, gi); line(c, e, mix(e, h, 0.68), 13 * z, gi, "butt"); dot(c, e, 6.8 * z, gi);
+    line(c, mix(e, h, 0.58), mix(e, h, 0.66), 13 * z, dark(C.gi, f * 0.82), "butt");
+    return;
+  }
   line(c, a, e, 15 * z, INK); line(c, e, h, 14 * z, INK); line(c, a, e, 11 * z, skin); line(c, e, h, 10 * z, skin);
   // Braçadeira com as cores do grau
   if (C.band) {
@@ -243,6 +260,41 @@ function aura(c: C2D, w: Rig, col: string, t: number) {
   c.globalAlpha = 1;
 }
 
+/** Lapelas do kimono, com o peito à vista em cima. */
+function lapels(c: C2D, w: Rig, C: VectorLook, tw: number) {
+  const d = w.dir, a = mix(w.sh, w.hip, 0.02), b = mix(w.sh, w.hip, 0.8), v = mix(w.sh, w.hip, 0.42), s = dark(C.gi!, 0.76);
+  poly(c, [at(a.x + d * 1, a.y), at(a.x + d * (10 + 3 * tw), a.y + 2), at(v.x + d * 7, v.y)], C.skin, 1.6);
+  line(c, at(a.x, a.y), at(b.x + d * 8, b.y), 3.4, s); line(c, at(a.x + d * (11 + 3 * tw), a.y + 3), at(v.x + d * 6, v.y), 3.4, s);
+}
+/** Faixa, com o nó e as pontas. */
+function belt(c: C2D, w: Rig, C: VectorLook, tw: number) {
+  const u = mix(w.hip, w.sh, 0.2), v = mix(w.hip, w.sh, 0.06), W = 11 + 4 * tw, k = at(mix(u, v, 0.5).x + w.dir * (W - 4), mix(u, v, 0.5).y);
+  quad(c, u, v, W, W, INK, 5); quad(c, u, v, W, W, C.belt, 1.4);
+  for (const [x, y] of [[5, 15], [-3, 17]]) { const e = at(k.x + w.dir * x, Math.min(k.y + y, -4)); line(c, k, e, 6.6, INK); line(c, k, e, 3.6, C.belt); }
+  dot(c, k, 5, INK); dot(c, k, 3.3, C.belt);
+}
+
+/** Saco de treino: posições «do corpo» para os golpes baterem na superfície. */
+export function bagRig(x: number, dir: 1 | -1): Rig {
+  const w = solve(GUARD, x, dir, "H");
+  for (const k of ["head", "sh", "hip", "pF", "kF", "aF"] as const) w[k] = at(x + dir * 5, w[k].y);
+  return w;
+}
+/** Desenha o saco pendurado (o chão é y = `floor`); `a` = balanço. */
+export function drawVectorBag(c: C2D, x: number, floor: number, a: number, hit: boolean) {
+  c.fillStyle = "rgba(20,12,10,.35)"; c.beginPath(); c.ellipse(x, floor + 1, 26, 4.5, 0, 0, 7); c.fill();
+  c.save(); c.translate(x, 40); c.rotate(a);
+  const red = hit ? "#ef6a5f" : "#b91c1c";
+  for (const q of [-1, 1]) { line(c, at(0, 0), at(q * 14, 40), 4.4, INK); line(c, at(0, 0), at(q * 14, 40), 1.8, "#a8a29e"); }
+  c.beginPath(); c.roundRect(-21, 38, 42, 152, 13); c.lineWidth = 4.4; c.strokeStyle = INK; c.stroke(); c.fillStyle = red; c.fill();
+  c.save(); c.clip();
+  c.fillStyle = dark(red, 0.74); c.fillRect(9, 38, 14, 152); c.fillStyle = "#1c1917"; c.fillRect(-22, 58, 44, 9); c.fillRect(-22, 158, 44, 9);
+  c.globalAlpha = 0.25; line(c, at(-13, 74), at(-13, 150), 5, "#ffffff"); c.globalAlpha = 1;
+  c.restore();
+  dot(c, at(0, 112), 10, INK); dot(c, at(0, 112), 8, "#fde047");
+  c.restore();
+}
+
 /** Desenha o lutador. O chão é y = 0 e `x` o centro (para a altura do corpo). */
 export function drawVectorFighter(c: C2D, w: Rig, C: VectorLook, x: number, face: "calm" | "hurt" | "ko", t: number) {
   // Os dois lutam com o pé esquerdo à frente: virado para a direita vê-se o lado de trás.
@@ -259,24 +311,26 @@ export function drawVectorFighter(c: C2D, w: Rig, C: VectorLook, x: number, face
   leg(c, w, far, C, light);
   line(c, w.sh, w.head, 14, INK); line(c, w.sh, w.head, 10, dark(C.skin, 0.85));
   const top = mix(w.sh, w.hip, 0.12), W1 = 10 + 5 * tw + C.wide, W2 = 7 + 3 * tw + C.wide * 0.4 - (C.top ? 1 : 0);
-  quad(c, top, w.hip, W1, W2, INK, 12); quad(c, top, w.hip, W1, W2, C.shirt ?? C.skin, 8);
+  quad(c, top, w.hip, W1, W2, INK, C.gi ? 15 : 12); quad(c, top, w.hip, W1, W2, C.gi ?? C.shirt ?? C.skin, C.gi ? 11 : 8);
   if (C.shirt) dot(c, mix(w.sh, w.head, 0.12), 6, C.skin);
-  c.globalAlpha = 0.16 * (1 - tw); line(c, mix(w.sh, w.hip, 0.42), mix(w.sh, w.hip, 0.8), 3, "#000000"); c.globalAlpha = 1;
+  if (C.gi) lapels(c, w, C, tw);
+  else { c.globalAlpha = 0.16 * (1 - tw); line(c, mix(w.sh, w.hip, 0.42), mix(w.sh, w.hip, 0.8), 3, "#000000"); c.globalAlpha = 1; }
   if (C.top) { // top: cobre o peito, com a bainha na cor dos calções
     const end = mix(w.sh, w.hip, 0.5), W = W1 + (W2 - W1) * 0.42;
     quad(c, top, end, W1, W, C.top, 8); quad(c, mix(w.sh, w.hip, 0.57), mix(w.sh, w.hip, 0.6), W, W, INK, 2.4);
     quad(c, mix(w.sh, w.hip, 0.49), mix(w.sh, w.hip, 0.53), W + 1, W + 1, C.trim, 3);
   }
-  if (tw > 0.05 && !C.shirt && !C.top) muscles(c, w, side);
+  if (tw > 0.05 && !C.gi && !C.shirt && !C.top) muscles(c, w, side);
   if (C.sash) { // faixa de monge, a tiracolo
     const y = mix(w.sh, w.hip, 0.1), z = mix(w.sh, w.hip, 0.78), a = at(y.x - w.dir * (W1 - 1), y.y), b = at(z.x + w.dir * (W2 + 1), z.y);
     line(c, a, b, 10.5, INK); line(c, a, b, 7, C.sash); line(c, a, b, 1.4, dark(C.sash, 0.7));
   }
   headOf(c, w, C, face, side);
   const u = mix(w.hip, w.sh, 0.18), d = mix(w.hip, w.sh, -0.1);
-  quad(c, u, d, 8 + 3 * tw, 9 + 4 * tw, INK, 10); quad(c, u, d, 8 + 3 * tw, 9 + 4 * tw, C.shorts, 6);
-  quad(c, mix(w.hip, w.sh, 0.24), u, 9 + 3 * tw, 9 + 3 * tw, C.trim, 3);
+  quad(c, u, d, 8 + 3 * tw, 9 + 4 * tw, INK, 10); quad(c, u, d, 8 + 3 * tw, 9 + 4 * tw, C.gi ?? C.shorts, 6);
+  if (!C.gi) quad(c, mix(w.hip, w.sh, 0.24), u, 9 + 3 * tw, 9 + 3 * tw, C.trim, 3);
   leg(c, w, near, C, 1);
+  if (C.gi) belt(c, w, C, tw);
   if (C.apron) { // avental de ferreiro: do peito às coxas
     const y = mix(w.sh, w.hip, 0.3), k = mix(w.pF, w.kF, 0.72), z = w.dir * 0.5;
     const hem = at((w.hip.x + k.x) / 2 + w.dir * 2, Math.min(w.hip.y + 24, -12));
@@ -288,6 +342,15 @@ export function drawVectorFighter(c: C2D, w: Rig, C: VectorLook, x: number, face
   arm(c, w, near, C, 1);
   if (C.shoulder) pauldron(c, w, near, C.shoulder);
   c.restore();
+}
+
+/** Técnicas de assinatura (só no avatar): riscos de movimento junto ao membro respetivo. */
+export function drawSignature(c: C2D, w: Rig, limbs: FighterLook["limbs"]) {
+  const d = w.dir, dash = (x: number, y: number, dx: number, dy: number) => { const a = at(x, y), b = at(x + dx, y + dy); line(c, a, b, 6, INK); line(c, a, b, 3, "#fde047"); };
+  if (limbs.includes("braco")) for (const q of [-1, 0, 1]) dash(w.hF.x + d * 14, w.hF.y + q * 9, d * 9, q * 3);
+  if (limbs.includes("cotovelo")) for (const q of [-1, 0, 1]) dash(mix(w.sh, w.hip, 0.5).x - d * 21, w.eB.y + 2 + q * 8, -d * 8, q * 3);
+  if (limbs.includes("joelho")) for (const q of [-1, 0, 1]) dash(w.kF.x + d * 14, w.kF.y - 3 + q * 9, d * 9, q * 4);
+  if (limbs.includes("perna")) for (const q of [0, 1]) dash(w.aB.x - d * 11, w.aB.y - 22 + q * 10, -d * (10 + q * 3), 3);
 }
 
 export function drawVectorShadow(c: C2D, w: Rig, height: number) {
