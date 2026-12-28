@@ -8,6 +8,7 @@ import {
   CATCH_DAMAGE, CATCH_FRAMES, COUNTER_BONUS, COUNTER_FRAMES, DODGE_COST, DODGE_FRAMES, DODGE_SAFE, PERFECT_FRAMES, PERFECT_REST,
   VARIANTS, catchable, evades, pickVariant, type DodgeKind, type MoveDir, type VariantName,
 } from "./story-moves";
+import type { FoeStyle, StyleMove } from "./story-styles";
 import { engineTechLevels, type EngineTechKey, type TechLevel } from "./techniques";
 
 // ---------------------------------------------------------------- Poses (grelhas de cor)
@@ -379,7 +380,8 @@ export class ArenaEngine {
   keys: { left?: boolean; right?: boolean; block?: boolean } = {};
   private buf: { name: ArenaMoveName; t: number; dir: MoveDir } | null = null;
   private jumpBuf: number | null = null;
-  private ai: { cd: number; plan: "left" | "right" | null; blockT: number; sawAttack: boolean; next: ArenaMoveName | null; /** Esta defesa sai perfeita. */ perfect: boolean } = { cd: 0, plan: null, blockT: 0, sawAttack: false, next: null, perfect: false };
+  private ai: { cd: number; plan: "left" | "right" | null; blockT: number; sawAttack: boolean; next: ArenaMoveName | null; /** Esta defesa sai perfeita. */ perfect: boolean;
+    /** Golpe exato que escolheu (estilo do adversário); "base" = o normal do botão. */ force?: VariantName | "elbow" | "base" } = { cd: 0, plan: null, blockT: 0, sawAttack: false, next: null, perfect: false };
   private roundWinner: "p" | "c" = "p";
   /** «KO!» ou «TEMPO!» (o boneco HD desenha o K.O. grande no ecrã). */
   koType = "KO!";
@@ -399,6 +401,8 @@ export class ArenaEngine {
   readonly rage: boolean;
   /** Regras avançadas do Modo História. */
   readonly advanced: boolean;
+  /** Estilo do adversário no Modo História: golpes preferidos e ponto fraco. */
+  private readonly style: FoeStyle | null;
   /** 0 (aprendiz) a 1 (mestre): quanto a CPU usa as regras avançadas. */
   private readonly skill: number;
 
@@ -412,6 +416,7 @@ export class ArenaEngine {
     this.focus = opts.focus ?? null;
     this.rage = !!opts.rage;
     this.advanced = !!opts.advanced && !this.training;
+    this.style = this.advanced ? opponent.fight ?? null : null;
     this.skill = Math.max(0, Math.min(1, (26 - opponent.ai.react) / 18));
     this.resetRound(true);
   }
@@ -553,7 +558,7 @@ export class ArenaEngine {
     // Jogador: cada golpe carregado é uma joelhada (com um pequeno intervalo).
     if (this.buf && this.frame - this.buf.t <= 10 && p.kneeT === 0) { this.buf = null; cl.taps.p++; this.clinchKnee(p, c); }
     // CPU: ritmo conforme a agressividade (as Lendas são rapidíssimas).
-    const rate = this.c.legend ? 0.3 : 0.07 + this.opponent.ai.aggr * 0.1 + c.mods.fisico * 0.1;
+    const rate = this.c.legend ? 0.3 : 0.07 + this.opponent.ai.aggr * 0.1 + c.mods.fisico * 0.1 + ((this.style?.power ?? 1) - 1) * 0.12;
     if (c.kneeT === 0 && Math.random() < rate) { cl.taps.c++; this.clinchKnee(c, p); }
     const ko = p.hp <= 0 ? p : c.hp <= 0 ? c : null;
     if (ko) {
@@ -588,6 +593,37 @@ export class ArenaEngine {
     return true;
   }
 
+  /** Golpe que o adversário escolheu: qual é, e o botão que lhe corresponde. */
+  private styleInput(k: StyleMove): { name: ArenaMoveName; dir: MoveDir; force?: VariantName | "elbow" | "base"; reach: number } {
+    const c = this.c;
+    if (k === "clinch") return { name: "sweep", dir: null, reach: CLINCH_RANGE };
+    if (k === "sweep") return { name: k, dir: "forward", reach: c.moves.sweep.reach };
+    if (k === "elbow") return { name: "jab", dir: null, force: "elbow", reach: CLOSE_ELBOW.reach };
+    if (k in VARIANTS) { const v = VARIANTS[k as VariantName]; return { name: v.button, dir: null, force: k as VariantName, reach: v.reach }; }
+    return { name: k as ArenaMoveName, dir: null, force: k === "special" ? undefined : "base", reach: c.moves[k as ArenaMoveName].reach };
+  }
+  /** Escolhe um golpe do estilo que chegue ao adversário (null = nenhum chega). */
+  private pickStyle(dist: number): StyleMove | null {
+    const s = this.style!, list: [StyleMove, number][] = [];
+    const add = (w: FoeStyle["moves"]) => { for (const [k, v] of Object.entries(w) as [StyleMove, number][]) if (dist <= this.styleInput(k).reach) list.push([k, v]); };
+    add(s.moves);
+    if (this.raging && s.rageMoves) add(s.rageMoves);
+    let r = Math.random() * list.reduce((t, [, v]) => t + v, 0);
+    for (const [k, v] of list) if ((r -= v) <= 0) return k;
+    return null;
+  }
+  /** Mestre em fúria (a partir do segundo round). */
+  get raging() { return this.rage && this.round >= 2; }
+  /** O golpe `m` apanha o adversário no ponto fraco? (ver antes de lhe mudar o estado) */
+  private weakSpot(d: Fighter, m: MoveDef): number {
+    const w = d === this.c ? this.style?.weak : undefined;
+    if (!w) return 1;
+    const late = d.state === "attack" && !!d.move && d.t > d.move.s + d.move.a;
+    const open = w.kind === "move" ? !!w.poses?.includes(m.pose) : w.kind === "recover" ? late : w.kind === "spin" ? late && !!d.move?.spin
+      : w.kind === "tired" ? d.exhausted : w.kind === "counter" ? !!m.counter : false;
+    return open ? w.bonus : 1;
+  }
+
   /** Perna agarrada: segura, puxa e varre a perna de apoio. */
   private stepHold() {
     const h = this.hold!, { by, of } = h;
@@ -599,6 +635,8 @@ export class ArenaEngine {
     if (h.t < CATCH_FRAMES) return;
     this.hold = null;
     let dmg = CATCH_DAMAGE * (1 + by.mods.tecnico);
+    const weak = of === this.c ? this.style?.weak : undefined;
+    if (weak?.kind === "catch") { dmg *= weak.bonus; this.float(of.x, 86, "PONTO FRACO!", "#fbbf24", 13); }
     if (by.legend) dmg *= LEGEND_DAMAGE_DEALT;
     if (of.legend) dmg *= LEGEND_DAMAGE_TAKEN;
     of.hp = Math.max(0, of.hp - dmg); of.flash = 6; by.stats.dmg += dmg; by.sp = Math.min(100, by.sp + 12 * (1 + by.mods.teorico));
@@ -633,17 +671,22 @@ export class ArenaEngine {
     }
     const o = f === this.p ? this.c : this.p;
     const elbow = !f.noJump && (name === "jab" || name === "cross") && !this.training && Math.abs(o.x - f.x) < ELBOW_RANGE && o.h === 0;
-    const variant = this.advanced && !f.noJump ? pickVariant(name, dir, Math.abs(o.x - f.x) < ELBOW_RANGE && o.h === 0) : null;
-    let m = variant && f.variants[variant] ? f.variants[variant] : elbow ? { ...CLOSE_ELBOW, dmg: CLOSE_ELBOW.dmg * (f.moves[name].dmg / BASE_MOVES[name].dmg) } : f.moves[name];
+    const force = f === this.c ? this.ai.force : undefined;
+    if (f === this.c) this.ai.force = undefined;
+    const variant = this.advanced && !f.noJump ? force ? (force === "base" ? null : force) : pickVariant(name, dir, Math.abs(o.x - f.x) < ELBOW_RANGE && o.h === 0) : null;
+    let m = variant && f.variants[variant] ? f.variants[variant] : elbow && !force ? { ...CLOSE_ELBOW, dmg: CLOSE_ELBOW.dmg * (f.moves[name].dmg / BASE_MOVES[name].dmg) } : f.moves[name];
     if (this.advanced) {
       // A CPU mais fraca avisa mais: os golpes dela demoram mais uns quadros a sair.
       if (f === this.c) m = { ...m, s: m.s + Math.round((1 - this.skill) * 3) };
+      const st = f === this.c ? this.style : null;
+      if (st && (st.power || st.stamina || st.recovery || (m.spin && st.weak?.kind === "spin"))) m = { ...m, dmg: m.dmg * (st.power ?? 1), st: m.st * (st.stamina ?? 1), r: Math.round(m.r * (st.recovery ?? 1) * (m.spin && st.weak?.kind === "spin" ? 1.5 : 1)) };
       if (f.counterT > 0) m = { ...m, dmg: m.dmg * COUNTER_BONUS, s: Math.max(2, m.s - 3), counter: true };
     }
     if (m.cost && f.sp < m.cost) { if (f.side === "p") this.float(f.x, 120, "sem ⚡", "#94a3b8", 9); return false; }
     if (f.exhausted || f.st < m.st * 0.5) { if (f.side === "p") this.float(f.x, 120, "sem energia", "#38bdf8", 9); return false; }
     if (m.cost) { f.sp -= m.cost; f.stats.specials++; }
     f.st = Math.max(0, f.st - m.st * (f.legend ? LEGEND_STAMINA_COST : 1)); if (f.st <= 0) f.exhausted = true;
+    if (f.exhausted && f === this.c && this.style?.weak?.kind === "tired") this.float(f.x, 96, "SEM FÔLEGO!", "#38bdf8", 12);
     f.counterT = 0;
     f.state = "attack"; f.move = m; f.moveName = name; f.t = 0; f.hitDone = false; f.stats.thrown++;
     if (m.submission) { const sub = SUBMISSIONS[Math.floor(Math.random() * SUBMISSIONS.length)]; f.move = { ...m, pose: sub.pose, word: sub.word }; }
@@ -685,7 +728,8 @@ export class ArenaEngine {
     a.hitDone = true;
     const blocked = !m.sweep && d.state === "block" && Math.sign(a.x - d.x) === d.face;
     if (blocked && this.isPerfect(d)) { this.perfectBlock(a, d, m); return; }
-    let dmg = m.dmg * (1 + a.mods.tecnico);
+    const weak = blocked ? 1 : this.weakSpot(d, m);
+    let dmg = m.dmg * (1 + a.mods.tecnico) * weak;
     const weapon = weaponOfPose(m.pose);
     if (this.focus && weapon === this.focus) dmg *= FOCUS_BONUS;
     if (d.hp < 30) dmg *= 1 - d.mods.mental;
@@ -728,6 +772,11 @@ export class ArenaEngine {
       }
       this.burst(hx, hy, m.word ? "#fde047" : "#fca5a5", !!(m.heavy || m.word || m.cost));
       this.float(hx, hy - 18, `-${Math.round(dmg)}`, "#ffffff", 9);
+      if (weak > 1) {
+        this.float(d.x, 72, "PONTO FRACO!", "#fbbf24", 13); this.shake = Math.max(this.shake, 8);
+        // Golpe que o afasta ou lhe tira a base: fica mais tempo aberto.
+        if (this.style?.weak?.kind === "move" && d.state === "hit") { d.stunFor += 6; d.vx *= 1.5; }
+      }
       if (m.counter) { this.float(a.x, 88, "CONTRA-ATAQUE!", "#7dd3fc", 11); this.shake = Math.max(this.shake, 8); if (!m.cost) this.hitStop = 4; }
       if (m.word) { this.float(hx, hy - 34, m.word, "#fde047", 14); this.shake = 10; }
       else this.shake = Math.max(this.shake, m.dmg >= 10 ? 6 : m.dmg >= 8 ? 4 : 2);
@@ -839,8 +888,10 @@ export class ArenaEngine {
 
   private cpuInput(): Input {
     const c = this.c, p = this.p, ai = this.ai;
+    ai.force = undefined;
     const base = this.opponent.ai;
-    const D = this.rage && this.round >= 2 ? { ...base, react: Math.max(5, Math.round(base.react * 0.7)), aggr: Math.min(0.95, base.aggr + 0.12) } : base;
+    const style = this.style;
+    const D = this.raging ? { ...base, react: Math.max(5, Math.round(base.react * 0.7)), aggr: Math.min(0.95, base.aggr + 0.12) } : base;
     const inp: Input = {};
     const dist = Math.abs(p.x - c.x);
     const toward = p.x > c.x ? "right" : "left", away = toward === "right" ? "left" : "right";
@@ -849,15 +900,26 @@ export class ArenaEngine {
       return inp;
     }
     if (p.state === "down" && dist < 60 && c.sp >= 50 && c.moves.special.submission) { inp.want = "special"; return inp; }
-    if (ai.next && this.canChain(c, ai.next)) { inp.want = ai.next; ai.next = null; return inp; }
+    if (ai.next && this.canChain(c, ai.next)) {
+      inp.want = ai.next;
+      const more = style?.flow?.[ai.next];
+      ai.next = more && Math.random() < D.combo ? more : null; ai.force = undefined;
+      return inp;
+    }
     if (ai.blockT > 0) { ai.blockT--; inp.block = true; return inp; }
     ai.perfect = false;
     // Abriu-se o contra-ataque: responde, tanto mais vezes quanto melhor for.
-    if (this.advanced && c.counterT > 0 && c.state !== "attack" && dist < 66 && Math.random() < 0.03 + this.skill * 0.09) { inp.want = Math.random() < 0.6 ? "cross" : "kickR"; return inp; }
+    if (this.advanced && c.counterT > 0 && c.state !== "attack" && dist < 66 && Math.random() < 0.03 + this.skill * 0.09) {
+      const r = style?.reply ? this.styleInput(style.reply) : null;
+      if (r && dist <= r.reach) { inp.want = r.name; inp.dir = r.dir; ai.force = r.force; } else inp.want = Math.random() < 0.6 ? "cross" : "kickR";
+      return inp;
+    }
     if (p.state === "attack" && p.move && p.t < p.move.s && dist < p.move.reach + 6 && !ai.sawAttack) {
       ai.sawAttack = true;
       if (this.advanced) {
         const m = p.move, smart = this.skill;
+        if (style?.weak?.kind === "move" && style.weak.poses?.includes(m.pose) && Math.random() < 0.8) return inp;
+        if (style?.reads?.pose === m.pose && evades("duck", m) && Math.random() < style.reads.chance) { inp.block = true; inp[toward] = true; return inp; }
         if (!c.noJump && catchable(m) && dist <= m.reach && Math.random() < 0.05 + smart * 0.15) { inp.want = "sweep"; return inp; }
         if (Math.random() < D.block) {
           const kind: DodgeKind | null = evades("duck", m) && Math.random() < 0.5 ? "duck" : evades("back", m) ? "back" : null;
@@ -870,11 +932,26 @@ export class ArenaEngine {
     if (p.state !== "attack") ai.sawAttack = false;
     if (ai.cd > 0) { ai.cd--; if (ai.plan) inp[ai.plan] = true; return inp; }
     ai.cd = D.react + Math.floor(Math.random() * 10); ai.plan = null;
-    if (c.exhausted || c.st < 15) { ai.plan = away; return inp; }
+    if (c.exhausted || (c.st < 15 && style?.weak?.kind !== "tired")) { ai.plan = away; return inp; }
     if (D.jump && dist > 58 && dist < 115 && p.state !== "attack" && Math.random() < D.jump) { inp.jump = true; inp[toward] = true; ai.cd = 6; return inp; }
-    if (dist > (D.close ? 46 : 68)) ai.plan = toward;
+    if (style?.range === "far" && dist < 52 && Math.random() < 0.35) { ai.plan = away; return inp; }
+    // Quem luta colado entra com um golpe comprido (ou a agarrar) em vez de vir só a andar.
+    const entering = style?.range === "close" && dist > 50 && dist <= 68;
+    if (entering && Math.random() < D.aggr * 0.85) {
+      const q = this.styleInput(dist <= CLINCH_RANGE && style.moves.clinch && Math.random() < 0.4 ? "clinch" : Math.random() < 0.5 ? "cross" : "kickR");
+      inp.want = q.name; inp.dir = q.dir; ai.force = q.force; ai.cd = Math.floor(D.react / 3); ai.plan = toward;
+      return inp;
+    }
+    if (entering || dist > (D.close ? 46 : 68)) ai.plan = toward;
     else if (Math.random() < D.aggr) {
-      const r = Math.random();
+      const r = Math.random(), pick = style && r >= 0.2 && Math.random() < 0.85 ? this.pickStyle(dist) : null;
+      if (pick) {
+        const q = this.styleInput(pick), next = style?.flow?.[q.name];
+        inp.want = q.name; inp.dir = q.dir; ai.force = q.force;
+        if (next && Math.random() < D.combo) ai.next = next;
+        ai.cd = Math.floor(D.react / 2);
+        return inp;
+      }
       if (c.sp >= 50 && r < 0.2) inp.want = "special";
       else if (Math.random() < D.kickBias) inp.want = Math.random() < 0.55 ? "kickF" : "kickR";
       else inp.want = Math.random() < 0.55 ? "jab" : "cross";

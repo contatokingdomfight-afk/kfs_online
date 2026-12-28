@@ -43,6 +43,8 @@ export type ArenaFighterSetup = {
   moveset?: ArenaModality;
   /** Livro de técnicas (aulas → desbloqueios e níveis). Sem livro (CPU): tudo em bronze. */
   techniques?: import("./techniques").TechLevels;
+  /** Modo História: golpes preferidos e ponto fraco do adversário (só com as regras avançadas). */
+  fight?: import("./story-styles").FoeStyle;
 };
 
 // ---------------------------------------------------------------- Lendas

@@ -8,7 +8,8 @@ import type { MoveDef } from "./engine";
 
 /** Direção premida com o golpe, em relação ao adversário. */
 export type MoveDir = "forward" | "back" | null;
-export type VariantName = "upElbow" | "teep" | "knee" | "low" | "high" | "backfist" | "spinElbow" | "spinBody" | "spinHead";
+export type VariantName = "upElbow" | "teep" | "knee" | "low" | "high" | "backfist" | "spinElbow" | "spinBody" | "spinHead"
+  /** Só da CPU (Tetsuo): o jogador não tem botão para ele. */ | "hook";
 
 /**
  * `pose` é a mais parecida das que já existem (conta para as armas e serve de recurso); `anim` é a do boneco em vetor.
@@ -24,6 +25,7 @@ export const VARIANTS: Record<VariantName, MoveDef & { button: Exclude<ArenaMove
   low: { button: "kickR", label: "LOW KICK", s: 9, a: 4, r: 14, dmg: 9, st: 12, stun: 18, push: 4, reach: 60, pose: "kickLow", wind: "kickChamber", hy: 200, chain: ["jab"], heavy: true },
   high: { button: "kickR", label: "CHUTE ALTO", s: 15, a: 4, r: 22, dmg: 16, st: 21, stun: 26, push: 12, reach: 72, pose: "kickHigh", wind: "kickChamber", hy: 122, chain: [], heavy: true },
   spinHead: { button: "kickR", label: "GIRATÓRIO À CABEÇA", s: 18, a: 4, r: 26, dmg: 20, st: 24, stun: 30, push: 14, reach: 74, pose: "kickHigh", wind: "kickChamber", anim: "spinHead", hy: 120, chain: [], heavy: true, spin: true, word: "GIRATÓRIO!" },
+  hook: { button: "cross", label: "GANCHO", s: 8, a: 3, r: 14, dmg: 12, st: 12, stun: 20, push: 8, reach: 60, pose: "hook", wind: "hookW", hy: 122, chain: ["kickR"], heavy: true },
 };
 
 /** Que golpe sai do botão. null = o golpe base do botão; "elbow" = a cotovelada de perto que já existia. */

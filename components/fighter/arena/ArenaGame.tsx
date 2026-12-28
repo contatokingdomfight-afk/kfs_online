@@ -22,6 +22,7 @@ import { ARENA_MODALITIES, modalityLook, modalitySpecial, type ArenaAiProfile, t
 import { STAGES, STORY_STAGES, createStage, type StageId } from "@/lib/fighter/arena/stages";
 import { HD_IDLE_B, HD_POSES, SK_CX, SK_FOOT, SK_H, SK_HD_R, SK_HD_SCALE, SK_SCALE, SK_W, buildSkeletonPoses, drawSkeletonFighter, exprOf, lerpJoints } from "@/lib/fighter/arena/skeleton";
 import { ArenaAudio } from "@/lib/fighter/arena/sound";
+import { NO_WEAKNESS_TIP } from "@/lib/fighter/arena/story-styles";
 import { VectorAnimator } from "@/lib/fighter/arena/vector/animator";
 import { drawVectorFighter, drawVectorShadow, drawVectorStar, drawVectorTrail, vectorLook } from "@/lib/fighter/arena/vector/draw";
 import { engineTechLevels } from "@/lib/fighter/arena/techniques";
@@ -497,7 +498,7 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
       for (const f of [p, c].sort((a, b) => Number(a.state === "attack" || a.state === "catch") - Number(b.state === "attack" || b.state === "catch"))) {
         const v = vec[f.side];
         drawVectorTrail(ctx, v.anim.trail);
-        drawVectorFighter(ctx, v.anim.rig, f.flash > 0 ? v.flash : v.look, f.x, f.state === "ko" ? "ko" : f.state === "hit" || f.state === "down" ? "hurt" : "calm", engine.frame);
+        drawVectorFighter(ctx, v.anim.rig, f.flash > 0 ? v.flash : engine.raging && f === c && f.state !== "ko" ? { ...v.look, aura: "#ef4444" } : v.look, f.x, f.state === "ko" ? "ko" : f.state === "hit" || f.state === "down" ? "hurt" : "calm", engine.frame);
       }
       // Aviso do golpe a chegar: «!» amarelo; fica azul quando já dá para a defesa perfeita.
       const m = c.move, left = m ? m.s + 1 - c.t : 0;
@@ -903,6 +904,7 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
             <div className={s.panel}>
               <h2 className={s.pix} style={{ color: result.won ? "#fde047" : "#f87171" }}>{result.won ? "VITÓRIA!" : "DERROTA"}</h2>
               <p>{result.roundsWon}–{result.roundsLost} contra {opponent.name}</p>
+              {vector && !result.won && opponent.fight && <p className={s.tip}><b>Pista:</b> {opponent.fight.weak?.tip ?? NO_WEAKNESS_TIP}</p>}
               <div className={s.reward}>
                 {saved == null ? "A gravar…" : saved.error ? saved.error : `+${saved.points} PONTOS DE ARENA`}
               </div>

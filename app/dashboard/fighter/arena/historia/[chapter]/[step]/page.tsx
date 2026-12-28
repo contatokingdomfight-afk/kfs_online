@@ -6,6 +6,7 @@ import { ArenaGame } from "@/components/fighter/arena/ArenaGame";
 import { ALL_SPECIALS, cpuLook, modalityLook, modalitySpecial } from "@/lib/fighter/arena/config";
 import { loadArenaFighter } from "@/lib/fighter/arena/arena.server";
 import { getChapter, stepOpen, storyFoeAsTier, storyFoeAttrs } from "@/lib/fighter/arena/story";
+import { foeStyle } from "@/lib/fighter/arena/story-styles";
 import { loadStoryProgress } from "@/lib/fighter/arena/story.server";
 import { recordArenaMatch } from "../../../actions";
 import { StoryCutscene } from "../../StoryCutscene";
@@ -50,7 +51,7 @@ export default async function StoryFightPage({ params }: Props) {
             name: foe.name, level: null,
             look: ch.modality === "muaythai" ? rival : modalityLook(rival, ch.modality),
             attrs: storyFoeAttrs(me.attrs, ch.n, foe),
-            special: modalitySpecial(foe.special, ch.modality), ai: foe.ai, moveset: ch.modality,
+            special: modalitySpecial(foe.special, ch.modality), ai: foe.ai, moveset: ch.modality, fight: foeStyle(ch.n, step),
           }}
           opponentNote={`${ch.icon} ${ch.title} · ${ch.place} · ${foe.boss ? "mestre" : `combate ${step} de ${total}`}. ${foe.style}`}
           schoolName={me.schoolName}

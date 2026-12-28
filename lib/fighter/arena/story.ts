@@ -63,7 +63,9 @@ export const STORY: StoryChapter[] = [
     intro: [
       { who: "O Velho Guarda", text: "Mais um recruta a querer entrar no reino… Todos dizem que são fortes." },
       { who: "O Velho Guarda", text: "Para lá das muralhas há oito portas, e um mestre em cada uma. Ninguém passa sem provar o que vale." },
-      { who: "O Velho Guarda", text: "Primeiro, eu. Mostra-me as mãos e os pés." },
+      { who: "O Velho Guarda", text: "Primeira lição: quando o «!» por cima de mim ficar azul, toca em DEFENDER. Nem antes, nem depois. O golpe não te faz nada." },
+      { who: "O Velho Guarda", text: "Segunda lição: nesse instante fico aberto. Responde logo, que dói mais. Chama-se contra-ataque." },
+      { who: "O Velho Guarda", text: "Agora mostra-me as mãos e os pés." },
     ],
     outro: [{ who: "O Velho Guarda", text: "Nada mal. Mas o reino não se conquista só aqui: treina na tua escola, e volta quando estiveres pronto." }],
     foes: [
@@ -113,7 +115,7 @@ export const STORY: StoryChapter[] = [
     foes: [
       { step: 1, name: "Tigre Listrado", style: "Pressiona e procura o clinch.", ai: ai(20, 0.3, 0.6, 0.35, 0.35, { grab: 0.25 }), special: sp("JOELHADA", "knee"), colors: c("#c68642", "#ea580c", "#ea580c", "#431407", "#fdba74"), morph: m(true, true, false) },
       { step: 2, name: "Pantera de Jade", style: "Cola-se a ti e corta com cotovelos.", ai: ai(18, 0.35, 0.65, 0.2, 0.4, { close: true }), special: sp("COTOVELADA", "elbow"), colors: c("#8d5524", "#0a0a0a", "#15803d", "#052e16", "#4ade80"), morph: m(false, true, true) },
-      { step: 3, name: "Mei Lin, a Garra de Jade", style: "Clinch de ferro e joelhadas sem fim.", ai: ai(13, 0.45, 0.7, 0.35, 0.45, { grab: 0.4, jump: 0.08 }), special: sp("JOELHADA", "knee"), colors: c("#f1c27d", "#0a0a0a", "#16a34a", "#14532d", "#fde047"), morph: m(true, true, false, 1), boss: true, look: { hairStyle: "rabo", hairColor: "#0a0a0a", extras: [{ kind: "shoulder", color: "#10b981" }] } },
+      { step: 3, name: "Mei Lin, a Garra de Jade", style: "Clinch de ferro e joelhadas sem fim.", ai: ai(13, 0.45, 0.7, 0.35, 0.45, { grab: 0.4, jump: 0.08 }), special: sp("JOELHADA", "knee"), colors: c("#f1c27d", "#0a0a0a", "#16a34a", "#14532d", "#fde047"), morph: m(true, true, false, 1), boss: true, look: { female: true, hairStyle: "rabo", hairColor: "#0a0a0a", extras: [{ kind: "shoulder", color: "#10b981" }] } },
     ],
     challenge: { id: "burpees500", kind: "grupo", title: "A turma faz 500 burpees numa aula", desc: "Em grupo: juntem-se e contem os burpees de todos até chegar a 500. Um professor confirma para todos os presentes." },
   },
@@ -127,7 +129,7 @@ export const STORY: StoryChapter[] = [
     outro: [{ who: "Somchai", text: "Entraste no momento certo. Na floresta de bambu há um caçador que nunca falha. Cuidado." }],
     foes: [
       { step: 1, name: "Noviço Lek", style: "Teep atrás de teep: não te deixa entrar.", ai: ai(18, 0.35, 0.5, 0.75, 0.3), special: sp("TEEP", "teep"), colors: c("#c68642", "#0a0a0a", "#f59e0b", "#78350f", "#fcd34d"), morph: m(true, false, false) },
-      { step: 2, name: "Irmã Dao", style: "Chutes ao corpo que roubam o ar.", ai: ai(16, 0.4, 0.55, 0.8, 0.35, { jump: 0.06 }), special: sp("MIDDLE KICK", "kickMid"), colors: c("#e0ac69", "#111827", "#d97706", "#451a03", "#fde68a"), morph: m(true, false, true) },
+      { step: 2, name: "Irmã Dao", style: "Chutes ao corpo que roubam o ar.", ai: ai(16, 0.4, 0.55, 0.8, 0.35, { jump: 0.06 }), special: sp("MIDDLE KICK", "kickMid"), colors: c("#e0ac69", "#111827", "#d97706", "#451a03", "#fde68a"), morph: m(true, false, false), look: { female: true, hairStyle: "rabo", hairColor: "#111827" } },
       { step: 3, name: "Somchai, o Monge das Mil Pernas", style: "Teep, middle e high kick, sempre à distância certa.", ai: ai(11, 0.5, 0.6, 0.85, 0.45, { jump: 0.08 }), special: sp("HIGH KICK", "kickHigh"), colors: c("#8d5524", "#0a0a0a", "#ea580c", "#7c2d12", "#fde047"), morph: m(true, true, false, 1), boss: true, look: { hairStyle: "careca", headgear: { kind: "mongkol", color: "#f5f5f4", trim: "#dc2626" }, bandColors: ["#dc2626"], extras: [{ kind: "sash", color: "#ea580c" }] } },
     ],
     challenge: { id: "teeps100", kind: "par", title: "100 teeps a dois", desc: "Em par: 50 teeps cada um, ao escudo do colega, com técnica. Um professor confirma os dois." },

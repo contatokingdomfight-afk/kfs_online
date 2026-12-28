@@ -1,6 +1,6 @@
 # Plano: lutadores em vetor no Fighter e no Modo História
 
-2026-12-28 · **Fases 1 e 2 feitas em `dev`** (só admins, no Modo História). Base: [mockup H](mockup-bonecos-h-vetor.html).
+2026-12-28 · **Fases 1, 2 e 3 feitas** (3 por testar) (só admins, no Modo História). Base: [mockup H](mockup-bonecos-h-vetor.html).
 
 ## Em resumo
 
@@ -110,7 +110,7 @@ Faltam desenhar os acessórios: chapéu, máscara, ombreira, capa, avental, carr
 |---|---|---|
 | **1. Boneco no jogo** ✅ | Desenho vetor ligado ao motor, com as regras de hoje. Cabelos, grau, aura e roupa de boxe | Admins, na História |
 | **2. Golpes e defesas** ✅ | Tabela de golpes, defesa perfeita, esquivas, contra-ataque | Admins, na História |
-| **3. Mestres** | Estilos, pontos fracos, acessórios, corpo feminino, lição do Prólogo | Admins, na História |
+| **3. Mestres** ✅ | Estilos, pontos fracos, acessórios, corpo feminino, lição do Prólogo | Admins, na História |
 | **4. Resto da Arena** | CPU, Desafios, Reinos, treino e Jiu-Jitsu | Admins |
 | **5. Abrir** | Avatar novo no perfil e abertura aos alunos | Todos, quando decidires |
 
@@ -142,6 +142,15 @@ Cada fase acaba com teu teste, `npm run verificar` e o teu OK antes do push.
 - A CPU também usa tudo isto, mais nos mestres do que nos aprendizes. Um «!» avisa o golpe e fica azul no tempo da defesa perfeita.
 - A tabela de golpes aparece no «?» antes do combate e na pausa.
 - Simulação: quem defende bem ganha bastante mais; quem só bloqueia fica perto do que era; quem carrega ao calhas ganha um pouco mais.
+
+## Como ficou a fase 3
+
+- Estilos e pontos fracos em `lib/fighter/arena/story-styles.ts`: um por lutador. São só números, fáceis de afinar.
+- Pontos fracos como na tabela acima. Quando se acerta aparece «PONTO FRACO!»; depois de uma derrota aparece uma pista. Os alunos do mestre têm o mesmo ponto fraco, mais leve.
+- Fúria do segundo round: aura vermelha e, no Xogum e no Ryu, mais giratórios.
+- Acessórios todos desenhados (chapéu, máscara, ombreiras, capa, avental, arco, faixa de monge) e corpo feminino na Mei Lin e na Irmã Dao.
+- O Tetsuo tem um gancho só dele, sem botão para o jogador.
+- Lição do Prólogo: duas falas do Velho Guarda, antes do combate com ele.
 
 ## Riscos
 
