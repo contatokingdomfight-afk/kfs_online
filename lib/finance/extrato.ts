@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { formatInTimeZone } from "date-fns-tz";
 import { filterSchools } from "@/lib/school-scope-rules";
 import { fetchAllPages, inChunks } from "@/lib/graduation/queries";
-import { LISBON_TZ } from "@/lib/lisbon-payment-dates";
+import { LISBON_TZ, lisbonMonthBoundsIso } from "@/lib/lisbon-payment-dates";
 import { isCashPaymentMethod, paymentMethodLabelPt, treasuryPaymentMethod } from "@/lib/finance-payment-method";
 import { EXPENSE_CATEGORY_LABELS_PT, type ExpenseCategory } from "@/lib/retail/constants";
 
@@ -58,7 +58,7 @@ export async function loadExtrato(
 ): Promise<ExtratoResult> {
   const start = `${month}-01`;
   // Desde o início do mês até hoje (o que veio depois do mês serve para o saldo de fim de mês).
-  const startIso = new Date(`${start}T00:00:00`).toISOString();
+  const { startIso } = lisbonMonthBoundsIso(month);
   try {
     const [payments, revenue, retail, expenses, deposits] = await Promise.all([
       fetchAllPages<Record<string, unknown>>((f, t) =>
@@ -174,6 +174,9 @@ export async function loadExtrato(
         amount: Number(d.amount),
       });
     }
+
+    // Pagamentos a 0 € (bolsa ou cupão de 100%) não mexem no dinheiro: ficam fora do Extrato.
+    for (let i = all.length - 1; i >= 0; i--) if (!all[i].amount) all.splice(i, 1);
 
     // Saldo (conta + espécie): o depósito não muda o total, só o sítio.
     const net = (e: ExtratoEntry) => (e.kind === "in" ? e.amount : e.kind === "out" ? -e.amount : 0);

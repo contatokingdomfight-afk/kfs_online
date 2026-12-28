@@ -4,6 +4,7 @@ import { formatEur, formatEurSigned } from "@/lib/finance/format";
 import { monthLabelPt } from "@/lib/admin-student-ficha";
 import { FinanceKpi, FinanceKpis } from "../_components/FinanceUi";
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { AdminConfigMissing } from "@/components/AdminConfigMissing";
 import { getCurrentDbUser } from "@/lib/auth/get-current-user";
@@ -71,7 +72,7 @@ export default async function AdminFinanceiroRelatorioPage({ searchParams }: { s
       data: referenceMonth,
     })),
     ...(report.revenueOnboarding > 0
-      ? [{ tipo: "Receita", categoria: "Matrícula/Seguro", descricao: "Onboarding", valor: report.revenueOnboarding.toFixed(2), data: referenceMonth }]
+      ? [{ tipo: "Receita", categoria: "Matrícula/Seguro", descricao: "Seguros e matrículas", valor: report.revenueOnboarding.toFixed(2), data: referenceMonth }]
       : []),
     ...report.expenses.map((e) => ({
       tipo: "Despesa",
@@ -105,7 +106,7 @@ export default async function AdminFinanceiroRelatorioPage({ searchParams }: { s
           <FinanceKpi
             label="Resultado do mês"
             value={formatEurSigned(report.balance)}
-            sub={margins.total.net > 0 ? `nas mensalidades fica ${pctLabel(margins.total.schoolPct)} para a escola` : undefined}
+            sub={margins.coachCostsMissing ? "sem o custo dos professores" : margins.total.net > 0 ? `nas mensalidades fica ${pctLabel(margins.total.schoolPct)} para a escola` : undefined}
             dot={report.balance >= 0 ? "pos" : "neg"}
             valueTone={report.balance >= 0 ? "pos" : "neg"}
           />
@@ -114,7 +115,7 @@ export default async function AdminFinanceiroRelatorioPage({ searchParams }: { s
 
       <FinancialReportCharts history={history} />
 
-      <PlanMarginSection rows={margins.rows} total={margins.total} />
+      <PlanMarginSection rows={margins.rows} total={margins.total} coachCostsMissing={margins.coachCostsMissing} />
 
       <div style={{ margin: "20px 0" }}>
         <ExportCsvButton rows={csvRows} filename={`relatorio-financeiro-${referenceMonth}.csv`} />
@@ -161,7 +162,7 @@ export default async function AdminFinanceiroRelatorioPage({ searchParams }: { s
             <tbody>
               {report.expenses.map((e) => (
                 <tr key={e.id} style={{ borderTop: "1px solid var(--card-border)" }}>
-                  <td style={{ padding: 8 }}>{e.occurredOn}</td>
+                  <td style={{ padding: 8 }}>{e.occurredOn.split("-").reverse().join("/")}</td>
                   <td style={{ padding: 8 }}>{e.description}</td>
                   <td style={{ padding: 8 }}>{EXPENSE_CATEGORY_LABELS_PT[e.category]}</td>
                   <td style={{ padding: 8, textAlign: "right" }}>{formatMoney(e.amount)}</td>
@@ -192,13 +193,21 @@ function MarginLevel({ pct }: { pct: number }) {
 
 const pctLabel = (p: number) => `${Math.round(p * 100)}%`;
 
-function PlanMarginSection({ rows, total }: { rows: PlanMarginRow[]; total: Omit<PlanMarginRow, "planName" | "listPrice"> }) {
+function PlanMarginSection({ rows, total, coachCostsMissing }: { rows: PlanMarginRow[]; total: Omit<PlanMarginRow, "planName" | "listPrice">; coachCostsMissing: boolean }) {
   return (
     <section className="card" style={{ padding: 16, marginTop: 20 }}>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: "4px 12px", marginBottom: 4 }}>
         <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>O que fica para a escola, por plano</h2>
         <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>mensalidades pagas no mês · sem IVA · depois de descontos e professores</span>
       </div>
+      {coachCostsMissing && (
+        <p style={{ margin: "10px 0 4px", padding: "10px 12px", borderRadius: 10, fontSize: 13.5, lineHeight: 1.5, background: "color-mix(in srgb, var(--warning) 12%, transparent)", borderLeft: "3px solid var(--warning)" }}>
+          <strong>Falta o custo dos professores.</strong> Nenhum professor ativo tem modalidades definidas, por isso estes valores ainda não descontam a parte deles.{" "}
+          <Link href="/admin/coaches" style={{ color: "inherit" }}>
+            Ver professores
+          </Link>
+        </p>
+      )}
       {rows.length === 0 ? (
         <p style={{ margin: "10px 0 0", color: "var(--text-secondary)" }}>Sem mensalidades pagas neste mês.</p>
       ) : (
@@ -210,17 +219,24 @@ function PlanMarginSection({ rows, total }: { rows: PlanMarginRow[]; total: Omit
                   <strong style={{ flex: 1, minWidth: 0, fontWeight: 600 }}>
                     {r.planName} <span style={{ color: "var(--text-secondary)", fontWeight: 400, fontSize: 13 }}>· {formatMoney(r.listPrice)}</span>
                   </strong>
-                  <strong style={{ whiteSpace: "nowrap", color: marginColor(r.schoolPct), fontVariantNumeric: "tabular-nums" }}>
-                    {formatMoney(r.school)} · {pctLabel(r.schoolPct)}
-                    <MarginLevel pct={r.schoolPct} />
+                  <strong style={{ whiteSpace: "nowrap", color: coachCostsMissing ? undefined : marginColor(r.schoolPct), fontVariantNumeric: "tabular-nums" }}>
+                    {formatMoney(r.school)}
+                    {!coachCostsMissing && (
+                      <>
+                        {" "}· {pctLabel(r.schoolPct)}
+                        <MarginLevel pct={r.schoolPct} />
+                      </>
+                    )}
                   </strong>
                 </div>
-                <div style={{ height: 6, borderRadius: 3, background: "var(--border)", overflow: "hidden", margin: "6px 0 5px" }}>
-                  <div style={{ width: `${Math.max(0, Math.min(100, r.schoolPct * 100))}%`, height: "100%", borderRadius: 3, background: marginColor(r.schoolPct) }} />
-                </div>
+                {!coachCostsMissing && (
+                  <div style={{ height: 6, borderRadius: 3, background: "var(--border)", overflow: "hidden", margin: "6px 0 5px" }}>
+                    <div style={{ width: `${Math.max(0, Math.min(100, r.schoolPct * 100))}%`, height: "100%", borderRadius: 3, background: marginColor(r.schoolPct) }} />
+                  </div>
+                )}
                 <div style={{ fontSize: 12.5, color: "var(--text-secondary)" }}>
                   {r.students} {r.students === 1 ? "aluno" : "alunos"} · recebido {formatMoney(r.received)}
-                  {r.discounts > 0 ? ` (descontos ${formatMoney(r.discounts)})` : ""} · sem IVA {formatMoney(r.net)} · professores {formatMoney(r.coaches)}
+                  {r.discounts > 0 ? ` (descontos ${formatMoney(r.discounts)})` : ""} · sem IVA {formatMoney(r.net)} · professores {coachCostsMissing ? "por definir" : formatMoney(r.coaches)}
                   {r.students > 0 ? ` · fica ${formatMoney(r.school / r.students)} por aluno` : ""}
                 </div>
               </li>
@@ -228,11 +244,16 @@ function PlanMarginSection({ rows, total }: { rows: PlanMarginRow[]; total: Omit
           </ul>
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8, paddingTop: 10, borderTop: "1px solid var(--border)", fontSize: 14 }}>
             <span style={{ color: "var(--text-secondary)" }}>
-              Total · {total.students} alunos · sem IVA {formatMoney(total.net)} · professores {formatMoney(total.coaches)}
+              Total · {total.students} alunos · sem IVA {formatMoney(total.net)} · professores {coachCostsMissing ? "por definir" : formatMoney(total.coaches)}
             </span>
-            <strong style={{ color: marginColor(total.schoolPct) }}>
-              {formatMoney(total.school)} · {pctLabel(total.schoolPct)}
-              <MarginLevel pct={total.schoolPct} />
+            <strong style={{ color: coachCostsMissing ? undefined : marginColor(total.schoolPct) }}>
+              {formatMoney(total.school)}
+              {!coachCostsMissing && (
+                <>
+                  {" "}· {pctLabel(total.schoolPct)}
+                  <MarginLevel pct={total.schoolPct} />
+                </>
+              )}
             </strong>
           </div>
         </>

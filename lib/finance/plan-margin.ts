@@ -25,7 +25,10 @@ export type PlanMarginRow = {
   schoolPct: number;
 };
 
-export type PlanMarginReport = { rows: PlanMarginRow[]; total: Omit<PlanMarginRow, "planName" | "listPrice"> };
+export type PlanMarginReport = { rows: PlanMarginRow[]; total: Omit<PlanMarginRow, "planName" | "listPrice">;
+  /** Há mensalidades pagas numa escola sem professores com modalidades: a parte deles fica a 0 € e a margem vem alta demais. */
+  coachCostsMissing: boolean;
+};
 
 export async function loadPlanMargins(db: SupabaseClient, month: string, schoolIds: string[]): Promise<PlanMarginReport> {
   const ids = schoolIds.filter((id) => id !== DEMO_SCHOOL_ID);
@@ -74,5 +77,6 @@ export async function loadPlanMargins(db: SupabaseClient, month: string, schoolI
     school: 0,
     schoolPct: 0,
   });
-  return { rows, total };
+  const coachCostsMissing = perSchool.some((s) => s.charges.length > 0 && s.coachMods.size === 0);
+  return { rows, total, coachCostsMissing };
 }

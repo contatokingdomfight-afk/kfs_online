@@ -2,7 +2,7 @@ import { filterSchools } from "@/lib/school-scope-rules";
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { getRevenueBreakdown, type RevenueBreakdownRow } from "@/lib/admin-revenue-breakdown";
+import { getRevenueBreakdown, sumPaidInMonth, type RevenueBreakdownRow } from "@/lib/admin-revenue-breakdown";
 import { currentReferenceMonthLisbon } from "@/lib/lisbon-payment-dates";
 import type { FinancialExpenseKind } from "@/lib/admin-finance-overview";
 import { EXPENSE_CATEGORY_LABELS_PT, type ExpenseCategory } from "@/lib/retail/constants";
@@ -36,13 +36,12 @@ export type FinancialReportHistoryPoint = {
   balance: number;
 };
 
-function monthDateBounds(yyyyMm: string): { start: string; end: string; endExclusiveIso: string } {
+function monthDateBounds(yyyyMm: string): { start: string; end: string } {
   const [y, m] = yyyyMm.split("-").map(Number);
   const lastDay = new Date(y, m, 0).getDate();
   const start = `${yyyyMm}-01`;
   const end = `${yyyyMm}-${String(lastDay).padStart(2, "0")}`;
-  const endNext = new Date(y, m, 1);
-  return { start, end, endExclusiveIso: endNext.toISOString() };
+  return { start, end };
 }
 
 function listRecentMonths(referenceMonth: string, count: number): string[] {
@@ -59,23 +58,6 @@ function listRecentMonths(referenceMonth: string, count: number): string[] {
     }
   }
   return out;
-}
-
-async function sumOnboardingPayments(
-  supabase: SupabaseClient,
-  referenceMonth: string,
-  schoolIds?: string[] | null
-): Promise<number> {
-  const { start, endExclusiveIso } = monthDateBounds(referenceMonth);
-  const { data, error } = await filterSchools(supabase
-    .from("Payment")
-    .select("amount"), schoolIds)
-    .eq("status", "PAID")
-    .in("paymentType", ["ENROLLMENT", "INSURANCE"])
-    .gte("createdAt", `${start}T00:00:00.000Z`)
-    .lt("createdAt", endExclusiveIso);
-  if (error) return 0;
-  return (data ?? []).reduce((s, p) => s + Number((p as { amount: string | number }).amount), 0);
 }
 
 export async function getFinancialReportForMonth(
@@ -101,7 +83,7 @@ export async function getFinancialReportForMonth(
 
   const [revenue, onboarding, expenseResult] = await Promise.all([
     getRevenueBreakdown(supabase, referenceMonth, schoolIds),
-    sumOnboardingPayments(supabase, referenceMonth, schoolIds),
+    sumPaidInMonth(supabase, referenceMonth, ["ENROLLMENT", "INSURANCE"], schoolIds),
     filterSchools(supabase
       .from("FinancialExpense")
       .select("id, amount, description, occurredOn, kind, category"), schoolIds)
@@ -110,7 +92,7 @@ export async function getFinancialReportForMonth(
       .order("occurredOn", { ascending: false }),
   ]);
 
-  if (revenue.error) return { ...empty, error: revenue.error };
+  if (revenue.error || onboarding.error) return { ...empty, error: revenue.error ?? onboarding.error };
 
   const expenses: FinancialReportExpenseRow[] = (expenseResult.data ?? []).map((r) => {
     const x = r as {
@@ -141,14 +123,14 @@ export async function getFinancialReportForMonth(
     else expensesVariable += e.amount;
   }
 
-  const revenueTotal = revenue.total + onboarding;
+  const revenueTotal = revenue.total + onboarding.total;
   const balance = revenueTotal - expensesTotal;
 
   return {
     referenceMonth,
     revenueRows: revenue.rows,
     revenueTotal,
-    revenueOnboarding: onboarding,
+    revenueOnboarding: onboarding.total,
     expensesTotal,
     expensesFixed,
     expensesVariable,

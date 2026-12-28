@@ -36,7 +36,8 @@ export type DashboardStats = {
   /** Alunos com planId e status ATIVO */
   activeStudents: number;
   /** % de alunos ativos com Payment.status = LATE */
-  delinquencyRate: { percent: number; lateStudentsCount: number };
+  /** `baseCount`: alunos com plano + alunos sem plano que ainda devem mensalidade. */
+  delinquencyRate: { percent: number; lateStudentsCount: number; baseCount: number };
   /** Soma mensal esperada dos alunos ativos: preço do plano (ou o total combinado com desconto de cada grupo família). Estimativa por preço de tabela — não reflete descontos pontuais fora do grupo família. */
   projectedMonthlyRevenue: number;
   /** Mensalidades do mês corrente já pagas (referência = este mês). */
@@ -179,16 +180,17 @@ export async function getAdminDashboardStats(
     }
   }
 
-  // Inadimplência: entre quem tem plano e está ATIVO ou INADIMPLENTE (quem não paga passa a
-  // INADIMPLENTE, por isso contar só ATIVOS dava quase sempre 0%).
+  // Inadimplência: entre os alunos ATIVO ou INADIMPLENTE com mensalidade — quem tem plano e quem
+  // ficou sem plano mas ainda deve (o cron tira o plano a quem não paga; sem eles a taxa vinha
+  // muito abaixo da lista de Financeiro → Receber). Ativos sem plano nem dívida não contam.
   const paying = (students as { id: string; planId?: string | null; status: string; paymentDueDay?: number | null }[]).filter(
-    (s) => s.planId && (s.status === "ATIVO" || s.status === "INADIMPLENTE")
+    (s) => s.status === "ATIVO" || s.status === "INADIMPLENTE"
   );
   const payingStudentIds = paying.map((s) => s.id);
   const payingById = new Map(paying.map((s) => [s.id, s]));
   const today = calendarDateLisbon(new Date());
   const pauses = await loadPausesByStudent(supabase, payingStudentIds);
-  let lateStudentsCount = 0;
+  const lateStudentIds = new Set<string>();
   for (let i = 0; i < payingStudentIds.length; i += 200) {
     const { data: latePayments } = await supabase
       .from("Payment")
@@ -201,11 +203,14 @@ export async function getAdminDashboardStats(
       const paused = (pauses.get(p.studentId) ?? []).some((x) => isPauseActiveOn(x, today));
       return countsAsLateTuition({ today, referenceMonth: p.referenceMonth, dueDay: normalizeDueDay(s.paymentDueDay), status: s.status, paused });
     });
-    lateStudentsCount += new Set(late.map((p) => p.studentId)).size;
+    for (const p of late) lateStudentIds.add(p.studentId);
   }
+  const lateStudentsCount = lateStudentIds.size;
+  const baseCount = paying.filter((s) => s.planId || lateStudentIds.has(s.id)).length;
   const delinquencyRate = {
-    percent: payingStudentIds.length > 0 ? (lateStudentsCount / payingStudentIds.length) * 100 : 0,
+    percent: baseCount > 0 ? (lateStudentsCount / baseCount) * 100 : 0,
     lateStudentsCount,
+    baseCount,
   };
 
   // Já recebido: mensalidades pagas com referência ao mês corrente (Lisboa), de qualquer aluno da escola.

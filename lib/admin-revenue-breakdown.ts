@@ -2,6 +2,7 @@ import { filterSchools } from "@/lib/school-scope-rules";
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { lisbonMonthBoundsIso } from "@/lib/lisbon-payment-dates";
 
 export type RevenueRowCategory = "PLAN" | "PLAN_NONE" | "DROP_IN" | "COURSE" | "EVENT" | "MANUAL" | "MERCHANDISE";
 
@@ -33,18 +34,29 @@ function monthDateBounds(yyyyMm: string): { start: string; end: string; startIso
   const lastDay = new Date(y, m, 0).getDate();
   const start = `${yyyyMm}-01`;
   const end = `${yyyyMm}-${String(lastDay).padStart(2, "0")}`;
-  const endNext = new Date(y, m, 1);
-  return {
-    start,
-    end,
-    startIso: `${start}T00:00:00.000Z`,
-    endExclusiveIso: endNext.toISOString(),
-  };
+  return { start, end, ...lisbonMonthBoundsIso(yyyyMm) };
+}
+
+/** Soma dos pagamentos de alunos recebidos no mês (pela data do pagamento, em Lisboa — a mesma regra do Extrato). */
+export async function sumPaidInMonth(
+  supabase: SupabaseClient,
+  month: string,
+  paymentTypes: string[],
+  schoolIds?: string[] | null
+): Promise<{ total: number; error: string | null }> {
+  const { startIso, endExclusiveIso } = lisbonMonthBoundsIso(month);
+  const { data, error } = await filterSchools(supabase.from("Payment").select("amount"), schoolIds)
+    .eq("status", "PAID")
+    .in("paymentType", paymentTypes)
+    .gte("paidAt", startIso)
+    .lt("paidAt", endExclusiveIso);
+  if (error) return { total: 0, error: error.message };
+  return { total: (data ?? []).reduce((s, p) => s + Number((p as { amount: string | number }).amount), 0), error: null };
 }
 
 /**
- * Receitas do mês de referência, por origem: mensalidades (por plano), cursos, eventos, manuais.
- * Mensalidades: `Payment` Pago com `referenceMonth` = mês, atribuídas ao `Student.planId` no momento do cálculo.
+ * Receitas recebidas no mês, por origem: mensalidades (por plano), cursos, eventos, manuais.
+ * Mensalidades: `Payment` Pago com `paidAt` no mês (mesmo que sejam de outro mês, como no Extrato), atribuídas ao `Student.planId` no momento do cálculo.
  * Cursos: `CoursePurchase` Pago com `createdAt` no mês; soma por curso.
  * Eventos: inscrições `CONFIRMED` com `registered_at` no mês; `Event.price` por inscrição.
  */
@@ -67,7 +79,9 @@ export async function getRevenueBreakdown(
     .from("Payment")
     .select("id, studentId, amount, status, paymentType"), schoolIds)
     .eq("status", "PAID")
-    .eq("referenceMonth", referenceMonth);
+    .in("paymentType", ["TUITION", "EXTRA_SESSION"])
+    .gte("paidAt", startIso)
+    .lt("paidAt", endExclusiveIso);
 
   if (payErr) {
     return { ...empty, error: payErr.message };

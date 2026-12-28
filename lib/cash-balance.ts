@@ -3,6 +3,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAllPages } from "@/lib/graduation/queries";
+import { lisbonMonthBoundsIso } from "@/lib/lisbon-payment-dates";
 
 type Paged = { data: Record<string, unknown>[] | null; error: { message: string } | null };
 /** PostgREST devolve no máximo 1000 linhas: as somas da Caixa têm de ler todas as páginas. */
@@ -23,13 +24,13 @@ import {
   treasuryPaymentMethod,
 } from "@/lib/finance-payment-method";
 
-function monthDateBounds(yyyyMm: string): { start: string; end: string; endExclusiveIso: string } {
+function monthDateBounds(yyyyMm: string): { start: string; end: string; startMs: number; endMs: number } {
   const [y, m] = yyyyMm.split("-").map(Number);
   const lastDay = new Date(y, m, 0).getDate();
   const start = `${yyyyMm}-01`;
   const end = `${yyyyMm}-${String(lastDay).padStart(2, "0")}`;
-  const endNext = new Date(y, m, 1);
-  return { start, end, endExclusiveIso: endNext.toISOString() };
+  const { startIso, endExclusiveIso } = lisbonMonthBoundsIso(yyyyMm);
+  return { start, end, startMs: Date.parse(startIso), endMs: Date.parse(endExclusiveIso) };
 }
 
 function inMonthDate(occurredOn: string, start: string, end: string): boolean {
@@ -94,7 +95,12 @@ export async function getTreasuryBalances(
     recentCashDeposits: [],
     treasuryError: null,
   };
-  const { start, end, endExclusiveIso } = monthDateBounds(referenceMonth);
+  const { start, end, startMs, endMs } = monthDateBounds(referenceMonth);
+  /** Data com hora dentro do mês, em Lisboa. */
+  const paidInMonth = (at: string | null | undefined) => {
+    const ms = at ? Date.parse(at) : NaN;
+    return ms >= startMs && ms < endMs;
+  };
   const revenueInMonthByMethod = emptyRevenueByMethod();
 
   let bankInTotal = 0;
@@ -106,14 +112,14 @@ export async function getTreasuryBalances(
 
   const [tuitionRes, onboardingRes, manualRes, retailRes, expenseRes, depositRes, depositAllRes] = await Promise.all([
     paged((f, t) =>
-      filterSchools(supabase.from("Payment").select("id, amount, paymentMethod, referenceMonth, status, paymentType"), schoolIds)
+      filterSchools(supabase.from("Payment").select("id, amount, paymentMethod, paidAt, status, paymentType"), schoolIds)
         .eq("status", "PAID")
         .eq("paymentType", "TUITION")
         .order("id")
         .range(f, t)
     ),
     paged((f, t) =>
-      filterSchools(supabase.from("Payment").select("id, amount, paymentMethod, createdAt, status, paymentType"), schoolIds)
+      filterSchools(supabase.from("Payment").select("id, amount, paymentMethod, paidAt, status, paymentType"), schoolIds)
         .eq("status", "PAID")
         .in("paymentType", ["ENROLLMENT", "INSURANCE"])
         .order("id")
@@ -144,7 +150,7 @@ export async function getTreasuryBalances(
     (/TreasuryMovement|relation|does not exist|42P01/i.test(depositRes.error.message) ||
       /42703/.test(depositRes.error.message));
 
-  type Pay = { amount: number; paymentMethod?: string | null; referenceMonth?: string; createdAt?: string };
+  type Pay = { amount: number; paymentMethod?: string | null; paidAt?: string | null };
 
   const addInflow = (method: string | null | undefined, amount: number, inMonth: boolean) => {
     const amt = Number(amount);
@@ -170,16 +176,11 @@ export async function getTreasuryBalances(
   };
 
   for (const p of (tuitionRes.data ?? []) as unknown as Pay[]) {
-    addInflow(p.paymentMethod, p.amount, p.referenceMonth === referenceMonth);
+    addInflow(p.paymentMethod, p.amount, paidInMonth(p.paidAt));
   }
 
   for (const p of (onboardingRes.data ?? []) as unknown as Pay[]) {
-    const created = p.createdAt ? String(p.createdAt) : "";
-    addInflow(
-      p.paymentMethod,
-      p.amount,
-      created >= `${start}T00:00:00.000Z` && created < endExclusiveIso
-    );
+    addInflow(p.paymentMethod, p.amount, paidInMonth(p.paidAt));
   }
 
   for (const r of manualRes.data ?? []) {
@@ -191,12 +192,7 @@ export async function getTreasuryBalances(
 
   for (const s of retailRes.data ?? []) {
     const row = s as { totalAmount: number; paymentMethod?: string | null; soldAt: string };
-    const sold = String(row.soldAt);
-    addInflow(
-      row.paymentMethod,
-      row.totalAmount,
-      sold >= `${start}T00:00:00.000Z` && sold < endExclusiveIso
-    );
+    addInflow(row.paymentMethod, row.totalAmount, paidInMonth(row.soldAt));
   }
 
   for (const e of expenseRes.data ?? []) {

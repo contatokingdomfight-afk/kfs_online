@@ -72,6 +72,7 @@ export async function AdminMetricsDashboardContent({ client, schoolId, access }:
             value: `${stats.delinquencyRate.percent.toFixed(1)}%`,
             label: t("adminDelinquencyRate"),
             info: t("adminDelinquencyRateInfo"),
+            trend: { text: `${stats.delinquencyRate.lateStudentsCount} de ${stats.delinquencyRate.baseCount} alunos`, tone: "neutral" as const },
           },
           {
             href: "/admin/financeiro",
