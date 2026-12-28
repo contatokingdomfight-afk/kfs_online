@@ -303,13 +303,13 @@ export const messages = {
       "Altura e peso em «Perfil» são usados só para um ajuste de escala ilustrativa do mapa corporal na página de performance (opcional, não substitui medidas na ficha).",
     physAssessRequestTitle: "Pedir avaliação física na escola",
     physAssessRequestIntro:
-      "Envia um pedido à equipa da tua escola. Os professores ligados à tua unidade veem-no no painel e podem contigo preencher a ficha em «Avaliação física».",
+      "Envia um pedido à equipa da tua escola. Os professores ligados à tua unidade veem-no no painel e podem contigo preencher a ficha em «Avaliação física». As avaliações são sempre ao sábado.",
     physAssessRequestNoteLabel: "Mensagem opcional para a equipa",
-    physAssessRequestNotePlaceholder: "Ex.: preferência de horário ou dúvidas",
+    physAssessRequestNotePlaceholder: "Ex.: sábado e hora que preferes, ou dúvidas",
     physAssessRequestSubmit: "Enviar pedido",
     physAssessRequestPendingTitle: "Pedido enviado",
     physAssessRequestPendingBody:
-      "Já existe um pedido ativo. Os professores da tua escola podem vê-lo no painel. Quando a ficha for registada, o pedido fecha automaticamente. Podes retirar o pedido se já não for preciso.",
+      "Já existe um pedido ativo. As avaliações são sempre ao sábado. Os professores da tua escola podem vê-lo no painel. Quando a ficha for registada, o pedido fecha automaticamente. Podes retirar o pedido se já não for preciso.",
     physAssessRequestCancelButton: "Retirar pedido",
     physAssessRequestErrorNotStudent: "Apenas alunos podem pedir avaliação desta forma.",
     physAssessRequestErrorNoStudent: "Conta de aluno não encontrada.",
@@ -1649,13 +1649,13 @@ export const messages = {
       "Height and weight in «Profile» are only used for optional illustrative scaling of the body map on the performance page (they do not replace measurements on the form).",
     physAssessRequestTitle: "Request a physical assessment at your school",
     physAssessRequestIntro:
-      "Send a request to your school team. Coaches linked to your unit see it on their dashboard and can complete the form with you under «Physical assessment».",
+      "Send a request to your school team. Coaches linked to your unit see it on their dashboard and can complete the form with you under «Physical assessment». Assessments always take place on Saturdays.",
     physAssessRequestNoteLabel: "Optional message for the team",
-    physAssessRequestNotePlaceholder: "E.g. preferred time or questions",
+    physAssessRequestNotePlaceholder: "E.g. preferred Saturday and time, or questions",
     physAssessRequestSubmit: "Send request",
     physAssessRequestPendingTitle: "Request sent",
     physAssessRequestPendingBody:
-      "You already have an active request. Coaches at your school can see it on their dashboard. When the assessment is saved, the request closes automatically. You can withdraw the request if you no longer need it.",
+      "You already have an active request. Assessments always take place on Saturdays. Coaches at your school can see it on their dashboard. When the assessment is saved, the request closes automatically. You can withdraw the request if you no longer need it.",
     physAssessRequestCancelButton: "Withdraw request",
     physAssessRequestErrorNotStudent: "Only students can request an assessment this way.",
     physAssessRequestErrorNoStudent: "Student account not found.",

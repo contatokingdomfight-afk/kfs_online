@@ -80,7 +80,7 @@ async function requestPhysical(supabase: SupabaseClient, studentId: string): Pro
     studentId,
     type: "PHYSICAL_ASSESSMENT_REQUEST",
     title: "Está na altura de renovar a avaliação física",
-    body: "Fala com o teu coach na próxima aula para marcarem a avaliação.",
+    body: "Fala com o teu coach na próxima aula para marcarem a avaliação, sempre ao sábado.",
     href: "/dashboard/ficha-fisica",
   });
   return null;
