@@ -84,10 +84,10 @@ export async function loadSchoolLegalIdentity(db: SupabaseClient, schoolId: stri
   ]);
   const s = school as { name: string; legalName: string | null; legalAddress: string | null } | null;
   const nif = (settings as { nif?: string | null } | null)?.nif ?? null;
-  // Sede (PM Team Sintra): nome atual da escola; entidade EPICENTRO DE HONRA se não houver dados legais.
+  // Sede (Kingdom Fight School): nome atual da escola; entidade EPICENTRO DE HONRA se não houver dados legais.
   if (schoolId === SEDE_SCHOOL_ID) {
     return {
-      name: s?.name ?? "PM Team Sintra",
+      name: s?.name ?? "Kingdom Fight School",
       legalName: s?.legalName?.trim() || SEDE_LEGAL.legalName,
       nif: nif?.trim() || SEDE_LEGAL.nif,
       legalAddress: s?.legalAddress?.trim() || SEDE_LEGAL.legalAddress,

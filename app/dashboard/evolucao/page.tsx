@@ -102,7 +102,7 @@ export default async function EvolucaoPage() {
       <header>
         <h1 style={{ margin: 0, fontSize: "clamp(22px, 5vw, 28px)", fontWeight: 800 }}>{pt ? "Evolução" : "Progress"}</h1>
         <p style={{ margin: "4px 0 0", color: "var(--text-secondary)", fontSize: 14 }}>
-          {pt ? "O teu progresso na PM Team, num só sítio." : "Your progress at PM Team, in one place."}
+          {pt ? "O teu progresso na Kingdom Fight School, num só sítio." : "Your progress at Kingdom Fight School, in one place."}
         </p>
       </header>
 

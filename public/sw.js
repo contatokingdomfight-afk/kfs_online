@@ -1,10 +1,10 @@
 /**
  * Service worker PWA — pass-through de rede; bump `SW_VERSION` para forçar atualização.
  */
-const SW_VERSION = "kfs-brand-v18";
+const SW_VERSION = "kfs-brand-v19";
 
 self.addEventListener("push", (event) => {
-  let data = { title: "PM Team", body: "", url: "/dashboard/notificacoes" };
+  let data = { title: "Kingdom Fight School", body: "", url: "/dashboard/notificacoes" };
   try {
     if (event.data) data = { ...data, ...event.data.json() };
   } catch {
@@ -13,8 +13,8 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title, {
       body: data.body,
-      icon: "/icons/kfs-emblem-192.png?v=4",
-      badge: "/icons/kfs-emblem-192.png?v=4",
+      icon: "/icons/kfs-emblem-192.png?v=5",
+      badge: "/icons/kfs-emblem-192.png?v=5",
       data: { url: data.url },
     })
   );

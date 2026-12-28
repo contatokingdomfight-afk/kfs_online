@@ -69,7 +69,7 @@ export function EventForm({
           name="name"
           defaultValue={initialName}
           className="input"
-          placeholder="Ex.: PM Team Camp Intermédio"
+          placeholder="Ex.: Kingdom Fight Camp Intermédio"
           required
         />
       </label>

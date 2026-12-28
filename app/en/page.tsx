@@ -12,19 +12,19 @@ export const revalidate = 3600;
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
   robots: { index: false, follow: true },
-  title: "PM Team | Treine com Propósito. Lute com Disciplina.",
+  title: "Kingdom Fight School | Treine com Propósito. Lute com Disciplina.",
   description:
     "Escola de artes marciais com base em valores cristãos, em Algueirão-Mem Martins, Sintra. Muay Thai, Jiu-Jitsu e Kids. Metodologia estruturada, treinadores experientes.",
   keywords: [
     "artes marciais Sintra",
     "Muay Thai Sintra",
     "Jiu-Jitsu Sintra",
-    "PM Team",
+    "Kingdom Fight School",
     "Algueirão-Mem Martins",
     "escola de luta",
   ],
   openGraph: {
-    title: "PM Team | Treine com Propósito. Lute com Disciplina.",
+    title: "Kingdom Fight School | Treine com Propósito. Lute com Disciplina.",
     description:
       "Escola de artes marciais com base em valores cristãos. Metodologia estruturada, treinadores experientes.",
     type: "website",

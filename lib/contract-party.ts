@@ -16,7 +16,7 @@ export type ContractParty = {
   signatures: SchoolSignature[];
 };
 
-/** Entidade legal da Sede (PM Team Sintra), usada quando a escola não tem os dados legais preenchidos. */
+/** Entidade legal da Sede (Kingdom Fight School), usada quando a escola não tem os dados legais preenchidos. */
 export const SEDE_LEGAL = {
   legalName: "EPICENTRO DE HONRA - LDA",
   nif: "519296850",

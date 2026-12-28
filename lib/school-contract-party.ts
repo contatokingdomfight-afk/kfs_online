@@ -31,7 +31,7 @@ export const loadStudentContractParty = cache(async function loadStudentContract
 
   const s = school as { name: string; legalName: string | null; legalAddress: string | null };
   const nif = (settings as { nif?: string | null } | null)?.nif ?? null;
-  // Sede (PM Team Sintra desde 2026-11-25): documentos novos com o nome atual da escola e a entidade
+  // Sede: documentos novos com o nome atual da escola e a entidade
   // EPICENTRO DE HONRA. Os já assinados guardaram party null e continuam com o texto original.
   if (schoolId === SEDE_SCHOOL_ID) {
     return {

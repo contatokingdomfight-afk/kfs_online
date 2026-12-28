@@ -4,7 +4,7 @@ import { Bot } from "./helpers/bot";
 test.describe("Smoke público", () => {
   test("homepage carrega", async ({ page }) => {
     await page.goto("/", { timeout: 120_000 });
-    await expect(page).toHaveTitle(/PM Team|Kingdom/i);
+    await expect(page).toHaveTitle(/Kingdom Fight School|Kingdom/i);
   });
 
   test("sign-in carrega", async ({ page }) => {

@@ -201,7 +201,7 @@ async function buildKoVideo(rp: Replay, title: string, sub: string, font: string
   x.fillStyle = "#05060a"; x.fillRect(0, 0, 960, 540);
   x.drawImage(ordered[n - 1], 240, 100, 480, 270);
   x.textAlign = "center"; x.font = `40px ${font}`; x.fillStyle = "#fde047"; x.fillText(title, 480, 70);
-  x.font = `16px ${font}`; x.fillStyle = "#fff"; x.fillText(sub, 480, 420); x.fillStyle = "#f97316"; x.fillText("ARENA · PM TEAM", 480, 470);
+  x.font = `16px ${font}`; x.fillStyle = "#fff"; x.fillText(sub, 480, 420); x.fillStyle = "#f97316"; x.fillText("ARENA · KINGDOM FIGHT SCHOOL", 480, 470);
   await sleep(1400);
   rec.stop();
   await stopped;
@@ -755,7 +755,7 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
   const shareKo = async (file: File) => {
     const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
     try {
-      if (nav.canShare?.({ files: [file] })) { await nav.share({ files: [file], title: "KO na Arena", text: "KO na Arena da PM Team 🥊" }); return; }
+      if (nav.canShare?.({ files: [file] })) { await nav.share({ files: [file], title: "KO na Arena", text: "KO na Arena da Kingdom Fight School 🥊" }); return; }
     } catch (e) { if ((e as Error)?.name === "AbortError") return; }
     // Sem partilha nativa (computador): descarrega o vídeo.
     const url = URL.createObjectURL(file);

@@ -42,7 +42,7 @@ export default async function CoachCursosPage() {
           ) : (
             <>
               <p style={{ margin: 0, color: "var(--text-secondary)", fontSize: "clamp(14px, 3.5vw, 16px)" }}>
-                Ainda não tens permissão para criar cursos. Fala com o administrador da PM Team para solicitar autorização.
+                Ainda não tens permissão para criar cursos. Fala com o administrador da Kingdom Fight School para solicitar autorização.
               </p>
               <p style={{ margin: "12px 0 0 0", fontSize: 13, color: "var(--text-secondary)" }}>
                 Quando autorizado, podes publicar cursos na plataforma e receber 65% da receita de cada venda.
@@ -62,7 +62,7 @@ export default async function CoachCursosPage() {
         </h1>
         <div className="card" style={{ padding: "clamp(20px, 5vw, 24px)" }}>
           <p style={{ margin: 0, color: "var(--text-secondary)", fontSize: "clamp(14px, 3.5vw, 16px)" }}>
-            Ainda não tens permissão para criar cursos. Fala com o administrador da PM Team para solicitar autorização.
+            Ainda não tens permissão para criar cursos. Fala com o administrador da Kingdom Fight School para solicitar autorização.
           </p>
           <p style={{ margin: "12px 0 0 0", fontSize: 13, color: "var(--text-secondary)" }}>
             Quando autorizado, podes publicar cursos na plataforma e receber 65% da receita de cada venda.

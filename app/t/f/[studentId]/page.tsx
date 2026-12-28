@@ -59,7 +59,7 @@ export default async function FighterCardPublicPage({ params }: Props) {
         }}
       >
         <p className="text-xs uppercase tracking-wide mb-2" style={{ color: "var(--primary-text)" }}>
-          PM Team
+          Kingdom Fight School
         </p>
         <h1 className="text-xl font-bold mb-2" style={{ color: "var(--text-primary)" }}>
           {t("fighterCardPublicTitle")}
