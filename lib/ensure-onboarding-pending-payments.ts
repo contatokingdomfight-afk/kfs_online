@@ -1,3 +1,4 @@
+import { chargesMonthlyTuition } from "@/lib/tuition-charge-rule";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { currentReferenceMonthLisbon } from "@/lib/lisbon-payment-dates";
 import { getFeeSettingsForStudent } from "@/lib/school-fees";
@@ -121,7 +122,8 @@ export async function ensureOnboardingPendingPayments(
       .eq("paymentType", "TUITION")
       .maybeSingle();
 
-    if (!existingTuition?.id) {
+    const charged = chargesMonthlyTuition({ inFamily: Boolean(familyCtx), adminGrantedFullAccess: false, planPriceMonthly: plan.priceMonthly });
+    if (!existingTuition?.id && charged) {
       const result = await upsertTuitionPayment(supabase, {
         studentId,
         referenceMonth,

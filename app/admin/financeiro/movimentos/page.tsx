@@ -224,6 +224,8 @@ export default async function AdminFinanceiroMovimentosPage({ searchParams }: { 
     paymentRowsWithMembers.push(row);
     if (row.paymentType !== "TUITION" || !row.familyGroupId) continue;
     const members = membersByGroup.get(row.familyGroupId) ?? [];
+    // Só a mensalidade do titular cobre a família: a parte paga por um membro não cobre os outros.
+    if (members.some((m) => m.studentId === row.studentId && m.role !== "TITULAR")) continue;
     const disc = discountByGroup.get(row.familyGroupId) ?? 0;
     for (const m of members) {
       if (m.role === "TITULAR" || m.studentId === row.studentId) continue;
