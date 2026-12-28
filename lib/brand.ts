@@ -6,8 +6,8 @@ export const BRAND_PRIMARY_SHADOW = "#4A060A";
 /** PNG com alpha real (gerado por `npm run process:brand-logo`). */
 export const BRAND_LOGO = "/brand/kfs-logotipo-transparent.png";
 
-/** Ícone/splash 1024×1024. Nome próprio (cópia de kfs-app-icon.png): as caches guardam 30 dias por URL e kfs-app-icon.png teve o logo PM Team. */
-export const BRAND_APP_ICON = "/brand/kingdom-fight-app-icon.png";
+/** Ícone/splash 1024×1024. Num logo novo, usar um nome de ficheiro novo: as caches guardam 30 dias por URL. */
+export const BRAND_APP_ICON = "/brand/kingdom-logo-2026.png";
 export const BRAND_APP_ICON_SIZE = 1024;
 
 /** Fundo dos ícones PWA e splash de arranque (preto puro). */
@@ -29,10 +29,10 @@ export const BRAND_LOGO_HEIGHT = 630;
 export const BRAND_EMBLEM_WIDTH = 1024;
 export const BRAND_EMBLEM_HEIGHT = 1024;
 
-/** Emblema vetorial (coroa + octógono, sem letras), fundo transparente — cabeçalhos da app e do site. */
-export const BRAND_EMBLEM_HEADER = "/brand/kfs-emblem.svg";
-export const BRAND_EMBLEM_HEADER_WIDTH = 506;
-export const BRAND_EMBLEM_HEADER_HEIGHT = 656;
+/** Emblema (coroa + octógono + lutador em círculo, 2026-12-28), fundo transparente — cabeçalhos e certificados. Fonte: kingdom-logo-2026.png. */
+export const BRAND_EMBLEM_HEADER = "/brand/kingdom-emblem-2026.png";
+export const BRAND_EMBLEM_HEADER_WIDTH = 256;
+export const BRAND_EMBLEM_HEADER_HEIGHT = 256;
 
-/** Logótipo vetorial completo (emblema + KINGDOM FIGHT SCHOOL), fundo transparente (ecrã de entrada). */
-export const BRAND_LOGO_SVG = "/brand/kfs-logo.svg";
+/** Logo 1024×1024, fundo transparente (ecrã de entrada). */
+export const BRAND_LOGO_PNG = "/brand/kingdom-logo-2026.png";
