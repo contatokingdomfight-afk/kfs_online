@@ -116,16 +116,15 @@ export async function loadDoneKeys(supabase: SupabaseClient): Promise<Set<string
 }
 
 export type AdminTodoOptions = {
-  /** Mensalidades a vencer, aniversários e experimentais por confirmar: dias à frente (omissão: 1 a 3, conforme o alerta). */
-  upcomingDays?: number;
-  /** Datas por extenso em vez de «hoje»/«amanhã» (o e-mail semanal pode ser lido dias depois). */
+  /** Aniversários: dias à frente (omissão: 1, hoje e amanhã; 0 = só hoje). */
+  birthdayDays?: number;
+  /** Datas por extenso em vez de «hoje»/«amanhã» (um e-mail pode ser lido mais tarde). */
   absoluteDates?: boolean;
 };
 
 /** Os alertas do «A tratar hoje», já sem os itens marcados como «Feito». */
 export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string | null, options: AdminTodoOptions = {}): Promise<AdminTodoGroup[]> {
-  const { upcomingDays, absoluteDates = false } = options;
-  const confirmDays = upcomingDays ?? TRIAL_CONFIRM_DAYS;
+  const { birthdayDays, absoluteDates = false } = options;
   const today = calendarDateLisbon(new Date());
   const origin = getPublicOrigin();
 
@@ -324,7 +323,7 @@ export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string |
         .from("TrialClass")
         .select("id, name, contact, modality, lessonDate, lessonId, acceptedAt, convertedToStudent")
         .gte("lessonDate", today)
-        .lte("lessonDate", addDaysYmd(today, confirmDays)),
+        .lte("lessonDate", addDaysYmd(today, TRIAL_CONFIRM_DAYS)),
       trialLessonScope,
       "lessonId"
     );
@@ -423,7 +422,7 @@ export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string |
     const dueDay = dueDayOf.get(p.studentId) ?? TUITION_DUE_DAY;
     // A mensalidade é criada no dia 1 mas só vence no dia de pagamento do aluno: antes disso não está em atraso.
     if (!countsAsLateTuition({ today, referenceMonth: ref, dueDay, status: "ATIVO", paused: false }) && ref) {
-      const soon = tuitionDueSoon(today, ref, dueDay, upcomingDays);
+      const soon = tuitionDueSoon(today, ref, dueDay);
       if (soon) {
         const d = dueSoon.get(p.studentId) ?? { total: 0, ref, daysLeft: soon.daysLeft, dueDay };
         d.total += Number(p.amount) || 0;
@@ -722,7 +721,7 @@ export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string |
           { text: accepted ? "Aceite" : "Pedido por aceitar", tone: accepted ? ("green" as const) : ("amber" as const) },
           { text: t.contact || "sem contacto", tone: t.contact ? undefined : ("amber" as const) },
         ],
-        urgency: confirmDays - daysAhead,
+        urgency: TRIAL_CONFIRM_DAYS - daysAhead,
         whatsappUrl: t.contact ? buildWhatsAppUrl(t.contact, buildTrialConfirmationMessage(t.name || "", modality, time || "à hora marcada", dayLabel === "amanhã" ? "amanhã" : dayLabel)) : null,
         href: "/admin/experimentais",
         trialId: t.id,
@@ -859,7 +858,7 @@ export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string |
   const aniversarios: AdminTodoItem[] = students
     .filter((s) => s.status === "ATIVO" || s.status === "INADIMPLENTE")
     .map((s) => {
-      const b = birthdaySoon(today, dobByStudent.get(s.id) ?? null, upcomingDays);
+      const b = birthdaySoon(today, dobByStudent.get(s.id) ?? null, birthdayDays);
       if (!b) return null;
       return {
         kind: "aniversarios" as const,

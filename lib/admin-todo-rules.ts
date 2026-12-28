@@ -120,10 +120,10 @@ export function countsAsLateTuition(o: { today: string; referenceMonth: string |
   return !ref || isTuitionOverdue(o.today, ref, o.dueDay);
 }
 
-/** A vencer: ainda dentro do prazo e a no máximo `withinDays` dias dele. */
-export function tuitionDueSoon(today: string, referenceMonth: string, dueDay: number = TUITION_DUE_DAY, withinDays: number = DUE_SOON_DAYS): { daysLeft: number } | null {
+/** A vencer: ainda dentro do prazo e a no máximo DUE_SOON_DAYS dias dele. */
+export function tuitionDueSoon(today: string, referenceMonth: string, dueDay: number = TUITION_DUE_DAY): { daysLeft: number } | null {
   const daysLeft = daysBetween(today, tuitionDueDate(referenceMonth, dueDay));
-  return daysLeft >= 0 && daysLeft <= withinDays ? { daysLeft } : null;
+  return daysLeft >= 0 && daysLeft <= DUE_SOON_DAYS ? { daysLeft } : null;
 }
 
 /** Aniversário de hoje (0) até daqui a `withinDays` dias (omissão: amanhã); devolve também a idade que faz. */
