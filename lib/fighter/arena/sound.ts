@@ -115,6 +115,7 @@ export class ArenaAudio {
       case "hit": this.hiss(0.08, 0.6, "lowpass", 1800); this.tone(160, 0.12, "sine", 0.6, 0, 60); break;
       case "heavy": this.hiss(0.14, 0.8, "lowpass", 1200); this.tone(110, 0.22, "sine", 0.9, 0, 40); this.tone(70, 0.25, "triangle", 0.4, 0.02, 35); break;
       case "block": this.tone(1300, 0.05, "square", 0.15); this.hiss(0.05, 0.3, "highpass", 2500); break;
+      case "perfect": this.tone(1320, 0.1, "triangle", 0.35); this.tone(1980, 0.22, "triangle", 0.3, 0.07); this.hiss(0.05, 0.3, "highpass", 2500); break;
       case "bell": this.bell(); break;
       case "smash": this.tone(150, 0.5, "sawtooth", 0.35, 0, 35); this.tone(55, 0.7, "sine", 1, 0.01, 30); this.hiss(0.5, 0.9, "lowpass", 900, 0, 120); break;
       case "crack": this.tone(2400, 0.03, "square", 0.3); this.hiss(0.05, 0.9, "highpass", 3000); this.tone(1800, 0.04, "square", 0.2, 0.05); this.tone(90, 0.3, "sine", 0.7, 0.02, 40); break;
