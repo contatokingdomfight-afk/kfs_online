@@ -28,9 +28,9 @@ export default async function OpengraphImage() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={src} width={300} height={300} alt="" />
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-          <div style={{ fontSize: 72, fontWeight: 800, lineHeight: 1.05 }}>Kingdom Fight School</div>
+          <div style={{ fontSize: 66, fontWeight: 800, lineHeight: 1.05 }}>Kingdom Fight School</div>
           <div style={{ fontSize: 34, color: "#fca5a5" }}>Treine com propósito. Lute com disciplina.</div>
-          <div style={{ fontSize: 28, color: "#d4d4d8" }}>Muay Thai · Boxe · Kickboxing — Algueirão-Mem Martins, Sintra</div>
+          <div style={{ fontSize: 25, color: "#d4d4d8" }}>Muay Thai · Jiu-Jitsu — Algueirão-Mem Martins, Sintra</div>
         </div>
       </div>
     ),
