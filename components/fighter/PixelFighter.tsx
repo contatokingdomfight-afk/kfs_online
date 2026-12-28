@@ -1,30 +1,55 @@
-import { drawFighter, FIGHTER_GRID_W, FIGHTER_VIEW_H, FIGHTER_VIEW_Y, type FighterLook } from "@/lib/fighter/pixel-fighter";
+import { useId } from "react";
+import { AVATAR_VIEW, fighterDrawing } from "@/lib/fighter/arena/vector/svg";
+import { FIGHTER_GRID_W, FIGHTER_VIEW_H, type FighterLook } from "@/lib/fighter/pixel-fighter";
 import { decodeEmblem } from "@/lib/fighter/catalog";
 
 type Props = {
   look: FighterLook;
-  /** Tamanho de cada pixel em px de ecrã. */
+  /** Tamanho: o avatar ocupa 24 × 25 vezes este valor, em px. */
   scale?: number;
   title?: string;
   className?: string;
 };
 
-/** Lutador pixel em SVG (sem estado: serve no servidor e no cliente). */
+/** Avatar do lutador em SVG, com o mesmo boneco da Arena (sem estado: serve no servidor e no cliente). */
 export function PixelFighter({ look, scale = 6, title, className }: Props) {
-  const rects = drawFighter(look);
+  const { shapes, clips, gradients } = fighterDrawing(look);
+  const id = `f${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   return (
     <svg
       width={FIGHTER_GRID_W * scale}
       height={FIGHTER_VIEW_H * scale}
-      viewBox={`0 ${FIGHTER_VIEW_Y} ${FIGHTER_GRID_W} ${FIGHTER_VIEW_H}`}
-      shapeRendering="crispEdges"
+      viewBox={`${AVATAR_VIEW.x} ${AVATAR_VIEW.y} ${AVATAR_VIEW.w} ${AVATAR_VIEW.h}`}
       role="img"
       aria-label={title ?? "Avatar do lutador"}
       className={className}
     >
-      {rects.map((r, i) => (
-        <rect key={i} x={r.x} y={r.y} width={r.w} height={1} fill={r.fill} />
-      ))}
+      {clips.length + gradients.length > 0 && (
+        <defs>
+          {clips.map((c, i) => <clipPath key={i} id={`${id}c${i}`}><path d={c.d} transform={c.transform} /></clipPath>)}
+          {gradients.map((g, i) => (
+            <radialGradient key={i} id={`${id}g${i}`} gradientUnits="userSpaceOnUse" cx={g.cx} cy={g.cy} r={g.r}>
+              {g.stops.map((s, j) => <stop key={j} offset={s.offset} stopColor={s.color} stopOpacity={s.opacity} />)}
+            </radialGradient>
+          ))}
+        </defs>
+      )}
+      {shapes.map((s, i) => {
+        const path = (
+          <path
+            key={i}
+            d={s.d}
+            transform={s.transform}
+            opacity={s.opacity}
+            fill={s.fill === undefined ? "none" : typeof s.fill === "number" ? `url(#${id}g${s.fill})` : s.fill}
+            stroke={s.stroke}
+            strokeWidth={s.width}
+            strokeLinecap={s.cap}
+            strokeLinejoin={s.join}
+          />
+        );
+        return s.clip === undefined ? path : <g key={i} clipPath={`url(#${id}c${s.clip})`}>{path}</g>;
+      })}
     </svg>
   );
 }

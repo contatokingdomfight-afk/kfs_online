@@ -42,7 +42,6 @@ export default async function StoryFightPage({ params }: Props) {
     <div className="max-w-[min(1040px,100%)] mx-auto pb-6">
       <StoryCutscene lines={lines} place={`${ch.title} · ${ch.place}`} icon={ch.icon}>
         <ArenaGame
-        newSprites={await canSeeStory()}
           player={{ name: me.name, level: me.level, look: me.look, attrs: me.attrs, special: me.special, legend: me.legend, techniques: me.techniques }}
           defaultModality={ch.modality}
           story

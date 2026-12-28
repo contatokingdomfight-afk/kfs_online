@@ -344,6 +344,15 @@ export function drawVectorFighter(c: C2D, w: Rig, C: VectorLook, x: number, face
   c.restore();
 }
 
+/** Técnicas de assinatura (só no avatar): riscos de movimento junto ao membro respetivo. */
+export function drawSignature(c: C2D, w: Rig, limbs: FighterLook["limbs"]) {
+  const d = w.dir, dash = (x: number, y: number, dx: number, dy: number) => { const a = at(x, y), b = at(x + dx, y + dy); line(c, a, b, 6, INK); line(c, a, b, 3, "#fde047"); };
+  if (limbs.includes("braco")) for (const q of [-1, 0, 1]) dash(w.hF.x + d * 14, w.hF.y + q * 9, d * 9, q * 3);
+  if (limbs.includes("cotovelo")) for (const q of [-1, 0, 1]) dash(mix(w.sh, w.hip, 0.5).x - d * 21, w.eB.y + 2 + q * 8, -d * 8, q * 3);
+  if (limbs.includes("joelho")) for (const q of [-1, 0, 1]) dash(w.kF.x + d * 14, w.kF.y - 3 + q * 9, d * 9, q * 4);
+  if (limbs.includes("perna")) for (const q of [0, 1]) dash(w.aB.x - d * 11, w.aB.y - 22 + q * 10, -d * (10 + q * 3), 3);
+}
+
 export function drawVectorShadow(c: C2D, w: Rig, height: number) {
   const xs = [w.hip.x, w.aF.x, w.sh.x, ...(w.aB.y > -25 - height ? [w.aB.x] : [])], l = Math.min(...xs), r = Math.max(...xs);
   const k = Math.max(0.5, 1 - height * 0.008);

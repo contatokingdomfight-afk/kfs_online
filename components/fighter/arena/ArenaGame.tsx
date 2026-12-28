@@ -62,7 +62,7 @@ type Props = {
   story?: boolean;
   /** Modo História: o mestre fica furioso no segundo round. */
   rage?: boolean;
-  /** Boneco novo (desenhado por esqueleto); por agora só para admins. */
+  /** Boneco em vetor e regras novas (omissão). `false` = os antigos, em píxeis. */
   newSprites?: boolean;
 };
 
@@ -76,7 +76,7 @@ const KEYMAP: Record<string, ArenaMoveName | "left" | "right" | "block" | "jump"
 
 /**
  * Poses do lutador. Boneco novo (por esqueleto, ver skeleton.ts: grelha 64×50 a ×2) ou o boneco de
- * sempre (grelha 32×25 a ×4). Por agora o novo só aparece aos admins (em teste com o Modo História).
+ * sempre (grelha 32×25 a ×4). O que se vê hoje é o em vetor (`NEW_SPRITES`).
  */
 type SpriteKind = "old" | "skeleton" | "hd" | "vector";
 /** Boneco novo em toda a Arena: em vetor (2026-12-28). Para voltar aos píxeis, trocar por "hd". */
@@ -250,8 +250,8 @@ function AdvancedHelp({ moveset, touch }: { moveset: ArenaModality; touch: boole
   );
 }
 
-export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish, exitHref, nextHref, nextLabel, defaultStage = "kingdom", specialChoices: allChoices, defaultModality = "muaythai", training = false, focus = null, extraStages = [], story = false, rage = false, newSprites = false }: Props) {
-  // Boneco e regras novas: por agora só para admins (`newSprites`), em todos os modos.
+export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish, exitHref, nextHref, nextLabel, defaultStage = "kingdom", specialChoices: allChoices, defaultModality = "muaythai", training = false, focus = null, extraStages = [], story = false, rage = false, newSprites = true }: Props) {
+  // Boneco e regras novas para todos. Para voltar aos antigos: `newSprites = false` na linha de cima.
   const kind: SpriteKind = newSprites ? NEW_SPRITES : "old";
   const vector = kind === "vector";
   /** Píxeis do canvas por píxel de jogo (o motor conta sempre em 480×270). */
