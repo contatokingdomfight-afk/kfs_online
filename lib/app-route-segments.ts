@@ -21,6 +21,7 @@ export const APP_ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
   "diagnostico-sessao",
   "en",
   "escolher-plano",
+  "google9cb39fea2914bcd5.html",
   "jiu-jitsu-sintra",
   "julgamento",
   "lista_espera",
