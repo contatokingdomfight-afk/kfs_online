@@ -18,6 +18,7 @@ import { loadActiveLoyaltyIndex, loadPlanLoyaltyDiscounts, loyaltyCoversMonth, i
 import { tuitionStartMonthFromCreatedAt, isTuitionMonthBeforeEnrollment } from "@/lib/student-tuition-start";
 import { loadPausesByStudent, monthExemptByPauses } from "@/lib/tuition-pause";
 import { DEMO_SCHOOL_ID } from "@/lib/demo";
+import { chargesMonthlyTuition } from "@/lib/tuition-charge-rule";
 
 export type RenewalPending = {
   studentId: string;
@@ -51,7 +52,7 @@ export async function getRenewalsPending(
 
   const { data: students } = await filterSchools(supabase
     .from("Student")
-    .select("id, userId, planId, createdAt, paymentDueDay"), options?.schoolIds)
+    .select("id, userId, planId, createdAt, paymentDueDay, adminGrantedFullAccess"), options?.schoolIds)
     .not("planId", "is", null)
     // Alunos inativos não geram mensalidade (nem aparecem como a renovar).
     .neq("status", "INATIVO")
@@ -111,6 +112,14 @@ export async function getRenewalsPending(
     if (options?.forLateGeneration && anyPaymentStudentIds.has(s.id)) return false;
     // Membros de família não têm cobrança individual — só o titular é cobrado.
     if (familyByStudent.get(s.id)?.role === "MEMBER") return false;
+    // Acesso total dado pelo admin e planos de 0 € (ex.: Personal) não têm mensalidade.
+    if (
+      !chargesMonthlyTuition({
+        inFamily: familyByStudent.has(s.id),
+        adminGrantedFullAccess: (s as { adminGrantedFullAccess?: boolean | null }).adminGrantedFullAccess,
+        planPriceMonthly: planById.get(s.planId)?.priceMonthly,
+      })
+    ) return false;
     return true;
   });
   if (withPlan.length === 0) return [];
