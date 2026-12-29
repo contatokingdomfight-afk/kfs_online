@@ -6,6 +6,7 @@ import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { getCurrentDbUser } from "@/lib/auth/get-current-user";
 import { getCurrentStudentId } from "@/lib/auth/get-current-student";
 import { canBuyCourse, courseAccessReason, loadAcademyAccess, loadCourseThumbnails, loadPublicCourses, type AcademyCourse } from "@/lib/academy/access";
+import { COURSE_SALES_OPEN } from "@/lib/academy/sales";
 import { LojaHeader } from "@/components/loja/LojaHeader";
 import { PublicSiteFooter } from "@/components/PublicSiteFooter";
 
@@ -63,9 +64,11 @@ export default async function AcademyPage({ searchParams }: { searchParams: Prom
             Aprende com os professores da Kingdom: técnica, preparação física e mentalidade. Vê as aulas de pré-visualização sem pagar.
           </p>
           <div style={{ display: "flex", gap: 10, marginTop: 16, flexWrap: "wrap" }}>
-            <Link href="/academy/planos" className="btn btn-primary" style={{ textDecoration: "none", fontWeight: 700 }}>
-              Ver o Passe
-            </Link>
+            {COURSE_SALES_OPEN ? (
+              <Link href="/academy/planos" className="btn btn-primary" style={{ textDecoration: "none", fontWeight: 700 }}>
+                Ver o Passe
+              </Link>
+            ) : null}
             {!user ? (
               <Link href="/sign-in?next=/academy" className="btn" style={{ textDecoration: "none" }}>
                 Entrar
@@ -130,9 +133,9 @@ export default async function AcademyPage({ searchParams }: { searchParams: Prom
                       </span>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 6, gap: 8 }}>
                         <span style={{ fontSize: 12, fontWeight: 700, color: reason ? "var(--success)" : c.included_in_digital_plan ? "var(--success)" : c.in_pass ? "var(--warning)" : "var(--text-secondary)" }}>
-                          {reason ? "Tens acesso" : c.included_in_digital_plan ? "Incluído para alunos" : c.in_pass ? "No Passe" : ""}
+                          {reason ? "Tens acesso" : c.included_in_digital_plan ? "Incluído para alunos" : c.in_pass && COURSE_SALES_OPEN ? "No Passe" : ""}
                         </span>
-                        {canBuyCourse(c) ? <span style={{ fontSize: 15, fontWeight: 800, color: "var(--primary-text)" }}>{euro(c.price ?? 0)}</span> : null}
+                        {COURSE_SALES_OPEN && canBuyCourse(c) ? <span style={{ fontSize: 15, fontWeight: 800, color: "var(--primary-text)" }}>{euro(c.price ?? 0)}</span> : null}
                       </div>
                     </div>
                   </Link>

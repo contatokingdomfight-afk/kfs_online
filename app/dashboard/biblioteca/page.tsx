@@ -9,6 +9,7 @@ import { extractYouTubeVideoId } from "@/lib/youtube-embed";
 import { BibliotecaFilters } from "./BibliotecaFilters";
 
 import { getCachedPlanAccess } from "@/lib/plan-access";
+import { COURSE_SALES_OPEN } from "@/lib/academy/sales";
 import { DigitalLibraryAddonBanner } from "./DigitalLibraryAddonBanner";
 
 const LEVEL_LABELS: Record<string, string> = {
@@ -81,7 +82,7 @@ export default async function BibliotecaPage({ searchParams }: Props) {
     studentId ? supabase.from("CoursePurchase").select("courseId").eq("studentId", studentId) : Promise.resolve({ data: [] }),
   ]);
   const hasDigitalAccess = planAccess.hasDigitalAccess;
-  const canSubscribeLibraryAddon = planAccess.canSubscribeDigitalLibraryAddon;
+  const canSubscribeLibraryAddon = COURSE_SALES_OPEN && planAccess.canSubscribeDigitalLibraryAddon;
   const isFreeTierLibrary = Boolean(studentId && !planAccess.currentPlanId);
   const purchasedCourseIds = new Set((purchasesRes.data ?? []).map((p) => p.courseId));
   const list = (coursesRes.data ?? []) as CourseRow[];
