@@ -48,6 +48,8 @@ function parseStatusFilter(raw: string | null | undefined): AdminGoalStatus | "A
 export async function listAdminGoals(filters?: {
   schoolId?: string | null;
   status?: string | null;
+  /** Com uma escola em `schoolId`, junta também as metas globais (sem escola). */
+  includeGlobal?: boolean;
 }): Promise<AdminGoalWithSchool[]> {
   if (!(await assertAdmin("admin:sistema:read"))) return [];
 
@@ -66,6 +68,8 @@ export async function listAdminGoals(filters?: {
   const schoolFilter = filters?.schoolId;
   if (schoolFilter === "global") {
     query = query.is("schoolId", null);
+  } else if (schoolFilter && filters?.includeGlobal) {
+    query = query.or(`schoolId.eq.${schoolFilter},schoolId.is.null`);
   } else if (schoolFilter) {
     query = query.eq("schoolId", schoolFilter);
   }
