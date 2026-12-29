@@ -110,7 +110,7 @@ export default async function AdminFinanceiroBancoPage({ searchParams }: { searc
           <span style={{ fontSize: 13, color: "var(--text-secondary)" }}>O Admin Geral liga a conta da escola.</span>
         ) : !configured ? (
           schoolId === SEDE_SCHOOL_ID ? (
-            <span style={{ fontSize: 13, color: "var(--warning)" }}>Configura primeiro as variáveis REVOLUT_* na Vercel.</span>
+            <span style={{ fontSize: 13, color: "var(--warning)" }}>Configura primeiro as variáveis REVOLUT_* na Cloudflare.</span>
           ) : (
             <a href={`/admin/escolas/${schoolId}?tab=estado`} className="btn btn-secondary" style={{ minHeight: 40, textDecoration: "none", display: "inline-flex", alignItems: "center" }}>
               Configurar na ficha da escola

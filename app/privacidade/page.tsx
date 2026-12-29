@@ -13,7 +13,7 @@ export default async function PrivacidadePage() {
 
   if (locale === "en") {
     return (
-      <LegalPageShell title="Privacy Policy" updatedAt="June 28, 2026" locale="en">
+      <LegalPageShell title="Privacy Policy" updatedAt="December 29, 2026" locale="en">
         <LegalSection title="Data controller">
           <p>
             <strong>Kingdom Fight School</strong> — contact for privacy questions and exercising your rights:{" "}
@@ -52,7 +52,7 @@ export default async function PrivacidadePage() {
               <strong>Resend</strong> — transactional emails
             </li>
             <li>
-              <strong>Vercel</strong> — application hosting
+              <strong>Cloudflare</strong> — application hosting
             </li>
             <li>
               <strong>Google</strong> — OAuth sign-in (if you choose that option)
@@ -97,7 +97,7 @@ export default async function PrivacidadePage() {
   }
 
   return (
-    <LegalPageShell title="Política de Privacidade" updatedAt="28 de junho de 2026" locale="pt">
+    <LegalPageShell title="Política de Privacidade" updatedAt="29 de dezembro de 2026" locale="pt">
       <LegalSection title="Responsável pelo tratamento">
         <p>
           <strong>Kingdom Fight School</strong> — contacto para questões de privacidade e exercício de direitos:{" "}
@@ -136,7 +136,7 @@ export default async function PrivacidadePage() {
             <strong>Resend</strong> — envio de emails transacionais
           </li>
           <li>
-            <strong>Vercel</strong> — alojamento da aplicação
+            <strong>Cloudflare</strong> — alojamento da aplicação
           </li>
           <li>
             <strong>Google</strong> — início de sessão OAuth (se escolheres essa opção)

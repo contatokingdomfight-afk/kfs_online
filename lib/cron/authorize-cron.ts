@@ -1,21 +1,12 @@
 import type { NextRequest } from "next/server";
 
-function isProductionEnv(): boolean {
-  return process.env.VERCEL_ENV === "production" || process.env.NODE_ENV === "production";
-}
-
 /**
- * Autoriza pedidos a /api/cron/*.
- * Em produção exige CRON_SECRET definido; aceita Bearer ou header x-vercel-cron (Vercel Cron).
+ * Autoriza pedidos a /api/cron/*: só com `Authorization: Bearer <CRON_SECRET>`
+ * (é o que o worker da Cloudflare envia, ver cloudflare/worker.ts no ramo de publicação).
+ * Sem CRON_SECRET definido recusa tudo. Nunca confiar em cabeçalhos sem segredo (ex.: x-vercel-cron):
+ * qualquer pessoa os pode enviar.
  */
-export function authorizeCronRequest(request: NextRequest): boolean {
-  const authHeader = request.headers.get("authorization");
-  const isVercelCron = request.headers.get("x-vercel-cron") === "1";
+export function authorizeCronRequest(request: Pick<NextRequest, "headers">): boolean {
   const secret = process.env.CRON_SECRET?.trim();
-
-  if (isProductionEnv() && !secret) {
-    return false;
-  }
-
-  return isVercelCron || (Boolean(secret) && authHeader === `Bearer ${secret}`);
+  return Boolean(secret) && request.headers.get("authorization") === `Bearer ${secret}`;
 }
