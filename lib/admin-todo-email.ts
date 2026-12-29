@@ -13,6 +13,12 @@ export function todoEmailCadence(kind: AdminTodoKind): TodoEmailCadence {
 /** Dados de saúde: no e-mail vai só o número, sem nomes. */
 const COUNT_ONLY = new Set<AdminTodoKind>(["pausas", "carga", "fisicas"]);
 
+/**
+ * Link direto para o WhatsApp (telefone e mensagem vão no e-mail). Só nas experimentais, por decisão
+ * de 2026-12-29: os contactos dos alunos continuam a passar pela plataforma.
+ */
+const DIRECT_WHATSAPP = new Set<AdminTodoKind>(["confirmar", "experimentais"]);
+
 /** Colunas que nunca saem da plataforma por e-mail (telefones e idades). */
 const HIDDEN_COLUMNS = new Set(["Contacto", "Idade"]);
 
@@ -69,6 +75,17 @@ export function todoItemId(item: Pick<AdminTodoItem, "key">): string {
   return item.key.split(":")[0];
 }
 
+/** O nome vem de um formulário público e entra na mensagem: só vai no link direto se for mesmo um nome. */
+function isPlainFirstName(name: string): boolean {
+  return /^[\p{L}\p{M}'’-]{1,30}$/u.test(name.trim().split(" ")[0]);
+}
+
+function whatsappHref(item: AdminTodoItem, origin: string): string | null {
+  if (!item.whatsappUrl) return null;
+  if (DIRECT_WHATSAPP.has(item.kind) && isPlainFirstName(item.name)) return item.whatsappUrl;
+  return `${origin}/admin/a-tratar/whatsapp?tipo=${item.kind}&id=${encodeURIComponent(todoItemId(item))}`;
+}
+
 function details(group: AdminTodoGroup, item: AdminTodoItem): string {
   return item.cells
     .map((cell, i) => ({ column: group.columns[i + 1] ?? "", text: cell.text }))
@@ -89,7 +106,7 @@ const BTN = "display:inline-block;padding:11px 16px;border-radius:8px;font-size:
 
 export type TodoEmail = { kind: AdminTodoKind; count: number; subject: string; html: string; text: string };
 
-/** Um e-mail por assunto desse ritmo com itens por tratar. Sem telefones: o WhatsApp abre através da plataforma. */
+/** Um e-mail por assunto desse ritmo com itens por tratar. Telefones só nas experimentais (ver DIRECT_WHATSAPP). */
 export function buildTodoEmails(groups: AdminTodoGroup[], origin: string, cadence: TodoEmailCadence): TodoEmail[] {
   return groups
     .filter((g) => g.items.length > 0 && todoEmailCadence(g.kind) === cadence)
@@ -107,7 +124,7 @@ export function buildTodoEmails(groups: AdminTodoGroup[], origin: string, cadenc
         : g.items.map((it) => ({
             name: shortName(it.name),
             details: details(g, it),
-            whatsapp: it.whatsappUrl ? `${origin}/admin/a-tratar/whatsapp?tipo=${g.kind}&id=${encodeURIComponent(todoItemId(it))}` : null,
+            whatsapp: whatsappHref(it, origin),
             open: it.href ? `${origin}${it.href}` : null,
           }));
 
