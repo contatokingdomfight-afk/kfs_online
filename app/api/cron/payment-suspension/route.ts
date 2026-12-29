@@ -16,7 +16,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * (2) suspende alunos sem PAID após o fim do prazo (dia de pagamento + 15 dias corridos) em Lisboa.
  * Coloca planId a null, guarda o plano em suspendedPlanId e cancela subscrição Stripe se existir.
  *
- * Authorization: Bearer <CRON_SECRET> ou x-vercel-cron: 1
+ * Authorization: Bearer <CRON_SECRET>
  *
  * GET /api/cron/payment-suspension
  */

@@ -114,7 +114,7 @@ export default async function AdminCoachesPage() {
           </p>
           {!adminResult.client && (
             <p style={{ marginTop: 12, fontSize: 13, color: "var(--text-secondary)", maxWidth: 420 }}>
-              Se já existem coaches na base de dados, configura <code>SUPABASE_SERVICE_ROLE_KEY</code> em Vercel (Settings → Environment Variables) e faz redeploy.
+              Se já existem coaches na base de dados, configura <code>SUPABASE_SERVICE_ROLE_KEY</code> na Cloudflare (Workers → kfs-online → Settings → Variables and Secrets) e volta a publicar.
             </p>
           )}
         </div>
