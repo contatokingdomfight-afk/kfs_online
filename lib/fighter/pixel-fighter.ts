@@ -28,6 +28,21 @@ export type FighterLook = {
   extras?: LookExtra[];
   /** Corpo feminino, com top (só no boneco em vetor). */
   female?: boolean;
+  /** Estilo escolhido pelo aluno (só no boneco em vetor; ver lib/fighter/style.ts). */
+  style?: LookStyle;
+  /** Tamanho do corpo na Arena, pela altura e peso da ficha (ver lib/fighter/arena/body.ts). */
+  body?: BodyShape | null;
+};
+export type BodyShape = { scale: number; wide: number; arm: number; leg: number };
+
+/** Estilo do lutador já em cores (#rrggbb). `null` = não tem. */
+export type LookStyle = {
+  beard: string | null; beardColor: string; earring: string | null;
+  pattern: string; patternColor: string; fringe: boolean;
+  /** Prajied (null = a braçadeira do grau, se houver). */ prajied: string | null; prajied1: string; prajied2: string; prajiedBoth: boolean;
+  ankles: string; cuffs: string;
+  tattoo: { arms: boolean; chest: boolean; legs: boolean; kind: string; ink: string };
+  neck: string | null; bandana: string | null; top: string | null; shirt: string | null;
 };
 
 /** Acessório desenhado por cima (ou por trás) do lutador. */

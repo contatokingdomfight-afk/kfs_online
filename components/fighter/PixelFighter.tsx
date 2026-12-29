@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { AVATAR_VIEW, fighterDrawing } from "@/lib/fighter/arena/vector/svg";
+import { AVATAR_CROPS, fighterDrawing, type AvatarCrop } from "@/lib/fighter/arena/vector/svg";
 import { FIGHTER_GRID_W, FIGHTER_VIEW_H, type FighterLook } from "@/lib/fighter/pixel-fighter";
 import { decodeEmblem } from "@/lib/fighter/catalog";
 
@@ -9,17 +9,22 @@ type Props = {
   scale?: number;
   title?: string;
   className?: string;
+  /** Braços baixos (armário), para se verem a cara e o peito. */
+  relaxed?: boolean;
+  /** Só uma parte do corpo (miniaturas do armário). */
+  crop?: AvatarCrop;
 };
 
 /** Avatar do lutador em SVG, com o mesmo boneco da Arena (sem estado: serve no servidor e no cliente). */
-export function PixelFighter({ look, scale = 6, title, className }: Props) {
-  const { shapes, clips, gradients } = fighterDrawing(look);
+export function PixelFighter({ look, scale = 6, title, className, relaxed = false, crop = "full" }: Props) {
+  const { shapes, clips, gradients } = fighterDrawing(look, relaxed);
+  const view = AVATAR_CROPS[crop];
   const id = `f${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   return (
     <svg
       width={FIGHTER_GRID_W * scale}
       height={FIGHTER_VIEW_H * scale}
-      viewBox={`${AVATAR_VIEW.x} ${AVATAR_VIEW.y} ${AVATAR_VIEW.w} ${AVATAR_VIEW.h}`}
+      viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
       role="img"
       aria-label={title ?? "Avatar do lutador"}
       className={className}

@@ -17,7 +17,7 @@ export type FighterAttributes = {
   scores: { id: string; label: string; value: number }[];
   /** Data da última avaliação de performance (ISO), quando existe. */
   lastEvaluationAt: string | null;
-  /** true = só há a avaliação física (os outros eixos ficam no mínimo). */
+  /** true = só há a avaliação física (os outros eixos ficam a meio, como quem ainda não tem avaliação). */
   physicalOnly: boolean;
 };
 
@@ -87,7 +87,7 @@ export async function loadFighterAttributes(supabase: SupabaseClient, studentId:
   if (!general && normalizedPhysicalForm) {
     const fisico = getFisicoScoreFromPhysicalAssessment(normalizedPhysicalForm);
     if (fisico != null) {
-      general = { tecnico: 1, tatico: 1, fisico, mental: 1, teorico: 1 };
+      general = { tecnico: 5, tatico: 5, fisico, mental: 5, teorico: 5 };
       physicalOnly = true;
     }
   }

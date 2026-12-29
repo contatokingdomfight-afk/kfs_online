@@ -28,6 +28,12 @@ import { bagRig, drawVectorBag, drawVectorFighter, drawVectorShadow, drawVectorS
 import { engineTechLevels } from "@/lib/fighter/arena/techniques";
 import { BRAND_EMBLEM_HEADER } from "@/lib/brand";
 import { PixelFighter } from "@/components/fighter/PixelFighter";
+import type { BodyShape } from "@/lib/fighter/pixel-fighter";
+import { GestureHelp, GesturePlay } from "./GesturePlay";
+import type { LessonId } from "./gesture-game";
+import { REPLAY_FPS, REPLAY_FRAMES, REPLAY_VECTOR, newReplay, recordFrame, type Replay } from "./replay";
+import { SizeDialog } from "./SizeDialog";
+import g from "./GesturePlay.module.css";
 import s from "./ArenaGame.module.css";
 
 const pixel = Press_Start_2P({ weight: "400", subsets: ["latin"], variable: "--font-pixel", display: "swap" });
@@ -64,6 +70,8 @@ type Props = {
   rage?: boolean;
   /** Boneco em vetor e regras novas (omissão). `false` = os antigos, em píxeis. */
   newSprites?: boolean;
+  /** Falta a altura ou o peso na ficha: o jogo pede-os antes de lutar e guarda-os com isto. */
+  onSaveSize?: (heightCm: number, weightKg: number) => Promise<{ error?: string; body?: BodyShape | null }>;
 };
 
 const S = 4; // pixels de jogo por pixel do sprite
@@ -162,13 +170,6 @@ async function lockLandscape(): Promise<boolean> {
   try { await o.lock("landscape"); return true; } catch { return false; }
 }
 
-/** Repetição do KO: últimos ~3 s do combate (15 imagens/s), guardados numa roda de canvases. */
-const REPLAY_FPS = 15;
-const REPLAY_FRAMES = 45;
-/** Boneco em vetor: imagens um pouco maiores (o canvas do jogo tem o dobro da resolução). */
-const REPLAY_VECTOR = 4 / 3;
-type Replay = { frames: HTMLCanvasElement[]; next: number; count: number; frozen: boolean; lastAt: number };
-const newReplay = (): Replay => ({ frames: [], next: 0, count: 0, frozen: false, lastAt: 0 });
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Monta um vídeo curto (normal + câmara lenta + cartão final) para partilhar. Devolve null se o browser não deixar. */
@@ -218,39 +219,23 @@ function coachTip(st: ArenaResult["stats"]): string {
   return "boa gestão do combate! Usa mais o teu golpe especial para afastar o adversário quando ele pressiona.";
 }
 
-/** Golpes por distância e direção, e defesas (regras novas). */
+/** Defesas do Boxe e do Jiu-Jitsu, que se jogam com botões (o Muay Thai tem o GestureHelp). */
 function AdvancedHelp({ moveset, touch }: { moveset: ArenaModality; touch: boolean }) {
-  const muaythai = moveset === "muaythai";
-  const key = (k: string, name: string) => (touch ? name : k);
-  const moves: [string, string, string, string][] = [
-    [key("U", "JAB"), "Jab", "Cotovelada", "◀ giratório de braço"],
-    [key("I", "DIRETO"), "Direto", "Cotovelada ascendente", "◀ cotovelada giratória"],
-    [key("J", "FRENTE"), "Teep", "Joelhada", "◀ giratório ao corpo"],
-    [key("K", "TRÁS"), "Chute médio", "Low kick", "▶ alto · ◀ giratório à cabeça"],
-    [key("O", "AGARRAR"), "Clinch", "Clinch", "▶ rasteira"],
-  ];
-  const def = key("S", "DEF");
+  const def = touch ? "DEF" : "S";
   return (
     <div className={s.adv}>
-      {muaythai && (
-        <table>
-          <thead><tr><th>Botão</th><th>Normal</th><th>Colado</th><th>Com direção</th></tr></thead>
-          <tbody>{moves.map(([k, ...cells]) => <tr key={k}><th scope="row"><kbd>{k}</kbd></th>{cells.map((x, i) => <td key={i}>{x}</td>)}</tr>)}</tbody>
-        </table>
-      )}
       <ul>
         <li><b>Defesa perfeita:</b> toca em <kbd>{def}</kbd> quando o «!» fica azul. Não perdes vida.</li>
         <li><b>Esquiva:</b> <kbd>{def}</kbd> + ◀ para trás, <kbd>{def}</kbd> + ▶ por baixo dos golpes à cabeça.</li>
-        {muaythai && <li><b>Agarrar a perna:</b> <kbd>{key("O", "AGARRAR")}</kbd> quando vem um chute médio.</li>}
         {moveset === "bjj" && <li><b>Finalizar:</b> derruba primeiro e carrega no ⚡ com o adversário no chão. As quedas não se bloqueiam: esquiva-te para trás. A pegada enche o ⚡ depressa.</li>}
         <li><b>Contra-ataque:</b> ataca logo a seguir a uma boa defesa: +50% de dano.</li>
-        <li>▶ é para o lado do adversário, ◀ é para longe dele.{touch ? "" : muaythai ? " Setas para andar, ↑ salta, L é o especial." : " Setas para andar, L é o especial."}</li>
+        <li>▶ é para o lado do adversário, ◀ é para longe dele.{touch ? "" : " Setas para andar, L é o especial."}</li>
       </ul>
     </div>
   );
 }
 
-export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish, exitHref, nextHref, nextLabel, defaultStage = "kingdom", specialChoices: allChoices, defaultModality = "muaythai", training = false, focus = null, extraStages = [], story = false, rage = false, newSprites = true }: Props) {
+export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish, exitHref, nextHref, nextLabel, defaultStage = "kingdom", specialChoices: allChoices, defaultModality = "muaythai", training = false, focus = null, extraStages = [], story = false, rage = false, newSprites = true, onSaveSize }: Props) {
   // Boneco e regras novas para todos. Para voltar aos antigos: `newSprites = false` na linha de cima.
   const kind: SpriteKind = newSprites ? NEW_SPRITES : "old";
   const vector = kind === "vector";
@@ -258,9 +243,12 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
   const res = vector ? 2 : 1;
   // Cada lutador na sua modalidade: o aluno escolhe a dele, independente da do adversário.
   const [playerMod, setPlayerMod] = useState<ArenaModality>(defaultModality);
+  /** Muay Thai joga-se por gestos, com a luta no ecrã todo; o Boxe e o Jiu-Jitsu ficam com os botões. */
+  const gesture = vector && playerMod === "muaythai";
+  const [body, setBody] = useState<BodyShape | null>(player.look.body ?? null);
   const fighter: ArenaFighterSetup = {
     ...player,
-    look: modalityLook(player.look, playerMod, !!player.legend),
+    look: { ...modalityLook(player.look, playerMod, !!player.legend), body },
     special: modalitySpecial(player.special, playerMod),
     moveset: playerMod,
   };
@@ -335,7 +323,10 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
   };
   const resume = () => { engineRef.current?.togglePause(); setPaused(!!engineRef.current?.paused); };
   useEffect(() => setPortalReady(true), []);
-  const rotated = touch && portrait && !sysLandscape;
+  // Com gestos joga-se ao alto; quem quiser deita o jogo com o ⟳. Os ecrãs de início e fim ficam sempre ao alto.
+  const [sideways, setSideways] = useState(false);
+  const upright = touch && portrait && !sysLandscape;
+  const rotated = upright && screen === "play" && (!gesture || sideways);
   // Ao sair da página, devolve a orientação ao sistema.
   useEffect(() => () => {
     try { (window.screen as unknown as { orientation?: { unlock?: () => void } }).orientation?.unlock?.(); } catch { /* opcional */ }
@@ -373,6 +364,20 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /** Fim do combate: mostra o resultado, grava-o e prepara o vídeo do KO. */
+  const finishFight = (r: ArenaResult) => {
+    setResult(r);
+    setSaved(null);
+    setScreen("end");
+    sendResult(r);
+    // Vitória por KO: prepara já o vídeo para o botão «Partilhar» ficar pronto a tocar.
+    const rp = replayRef.current;
+    if (r.won && rp.frozen) {
+      setKoVideo("busy");
+      buildKoVideo(rp, "KO!", `${fighter.name.toUpperCase()} vs ${opponent.name.toUpperCase()}`, pixel.style.fontFamily, vector).then(setKoVideo).catch(() => setKoVideo(null));
+    } else setKoVideo(null);
+  };
+
   // Controlos de toque: ecrãs tácteis (ou ao primeiro toque).
   useEffect(() => {
     const mq = matchMedia("(pointer:coarse)");
@@ -385,7 +390,7 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
 
   // Ciclo do jogo (recomeça em cada «Revanche»).
   useEffect(() => {
-    if (screen !== "play") return;
+    if (screen !== "play" || gesture) return;
     const buzz = (ms: number | number[]) => { try { navigator.vibrate?.(ms); } catch { /* opcional */ } };
     const engine = new ArenaEngine({ ...fighter, special }, opponent, {
       // No boneco HD o «KO!» é desenhado grande no ecrã (K.O. de arcada); aqui fica só a legenda.
@@ -396,18 +401,7 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
       },
       buzz,
       sfx: (n) => audioRef.current?.sfx(n),
-      end: (r) => {
-        setResult(r);
-        setSaved(null);
-        setScreen("end");
-        sendResult(r);
-        // Vitória por KO: prepara já o vídeo para o botão «Partilhar» ficar pronto a tocar.
-        const rp = replayRef.current;
-        if (r.won && rp.frozen) {
-          setKoVideo("busy");
-          buildKoVideo(rp, "KO!", `${fighter.name.toUpperCase()} vs ${opponent.name.toUpperCase()}`, pixel.style.fontFamily, vector).then(setKoVideo).catch(() => setKoVideo(null));
-        } else setKoVideo(null);
-      },
+      end: (r) => finishFight(r),
     }, { training, focus, rage, advanced: vector });
     engineRef.current = engine;
     audioRef.current?.startMusic();
@@ -627,14 +621,8 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
       }
       // Repetição: guarda uma imagem a cada ~66 ms; pára pouco depois do KO final ganho pelo jogador.
       const rp = replayRef.current;
-      if (!rp.frozen && engine.phase !== "intro" && now - rp.lastAt >= 1000 / REPLAY_FPS) {
-        rp.lastAt = now;
-        let fr = rp.frames[rp.next];
-        const k = vector ? REPLAY_VECTOR : 1;
-        if (!fr) { fr = document.createElement("canvas"); fr.width = ARENA_W * k; fr.height = 270 * k; rp.frames[rp.next] = fr; }
-        fr.getContext("2d")!.drawImage(canvasRef.current!, 0, 0, fr.width, fr.height);
-        rp.next = (rp.next + 1) % REPLAY_FRAMES; rp.count++;
-      }
+      const k = vector ? REPLAY_VECTOR : 1;
+      if (engine.phase !== "intro") recordFrame(rp, now, ARENA_W * k, 270 * k, (c) => c.drawImage(canvasRef.current!, 0, 0, ARENA_W * k, 270 * k));
       if (!rp.frozen && engine.phase === "ko" && engine.t >= 50 && engine.wins.p === 2 && engine.c.state === "ko") rp.frozen = true;
       if (engine.paused) { ctx.fillStyle = "#000a"; ctx.fillRect(0, 0, ARENA_W, 270); }
       hudSide(els.p, engine.p); hudSide(els.c, engine.c);
@@ -681,6 +669,7 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
     try {
       if (el?.requestFullscreen) await el.requestFullscreen({ navigationUI: "hide" });
       else if (el?.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+      if (gesture) { setFs(true); return; } // com gestos, a orientação é a do telemóvel
       // Desliga já a rotação do jogo (evita rodar duas vezes); se o sistema recusar, volta a ligá-la.
       const canLock = typeof (window.screen as unknown as { orientation?: { lock?: unknown } }).orientation?.lock === "function";
       if (canLock) setSysLandscape(true); // evita rodar duas vezes enquanto o sistema roda
@@ -736,14 +725,42 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
     setDir(x < 0.42 ? "left" : x > 0.58 ? "right" : null);
   };
 
-  const begin = async (full: boolean) => {
+  // Lições dos gestos: `learnt` = as que já fez neste dispositivo.
+  const [lesson, setLesson] = useState<LessonId | null>(null);
+  const [learnt, setLearnt] = useState<LessonId[]>([]);
+  useEffect(() => { try { setLearnt((localStorage.getItem("arena-licoes") ?? "").split(",").filter((x): x is LessonId => x === "atq" || x === "def")); } catch { /* sem armazenamento */ } }, []);
+  const lessonDone = (next: LessonId | null) => {
+    const all = lesson && !learnt.includes(lesson) ? [...learnt, lesson] : learnt;
+    setLearnt(all);
+    try { localStorage.setItem("arena-licoes", all.join(",")); } catch { /* sem armazenamento */ }
+    void begin(false, next);
+  };
+  const firstLesson: LessonId = learnt.includes("atq") && !learnt.includes("def") ? "def" : "atq";
+  const nextLesson: LessonId | null = lesson === "atq" && !learnt.includes("def") ? "def" : lesson === "def" && !learnt.includes("atq") ? "atq" : null;
+  // Altura e peso em falta: pede-se antes de lutar; quem salta só volta a ver a pergunta uma semana depois.
+  const [asking, setAsking] = useState<{ full: boolean; lesson: LessonId | null } | null>(null);
+  const askSize = () => {
+    if (!gesture || !onSaveSize || body) return false;
+    try { return Date.now() - Number(localStorage.getItem("arena-medidas") ?? 0) > 7 * 86_400_000; } catch { return true; }
+  };
+  const sizeDone = (b: BodyShape | null) => {
+    if (b) setBody(b);
+    try { localStorage.setItem("arena-medidas", String(Date.now())); } catch { /* sem armazenamento */ }
+    const go = asking;
+    setAsking(null);
+    if (go) void begin(go.full, go.lesson, true);
+  };
+
+  const begin = async (full: boolean, practice: LessonId | null = null, asked = false) => {
+    if (!asked && askSize()) { setAsking({ full, lesson: practice }); return; }
+    setLesson(practice);
     // O áudio tem de nascer dentro do clique/toque (regra dos browsers).
     if (!audioRef.current) audioRef.current = new ArenaAudio();
     audioRef.current.muted = muted;
     audioRef.current.start();
     if (full) await enterFs();
     // Android (app instalada ou ecrã inteiro): pede a horizontal ao sistema; se não der, o jogo roda sozinho.
-    if (!sysLandscape && (await lockLandscape())) setSysLandscape(true);
+    if (!gesture && !sysLandscape && (await lockLandscape())) setSysLandscape(true);
     setPaused(false); setResult(null); setSaved(null); setKoVideo(null);
     replayRef.current = newReplay();
     if (specialChoices && specialChoices.length > 0) {
@@ -763,13 +780,34 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
     setTimeout(() => URL.revokeObjectURL(url), 5000);
   };
 
-  const wrapCls = [s.wrap, pixel.variable, fs ? s.fs : "", touch ? s.touchMode : "", rotated ? s.rotated : "", training ? s.training : "", newSprites ? s.arcade : ""].join(" ");
+  const wrapCls = [s.wrap, pixel.variable, fs ? s.fs : "", touch ? s.touchMode : "", rotated ? s.rotated : upright ? s.upright : "", fs || touch ? g.cover : "", rotated ? g.turned : "", training ? s.training : "", newSprites ? s.arcade : ""].join(" ");
   const st = result?.stats;
   const acc = st && st.thrown ? Math.round((st.landed / st.thrown) * 100) : 0;
 
   const content = (
     <div ref={wrapRef} className={wrapCls} onPointerDown={() => audioRef.current?.start()}>
-      <div className={s.stage}>
+      {gesture && screen === "play" ? <>
+        <GesturePlay
+          key={runId} player={{ ...fighter, special }} opponent={lesson && training ? { ...opponent, name: "Parceiro" } : opponent}
+          createStage={() => createStage(stageId, schoolName, getEmblem())} lesson={lesson} training={training} focus={focus} rage={rage}
+          touch={touch} rotated={rotated} onTurn={upright ? () => setSideways((v) => !v) : null} paused={paused} onPause={resume} onFullscreen={() => toggleFsRef.current()}
+          onEnd={finishFight} onLesson={lessonDone} nextLesson={nextLesson} engineRef={engineRef} audioRef={audioRef} replay={replayRef.current}
+        />
+        {paused && (
+          <div className={s.screen} style={{ zIndex: 10 }}>
+            <div className={`${s.panel} ${s.prefight}`}>
+              <h2 className={s.pix}>PAUSA</h2>
+              <div className={s.row}>
+                <button type="button" className={`${s.btn} ${s.pri} ${s.big}`} onClick={resume}>▶ Continuar</button>
+                <button type="button" className={s.btn} aria-pressed={!muted} onClick={toggleMute}>{muted ? "Ligar o som" : "Desligar o som"}</button>
+                <button type="button" className={s.btn} onClick={() => toggleFsRef.current()}>{fs ? "Sair do ecrã inteiro" : "Ecrã inteiro"}</button>
+                <button type="button" className={s.btn} onClick={goBack}>Voltar à Arena</button>
+              </div>
+              <GestureHelp touch={touch} />
+            </div>
+          </div>
+        )}
+      </> : <div className={s.stage}>
         <canvas ref={canvasRef} className={`${s.canvas} ${vector ? s.smooth : ""}`} width={ARENA_W * res} height={270 * res} />
         <div ref={hudRef} className={s.hud}>
           {(["p", "c"] as const).map((side) => {
@@ -890,7 +928,8 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
                 ))}
               </div>
 
-              {showHelp && vector && <AdvancedHelp moveset={moveset} touch={touch} />}
+              {showHelp && gesture && <GestureHelp touch={touch} />}
+              {showHelp && vector && !gesture && <AdvancedHelp moveset={moveset} touch={touch} />}
               {showHelp && !vector && (
                 <div className={s.keys}>
                   <span><kbd>←</kbd><kbd>→</kbd>mover</span>{ui.jump && <span><kbd>↑</kbd>saltar</span>}<span><kbd>U</kbd>{ui.jab.toLowerCase()}</span><span><kbd>I</kbd>{ui.cross.toLowerCase()}</span>
@@ -902,8 +941,10 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
 
               <div className={s.row}>
                 <button type="button" className={`${s.btn} ${s.pri} ${s.big} ${s.pix}`} onClick={() => void begin(false)}>{training ? "TREINAR" : "LUTAR"}</button>
+                {gesture && <button type="button" className={`${s.btn} ${learnt.length < 2 ? s.hot : ""}`} onClick={() => void begin(false, firstLesson)}>{learnt.length < 2 ? "Aprender os comandos" : "Rever os golpes"}</button>}
+                {gesture && learnt.length >= 2 && <button type="button" className={s.btn} onClick={() => void begin(false, "def")}>Rever as defesas</button>}
                 <button type="button" className={s.btn} onClick={() => void begin(true)} aria-label="Lutar em ecrã inteiro" title="Lutar em ecrã inteiro">⛶</button>
-                <button type="button" className={s.btn} onClick={() => setShowHelp((v) => !v)} aria-expanded={showHelp} aria-label="Controlos">?</button>
+                <button type="button" className={s.btn} onClick={() => setShowHelp((v) => !v)} aria-expanded={showHelp} aria-label="Lista de golpes e defesas" title="Lista de golpes e defesas">?</button>
                 <button type="button" className={s.btn} onClick={goBack}>Voltar</button>
               </div>
               <p className={s.note}>{opponentNote}</p>
@@ -942,9 +983,10 @@ export function ArenaGame({ player, opponent, opponentNote, schoolName, onFinish
             </div>
           </div>
         )}
-      </div>
+      </div>}
+      {asking && onSaveSize && <SizeDialog look={fighter.look} onSave={onSaveSize} onDone={sizeDone} />}
 
-      {touch && screen === "play" && (
+      {touch && !gesture && screen === "play" && (
         <div className={s.touch} aria-hidden="true">
           <div
             ref={padRef}

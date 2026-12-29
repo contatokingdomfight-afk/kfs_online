@@ -3,6 +3,7 @@ import { getCurrentStudentId } from "@/lib/auth/get-current-student";
 import { requirePlan } from "@/lib/require-plan";
 import { ArenaGame } from "@/components/fighter/arena/ArenaGame";
 import { ALL_SPECIALS, cpuLook, getCpuTier } from "@/lib/fighter/arena/config";
+import { saveFighterSize } from "@/app/dashboard/fighter/size-action";
 import { loadArenaFighter } from "@/lib/fighter/arena/arena.server";
 
 export const metadata = { title: "Arena · Treino" };
@@ -24,6 +25,7 @@ export default async function ArenaTreinoPage() {
         opponent={{ name: "Saco", level: null, look: cpuLook(base), attrs: base.attrs, special: base.special, ai: base.ai }}
         opponentNote="Treino livre: nada é gravado."
         schoolName={me.schoolName}
+        onSaveSize={me.needsSize ? saveFighterSize : undefined}
         exitHref="/dashboard/fighter/arena"
         specialChoices={me.legend ? ALL_SPECIALS : undefined}
         defaultStage="kingdom"

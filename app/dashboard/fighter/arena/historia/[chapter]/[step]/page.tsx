@@ -4,6 +4,7 @@ import { getCurrentStudentId } from "@/lib/auth/get-current-student";
 import { requirePlan } from "@/lib/require-plan";
 import { ArenaGame } from "@/components/fighter/arena/ArenaGame";
 import { ALL_SPECIALS, cpuLook, modalityLook, modalitySpecial } from "@/lib/fighter/arena/config";
+import { saveFighterSize } from "@/app/dashboard/fighter/size-action";
 import { loadArenaFighter } from "@/lib/fighter/arena/arena.server";
 import { getChapter, stepOpen, storyFoeAsTier, storyFoeAttrs } from "@/lib/fighter/arena/story";
 import { foeStyle } from "@/lib/fighter/arena/story-styles";
@@ -55,6 +56,7 @@ export default async function StoryFightPage({ params }: Props) {
           opponentNote={`${ch.icon} ${ch.title} · ${ch.place} · ${foe.boss ? "mestre" : `combate ${step} de ${total}`}. ${foe.style}`}
           schoolName={me.schoolName}
           onFinish={recordArenaMatch.bind(null, { mode: "HISTORIA", chapter: ch.n, step })}
+          onSaveSize={me.needsSize ? saveFighterSize : undefined}
           exitHref="/dashboard/fighter/arena/historia"
           nextHref={step < total ? `/dashboard/fighter/arena/historia/${ch.n}/${step + 1}` : null}
           nextLabel={step < total ? (ch.foes[step]?.boss ? `Enfrentar ${ch.foes[step].name}` : "Próximo combate") : null}

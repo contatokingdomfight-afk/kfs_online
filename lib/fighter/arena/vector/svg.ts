@@ -5,7 +5,7 @@
  */
 import type { FighterLook } from "../../pixel-fighter";
 import { drawSignature, drawVectorFighter, vectorLook } from "./draw";
-import { GUARD, solve } from "./rig";
+import { GUARD, solve, type Pose } from "./rig";
 
 type Matrix = [number, number, number, number, number, number];
 export type SvgShape = {
@@ -91,11 +91,25 @@ class SvgCanvas {
 /** Zona visível: pés em baixo, espaço para o cabelo e o chapéu mais altos. Mesma proporção (24×25) do avatar em píxeis. */
 export const AVATAR_VIEW = { x: -79.2, y: -158, w: 158.4, h: 165 };
 const STANCE = solve(GUARD, 0, 1, "H");
+/** Pose do armário: braços baixos, para se verem a cara, a barba e o peito. */
+export const SHOW: Pose = { ...GUARD, lean: 1, head: 0, uF: 24, fF: 84, uB: -46, fB: -14, tF: 22, sF: -2, tB: -14, sB: -26, ftB: 76, tw: 0.25 };
+const SHOWN = solve(SHOW, 0, 1, "H");
+/** Recortes das miniaturas do armário (24 × 25, como o avatar). */
+export type AvatarCrop = "full" | "head" | "torso" | "arms" | "shorts";
+const crop = (x: number, y: number, w: number) => ({ x: x - w / 2, y: y - (w * 25) / 48, w, h: (w * 25) / 24 });
+export const AVATAR_CROPS: Record<AvatarCrop, typeof AVATAR_VIEW> = {
+  full: AVATAR_VIEW,
+  head: crop(SHOWN.head.x - 1, SHOWN.head.y + 6, 66),
+  torso: crop(SHOWN.sh.x + 2, SHOWN.sh.y + 17, 76),
+  arms: crop(SHOWN.sh.x + 4, SHOWN.sh.y + 14, 72),
+  shorts: crop(SHOWN.hip.x + 3, SHOWN.hip.y + 16, 66),
+};
 
-/** O lutador em guarda, com as marcas das técnicas de assinatura. */
-export function fighterDrawing(look: FighterLook): SvgDrawing {
+/** O lutador em guarda (ou de braços baixos), com as marcas das técnicas de assinatura. */
+export function fighterDrawing(look: FighterLook, relaxed = false): SvgDrawing {
   const canvas = new SvgCanvas(), c = canvas as unknown as CanvasRenderingContext2D;
-  drawVectorFighter(c, STANCE, vectorLook(look), 0, "calm", 0);
-  drawSignature(c, STANCE, look.limbs);
+  const rig = relaxed ? SHOWN : STANCE;
+  drawVectorFighter(c, rig, vectorLook(look), 0, "calm", 0);
+  drawSignature(c, rig, look.limbs);
   return canvas.out;
 }

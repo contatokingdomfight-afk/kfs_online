@@ -3,6 +3,7 @@ import { getCurrentStudentId } from "@/lib/auth/get-current-student";
 import { requirePlan } from "@/lib/require-plan";
 import { ArenaGame } from "@/components/fighter/arena/ArenaGame";
 import { ALL_SPECIALS, cpuLook } from "@/lib/fighter/arena/config";
+import { saveFighterSize } from "@/app/dashboard/fighter/size-action";
 import { loadArenaFighter } from "@/lib/fighter/arena/arena.server";
 import { foeAsTier, foeAttrs, getReino, REINO_WINS_PER_FOE } from "@/lib/fighter/arena/reinos";
 import { loadMyReinos } from "@/lib/fighter/arena/reinos.server";
@@ -41,6 +42,7 @@ export default async function ReinoFightPage({ params }: Props) {
         opponentNote={`${r.icon} ${r.name} · ${who} · ${wins}. ${f.style} ${r.tip}`}
         schoolName={me.schoolName}
         onFinish={recordArenaMatch.bind(null, { mode: "REINO", realm: r.id, foe: n })}
+        onSaveSize={me.needsSize ? saveFighterSize : undefined}
         exitHref="/dashboard/fighter/arena/reinos"
         specialChoices={me.legend ? ALL_SPECIALS : undefined}
         defaultStage={r.stage}

@@ -319,6 +319,7 @@ export type Fighter = {
   dodge: DodgeKind; dodgeCd: number;
   /** Quadros que restam para contra-atacar. */ counterT: number;
   /** Última defesa no tempo certo (para o desenho). */ guard: "perfect" | "shin" | null; guardT: number;
+  /** Comandos por gestos: esquiva a entrar, canela levantada e quadros da parada. */ slip?: boolean; shinUp?: boolean; parryT?: number;
   mods: Mods; moves: Record<ArenaMoveName, MoveDef>; stats: FighterStats;
 };
 
@@ -329,7 +330,7 @@ export type Fx =
   /** Faísca em estrela no ponto do golpe (só a desenha o boneco HD do Modo História). */
   | { kind: "star"; x: number; y: number; big: boolean; t: number };
 
-type Input = { /** Direção premida com o golpe. */ dir?: MoveDir; left?: boolean; right?: boolean; block?: boolean; want?: ArenaMoveName | null; used?: () => void; jump?: boolean; jumped?: () => void };
+export type ArenaInput = { /** Direção premida com o golpe. */ dir?: MoveDir; left?: boolean; right?: boolean; block?: boolean; want?: ArenaMoveName | null; used?: () => void; jump?: boolean; jumped?: () => void };
 
 export type ArenaPhase = "intro" | "fight" | "ko" | "victory" | "end";
 /** Sons que o motor pede ao ecrã (o som em si vive em sound.ts). */
@@ -358,6 +359,9 @@ export type ArenaHooks = {
   end?: (r: ArenaResult) => void;
 };
 
+/** Golpe exato dentro do botão; "base" = o normal. */
+export type MoveForce = VariantName | "elbow" | "base";
+
 export const ARENA_W = 480;
 export const ARENA_FLOOR = 246;
 
@@ -378,10 +382,10 @@ export class ArenaEngine {
   p!: Fighter;
   c!: Fighter;
   keys: { left?: boolean; right?: boolean; block?: boolean } = {};
-  private buf: { name: ArenaMoveName; t: number; dir: MoveDir } | null = null;
-  private jumpBuf: number | null = null;
-  private ai: { cd: number; plan: "left" | "right" | null; blockT: number; sawAttack: boolean; next: ArenaMoveName | null; /** Esta defesa sai perfeita. */ perfect: boolean;
-    /** Golpe exato que escolheu (estilo do adversário); "base" = o normal do botão. */ force?: VariantName | "elbow" | "base" } = { cd: 0, plan: null, blockT: 0, sawAttack: false, next: null, perfect: false };
+  protected buf: { name: ArenaMoveName; t: number; dir: MoveDir; /** Golpe exato pedido (gestos); sem ele, escolhe-se pela distância e direção. */ force?: MoveForce; /** Quando foi pedido (gestos). */ born?: number } | null = null;
+  protected jumpBuf: number | null = null;
+  protected ai: { cd: number; plan: "left" | "right" | null; blockT: number; sawAttack: boolean; next: ArenaMoveName | null; /** Esta defesa sai perfeita. */ perfect: boolean;
+    /** Golpe exato que escolheu (estilo do adversário); "base" = o normal do botão. */ force?: MoveForce } = { cd: 0, plan: null, blockT: 0, sawAttack: false, next: null, perfect: false };
   private roundWinner: "p" | "c" = "p";
   /** «KO!» ou «TEMPO!» (o boneco HD desenha o K.O. grande no ecrã). */
   koType = "KO!";
@@ -402,14 +406,14 @@ export class ArenaEngine {
   /** Regras avançadas do Modo História. */
   readonly advanced: boolean;
   /** Estilo do adversário no Modo História: golpes preferidos e ponto fraco. */
-  private readonly style: FoeStyle | null;
+  protected readonly style: FoeStyle | null;
   /** 0 (aprendiz) a 1 (mestre): quanto a CPU usa as regras avançadas. */
-  private readonly skill: number;
+  protected readonly skill: number;
 
   constructor(
     private player: ArenaFighterSetup,
     private opponent: ArenaFighterSetup & { ai: ArenaAiProfile },
-    private hooks: ArenaHooks = {},
+    protected hooks: ArenaHooks = {},
     opts: ArenaEngineOpts = {}
   ) {
     this.training = !!opts.training;
@@ -468,7 +472,7 @@ export class ArenaEngine {
     if (k === "left" || k === "right" || k === "block") this.keys[k] = false;
   }
   /** Direção premida, em relação ao adversário. */
-  private dirOf(f: Fighter, i: Input): MoveDir {
+  private dirOf(f: Fighter, i: ArenaInput): MoveDir {
     const d = (i.right ? 1 : 0) - (i.left ? 1 : 0);
     return !this.advanced || d === 0 ? null : d === f.face ? "forward" : "back";
   }
@@ -481,14 +485,14 @@ export class ArenaEngine {
     this.lastMsg = k;
     this.hooks.message?.(title, sub);
   }
-  private float(x: number, y: number, text: string, color: string, size = 12) { this.fx.push({ kind: "text", x, y, text, color, size, t: 0 }); }
+  protected float(x: number, y: number, text: string, color: string, size = 12) { this.fx.push({ kind: "text", x, y, text, color, size, t: 0 }); }
   private burst(x: number, y: number, color: string, big = false) {
     this.fx.push({ kind: "star", x, y, big, t: 0 });
     for (let i = 0; i < 6; i++) this.fx.push({ kind: "spark", x, y, vx: (Math.random() - 0.5) * 4, vy: -Math.random() * 3 - 0.5, color, t: 0 });
   }
 
   // ---------- regras
-  private canAct(f: Fighter) { return f.state === "idle" || f.state === "walk" || f.state === "block"; }
+  protected canAct(f: Fighter) { return f.state === "idle" || f.state === "walk" || f.state === "block"; }
   private canChain(f: Fighter, name: ArenaMoveName) { return f.state === "attack" && !!f.move && f.t > f.move.s + f.move.a && f.move.chain.includes(name); }
 
   /** Golpe trancado no livro de técnicas: avisa o jogador. */
@@ -594,7 +598,7 @@ export class ArenaEngine {
   }
 
   /** Golpe que o adversário escolheu: qual é, e o botão que lhe corresponde. */
-  private styleInput(k: StyleMove): { name: ArenaMoveName; dir: MoveDir; force?: VariantName | "elbow" | "base"; reach: number } {
+  private styleInput(k: StyleMove): { name: ArenaMoveName; dir: MoveDir; force?: MoveForce; reach: number } {
     const c = this.c;
     if (k === "clinch") return { name: "sweep", dir: null, reach: CLINCH_RANGE };
     if (k === "sweep") return { name: k, dir: "forward", reach: c.moves.sweep.reach };
@@ -650,14 +654,14 @@ export class ArenaEngine {
   }
 
   /** Começa uma esquiva (devolve false se não der). */
-  private startDodge(f: Fighter, kind: DodgeKind): boolean {
+  protected startDodge(f: Fighter, kind: DodgeKind): boolean {
     if (f.dodgeCd > 0 || f.exhausted || f.st < DODGE_COST) return false;
     f.st -= DODGE_COST; f.state = "dodge"; f.dodge = kind; f.t = 0; f.dodgeCd = DODGE_FRAMES + 14;
     this.hooks.sfx?.("whoosh");
     return true;
   }
 
-  private startMove(f: Fighter, name: ArenaMoveName, dir: MoveDir = null): boolean {
+  protected startMove(f: Fighter, name: ArenaMoveName, dir: MoveDir = null): boolean {
     if (name !== "special" && this.locked(f, name)) return false;
     // Regras avançadas: o jogador escolhe entre agarrar (clinch) e a rasteira (para a frente).
     if (this.advanced && name === "sweep" && !f.noJump) {
@@ -671,7 +675,7 @@ export class ArenaEngine {
     }
     const o = f === this.p ? this.c : this.p;
     const elbow = !f.noJump && (name === "jab" || name === "cross") && !this.training && Math.abs(o.x - f.x) < ELBOW_RANGE && o.h === 0;
-    const force = f === this.c ? this.ai.force : undefined;
+    const force = f === this.c ? this.ai.force : this.buf?.name === name ? this.buf.force : undefined;
     if (f === this.c) this.ai.force = undefined;
     const variant = this.advanced && !f.noJump ? force ? (force === "base" ? null : force) : pickVariant(name, dir, Math.abs(o.x - f.x) < ELBOW_RANGE && o.h === 0) : null;
     let m = variant && f.variants[variant] ? f.variants[variant] : elbow && !force ? { ...CLOSE_ELBOW, dmg: CLOSE_ELBOW.dmg * (f.moves[name].dmg / BASE_MOVES[name].dmg) } : f.moves[name];
@@ -714,7 +718,7 @@ export class ArenaEngine {
     this.hooks.sfx?.("perfect"); if (d === this.p) this.hooks.buzz?.([15, 20, 15]);
   }
 
-  private resolveHit(a: Fighter, d: Fighter) {
+  protected resolveHit(a: Fighter, d: Fighter) {
     const m = a.move!;
     // Esquiva no tempo certo: o golpe passa e abre-se o contra-ataque (quem recua sai do alcance, mas conta na mesma).
     if (d.state === "dodge" && d.t >= DODGE_SAFE[0] && d.t <= DODGE_SAFE[1] && Math.abs(d.x - a.x) <= m.reach + (d.dodge === "back" ? 30 : 0) && evades(d.dodge, m)) {
@@ -794,7 +798,7 @@ export class ArenaEngine {
     if (d.hp <= 0) { d.state = "ko"; d.t = 0; if (!(m.cost && !m.submission)) d.vx = a.face * 3; this.hooks.sfx?.("ko"); this.hooks.buzz?.([80, 40, 120]); }
   }
 
-  private updateFighter(f: Fighter, o: Fighter, input: Input) {
+  protected updateFighter(f: Fighter, o: Fighter, input: ArenaInput) {
     if (f.state !== "attack") f.face = (Math.sign(o.x - f.x) || f.face) as 1 | -1;
     if (f.state !== "attack") f.st = Math.min(100, f.st + (f.state === "block" ? 0.12 : 0.32) * (1 + f.mods.fisico) * (f.legend ? 2 : 1));
     if (f.exhausted && f.st >= 30) f.exhausted = false;
@@ -886,13 +890,13 @@ export class ArenaEngine {
     }
   }
 
-  private cpuInput(): Input {
+  protected cpuInput(): ArenaInput {
     const c = this.c, p = this.p, ai = this.ai;
     ai.force = undefined;
     const base = this.opponent.ai;
     const style = this.style;
     const D = this.raging ? { ...base, react: Math.max(5, Math.round(base.react * 0.7)), aggr: Math.min(0.95, base.aggr + 0.12) } : base;
-    const inp: Input = {};
+    const inp: ArenaInput = {};
     const dist = Math.abs(p.x - c.x);
     const toward = p.x > c.x ? "right" : "left", away = toward === "right" ? "left" : "right";
     if (c.state === "air") {
@@ -973,7 +977,7 @@ export class ArenaEngine {
     return name === "kickR" && r < 0.35 ? "forward" : null;
   }
 
-  private playerInput(): Input {
+  protected playerInput(): ArenaInput {
     const want = this.buf && this.frame - this.buf.t <= 10 ? this.buf.name : null;
     const jump = this.jumpBuf != null && this.frame - this.jumpBuf <= 8;
     return { ...this.keys, want, dir: want ? this.buf?.dir ?? null : null, used: () => { this.buf = null; }, jump, jumped: () => { this.jumpBuf = null; } };
@@ -995,7 +999,7 @@ export class ArenaEngine {
       e.y -= 0.5; return e.t < 50;
     });
     if (this.phase === "intro" && this.training) {
-      this.msg(this.t < 80 ? "TREINO" : "", this.t < 80 ? "Bate no saco à vontade · sai no ⌂" : "");
+      this.msg(this.t < 80 ? "TREINO" : "", this.t < 80 ? "Bate no saco à vontade" : "");
       if (this.t > 80) { this.phase = "fight"; this.buf = null; }
       return;
     }
