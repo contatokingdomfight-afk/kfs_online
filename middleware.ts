@@ -350,8 +350,8 @@ export async function middleware(request: NextRequest) {
       url.searchParams.set("reason", "middleware-no-user");
       if (pathname.startsWith("/check-in/")) {
         url.searchParams.set("next", pathname);
-      } else if (pathname === "/admin/a-tratar" || pathname.startsWith("/admin/a-tratar/")) {
-        // Links do e-mail semanal: depois do login, voltar ao mesmo sítio.
+      } else if (["/admin/a-tratar", "/admin/tarefas", "/admin/metas"].some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
+        // Links dos e-mails do admin: depois do login, voltar ao mesmo sítio.
         url.search = "";
         url.searchParams.set("reason", "middleware-no-user");
         url.searchParams.set("next", pathname + request.nextUrl.search);
