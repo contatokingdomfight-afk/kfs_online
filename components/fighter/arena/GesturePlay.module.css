@@ -46,9 +46,9 @@
 .root[data-layout="pc"] .zone { display: none; }
 .half { display: none; pointer-events: none; }
 .root[data-layout="tall"] .half { position: absolute; bottom: 0; top: 64%; width: 50%; display: block; }
-.root[data-layout="tall"] .halfR { right: 0; background: linear-gradient(200deg, #f9731633, #f9731608); }
-.root[data-layout="tall"] .halfL { display: grid; place-content: center start; justify-items: start; gap: calc(var(--q) * 1.1); padding: 0 0 14% 11%; background: linear-gradient(160deg, #38bdf829, #38bdf808); }
-.def { display: grid; grid-template-columns: 2.1em 1fr; align-items: center; font: 500 calc(var(--q) * 5.4)/1.1 var(--f); color: #ffffff99; }
+.root[data-layout="tall"] .halfR { right: 0; background: linear-gradient(200deg, #6d1722, #2b0a10); }
+.root[data-layout="tall"] .halfL { display: grid; place-content: center start; justify-items: start; gap: calc(var(--q) * 1.1); padding: 0 0 14% 11%; background: linear-gradient(160deg, #173f7a, #0a1a36); }
+.def { display: grid; grid-template-columns: 2.1em 1fr; align-items: center; font: 500 calc(var(--q) * 5.4)/1.1 var(--f); color: #fff; opacity: .36; }
 .def i { font-style: normal; color: #7dd3fc; text-align: center; }
 .zone [data-mark] { position: absolute; pointer-events: none; width: calc(var(--q) * 18); height: calc(var(--q) * 18); margin: calc(var(--q) * -9); border-radius: 50%; border: calc(var(--q) * .8) solid #f97316; animation: pop .4s ease-out forwards; }
 .zone [data-mark="def"] { border-color: #7dd3fc; }
@@ -65,12 +65,12 @@
 .root[data-layout="tall"] .special { right: auto; bottom: auto; left: 50%; top: 64%; width: calc(var(--q) * 21); height: calc(var(--q) * 21); margin: calc(var(--q) * -10.5) 0 0 calc(var(--q) * -10.5); }
 
 /* O que faz agora cada gesto da mão direita */
-.hints { position: absolute; z-index: 3; pointer-events: none; display: flex; flex-wrap: wrap; justify-content: center; left: 0; right: 0; bottom: calc(var(--q) * 2.4 + var(--sb)); gap: calc(var(--q) * 1.4); align-items: center; font: 500 calc(var(--q) * 4.4)/1.1 var(--f); text-shadow: 0 1px 6px #000; padding: 0 calc(var(--q) * 24); }
+.hints { position: absolute; z-index: 3; pointer-events: none; display: grid; grid-template-columns: repeat(2, auto auto); justify-content: start; align-items: center; left: 57%; right: 0; bottom: calc(var(--q) * 3 + var(--sb)); gap: calc(var(--q) * .8) calc(var(--q) * 1.2); font: 500 calc(var(--q) * 3.7)/1.1 var(--f); text-shadow: 0 1px 6px #000; white-space: nowrap; opacity: .8; }
 .hints i { font-style: normal; text-align: center; color: #fdba74; }
-.hints span { margin-right: calc(var(--q) * 2); }
+.hints span { margin-right: calc(var(--q) * .8); }
 .hints[data-family="livre"] { display: none; }
-.root[data-layout="tall"] .hints { display: grid; grid-template-columns: auto auto; justify-content: start; left: 55%; right: 0; bottom: auto; top: 71%; font-size: calc(var(--q) * 5.4); gap: calc(var(--q) * 1.6) calc(var(--q) * 2.4); padding: 0; }
-.root[data-layout="tall"] .hints[data-family="livre"] { opacity: .65; }
+.root[data-layout="tall"] .hints { opacity: .7; white-space: normal; grid-template-columns: auto auto; justify-content: start; left: 55%; right: 0; bottom: auto; top: 71%; font-size: calc(var(--q) * 5.4); gap: calc(var(--q) * 1.6) calc(var(--q) * 2.4); padding: 0; }
+.root[data-layout="tall"] .hints[data-family="livre"] { opacity: .36; }
 
 /* Lição */
 .teach { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
@@ -106,20 +106,15 @@
 .root[data-layout="tall"] .go { top: 21cqh; }
 .root[data-layout="tall"][data-lesson="done"] .say { top: 14cqh; }
 .skip { position: absolute; z-index: 5; top: calc(var(--q) * 21 + var(--st)); left: max(calc(var(--q) * 4), var(--sl)); background: #232735; color: #eceef4; border: 1px solid #3d4458; font-weight: 500; padding: 5px 12px; }
-.sys { position: absolute; z-index: 7; top: calc(var(--q) * 21 + var(--st)); right: max(calc(var(--q) * 4), var(--sr)); display: flex; gap: 8px; }
-.sys button { min-width: 44px; background: #0b0d12b3; color: #e2e8f0; border: 1px solid #64748b99; padding: 0 10px; }
+/* Pausa ao centro, em baixo; rodar o ecrã no canto. */
+.sys { display: contents; }
+.sys button { position: absolute; z-index: 7; bottom: calc(var(--q) * 2 + var(--sb)); left: 50%; transform: translateX(-50%); min-width: 52px; background: #0b0d12b3; color: #e2e8f0; border: 1px solid #64748b99; padding: 0 10px; }
 .root[data-layout="tall"] .skip { top: auto; bottom: calc(var(--sb) + 10px); left: 12px; }
-.root[data-layout="tall"] .sys { top: auto; bottom: calc(var(--sb) + 10px); right: 12px; }
+.root[data-layout="tall"] .sys button { bottom: calc(var(--sb) + 10px); }
+.sys .turn { left: auto; right: max(calc(var(--q) * 4), var(--sr)); bottom: auto; top: calc(var(--q) * 21 + var(--st)); transform: none; }
+.root[data-layout="tall"] .sys .turn { top: auto; right: 12px; }
 .go:focus-visible, .skip:focus-visible, .sys button:focus-visible, .special:focus-visible { outline: 2px solid #fde047; outline-offset: 2px; }
 
 /* Lista de golpes e defesas */
-.help { margin-top: 14px !important; text-align: left; font: 400 max(13px, 1.4cqw)/1.4 system-ui, sans-serif; color: #cbd5e1; margin: 0 auto 14px; max-width: 760px; }
-.help table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
-.help th, .help td { padding: 4px 10px 4px 0; border-bottom: 1px solid #334155; font-weight: 400; vertical-align: top; }
-.help thead th { color: #94a3b8; }
-.help tbody th { color: #fdba74; }
-.help table:last-of-type tbody th { color: #7dd3fc; }
-.help p { font-size: inherit !important; color: inherit !important; margin: 0 0 10px !important; }
-.help kbd { font: 600 12px ui-monospace, Consolas, monospace; border: 1px solid #475569; border-bottom-width: 3px; border-radius: 4px; padding: 1px 6px; color: #e8ebf2; }
 
 @media (prefers-reduced-motion: reduce) { .teach .finger { animation: none; opacity: .7; } .zone [data-mark] { animation-duration: .2s; } }

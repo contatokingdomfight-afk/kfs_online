@@ -5,7 +5,7 @@ import type { ArenaEngine, ArenaResult, ArenaWeapon } from "@/lib/fighter/arena/
 import type { ArenaAiProfile, ArenaFighterSetup } from "@/lib/fighter/arena/config";
 import type { ArenaAudio } from "@/lib/fighter/arena/sound";
 import type { Stage } from "@/lib/fighter/arena/stages";
-import { DEFENSES, GestureGame, LESSONS, MOVES, type LessonId } from "./gesture-game";
+import { DEFENSES, GestureGame, LESSONS, type LessonId } from "./gesture-game";
 import type { Replay } from "./replay";
 import g from "./GesturePlay.module.css";
 
@@ -105,31 +105,9 @@ export function GesturePlay({ player, opponent, createStage, lesson, training, f
         ? <button type="button" className={g.go} onClick={() => onLesson(nextLesson)}>{goOn}</button>
         : <button type="button" className={g.skip} onClick={() => gameRef.current?.goTo(step + 1)}>Saltar passo</button>)}
       <div className={g.sys}>
-        {onTurn && <button type="button" onClick={onTurn} aria-label={rotated ? "Jogar ao alto" : "Jogar deitado"} title={rotated ? "Jogar ao alto" : "Jogar deitado"}>⟳</button>}
+        {onTurn && <button type="button" className={g.turn} onClick={onTurn} aria-label={rotated ? "Jogar ao alto" : "Jogar deitado"} title={rotated ? "Jogar ao alto" : "Jogar deitado"}>⟳</button>}
         <button type="button" onClick={onPause} aria-label={paused ? "Continuar" : "Pausa"}>{paused ? "▶" : "II"}</button>
       </div>
-    </div>
-  );
-}
-
-const RIGHT: [string, string, "tap" | "side" | "up" | "down" | "hold"][] = [["Tocar", "J", "tap"], ["Deslizar para o lado", "K", "side"], ["Deslizar para cima", "I", "up"], ["Deslizar para baixo", "U", "down"], ["Segurar", "O", "hold"]];
-const DEF_TOUCH: Record<string, string> = { aparar: "tocar no momento certo", bloqueio: "segurar", canela: "segurar e puxar para cima", esquiva: "deslizar para trás", baixar: "deslizar para baixo", desvio: "deslizar para a frente", salto: "deslizar para cima" };
-const DEF_FOR: Record<string, string> = { aparar: "socos", bloqueio: "socos e chutes ao corpo", canela: "low kick e chutes ao corpo", esquiva: "joelhadas e golpes diretos", baixar: "golpes à cabeça", desvio: "socos diretos e teep; entra logo", salto: "rasteiras" };
-
-/** Lista de todos os golpes e defesas (ecrã inicial e pausa). */
-export function GestureHelp({ touch }: { touch: boolean }) {
-  return (
-    <div className={g.help}>
-      <table>
-        <thead><tr><th scope="col">{touch ? "Mão direita" : "Tecla"}</th><th scope="col">Golpe</th><th scope="col">{touch ? "A segurar à esquerda" : "A segurar S"}</th></tr></thead>
-        <tbody>{RIGHT.map(([t, k, id]) => <tr key={id}><th scope="row">{touch ? t : <kbd>{k}</kbd>}</th><td>{MOVES.livre[id]?.[1]}{id === "hold" ? " de braço" : ""}</td><td>{MOVES.guarda[id]?.[1]}</td></tr>)}</tbody>
-      </table>
-      <p>{touch ? "No ar" : "No ar (W)"}: cotovelo, joelho e chute voador, com os mesmos gestos. No clinch: {touch ? "toca" : "J"} para dar joelhadas e {touch ? "desliza para baixo" : "U"} para derrubar. {touch ? "Raio cheio" : "L"}: golpe especial.</p>
-      <table>
-        <thead><tr><th scope="col">{touch ? "Mão esquerda" : "Tecla"}</th><th scope="col">Defesa</th><th scope="col">Contra</th></tr></thead>
-        <tbody>{DEFENSES.map((d) => <tr key={d.id}><th scope="row">{touch ? DEF_TOUCH[d.id] : <kbd>{d.key}</kbd>}</th><td>{d.label}</td><td>{DEF_FOR[d.id]}</td></tr>)}</tbody>
-      </table>
-      <p>Depois de uma boa defesa, ataca logo: +50% de dano.{touch ? "" : " A e D andam, P faz pausa."}</p>
     </div>
   );
 }
