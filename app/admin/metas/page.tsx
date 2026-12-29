@@ -22,8 +22,14 @@ export default async function AdminMetasPage({ searchParams }: { searchParams: S
   if (!result.client) return <AdminConfigMissing errorType={result.error} />;
 
   const params = await searchParams;
+  const scope = await getSchoolScope();
+  const schoolParam = params.school?.trim() || null;
   const goals = await listAdminGoals({
-    schoolId: resolveSchoolParam(await getSchoolScope(), params.school),
+    // «global» não é uma escola: resolveSchoolParam ignorava-o e o filtro não funcionava.
+    schoolId:
+      schoolParam === "global" && scope.kind === "network" ? "global" : resolveSchoolParam(scope, schoolParam),
+    // Sem filtro na página, a escola vem do seletor do topo: as metas globais também contam para ela.
+    includeGlobal: !schoolParam,
     status: params.status ?? null,
   });
 
