@@ -29,7 +29,7 @@ export default async function PrivacidadePage() {
             <li>Sports and profile data: weight, height, reach, discipline, medical notes and emergency contact</li>
             <li>Wellness: RPE, soreness, weight and benchmark logs (when used)</li>
             <li>Attendance, evaluations, performance and event participation</li>
-            <li>Payment and subscription data (processed by Stripe; we do not store full card numbers)</li>
+            <li>Payment and subscription data (processed by Revolut; we do not store full card numbers)</li>
             <li>Technical data: essential session cookies and preferences (theme, language, cookie consent)</li>
           </ul>
         </LegalSection>
@@ -46,7 +46,7 @@ export default async function PrivacidadePage() {
               <strong>Supabase</strong> (EU) — database and authentication
             </li>
             <li>
-              <strong>Stripe</strong> — payments and subscriptions
+              <strong>Revolut</strong> — payments and subscriptions
             </li>
             <li>
               <strong>Resend</strong> — transactional emails
@@ -113,7 +113,7 @@ export default async function PrivacidadePage() {
           <li>Dados desportivos e de perfil: peso, altura, alcance, modalidade, notas médicas e contacto de emergência</li>
           <li>Bem-estar: registos de RPE, dores, peso e benchmarks (quando utilizados)</li>
           <li>Presenças, avaliações, desempenho e participação em eventos</li>
-          <li>Dados de pagamento e subscrição (processados pela Stripe; não armazenamos números completos de cartão)</li>
+          <li>Dados de pagamento e subscrição (processados pela Revolut; não armazenamos números completos de cartão)</li>
           <li>Dados técnicos: cookies essenciais de sessão e preferências (tema, idioma, consentimento de cookies)</li>
         </ul>
       </LegalSection>
@@ -130,7 +130,7 @@ export default async function PrivacidadePage() {
             <strong>Supabase</strong> (UE) — base de dados e autenticação
           </li>
           <li>
-            <strong>Stripe</strong> — pagamentos e subscrições
+            <strong>Revolut</strong> — pagamentos e subscrições
           </li>
           <li>
             <strong>Resend</strong> — envio de emails transacionais

@@ -13,7 +13,7 @@ export default async function TermosPage() {
 
   if (locale === "en") {
     return (
-      <LegalPageShell title="Terms of Service" updatedAt="June 28, 2026" locale="en">
+      <LegalPageShell title="Terms of Service" updatedAt="December 29, 2026" locale="en">
         <LegalSection title="1. Service description">
           <p>
             Kingdom Fight School provides a digital school-management and student-experience platform (class
@@ -36,13 +36,13 @@ export default async function TermosPage() {
         </LegalSection>
         <LegalSection title="4. Payments and cancellations">
           <p>
-            Plans and subscriptions may be processed through Stripe, with automatic renewal according to the chosen
+            Plans and subscriptions may be processed through Revolut, with automatic renewal according to the chosen
             cycle. If a monthly payment is late, a grace period applies until the end of day 10 (Lisbon time) of the
             month in question, after which access to the plan may be suspended until payment is regularized.
             In-person payments recorded by the school follow the rules communicated at the front desk.
           </p>
           <p>
-            You can manage Stripe subscriptions in the student&apos;s financial area, or contact the school for
+            You can manage subscriptions in the student&apos;s financial area, or contact the school for
             questions about cancellations and refunds.
           </p>
         </LegalSection>
@@ -77,7 +77,7 @@ export default async function TermosPage() {
   }
 
   return (
-    <LegalPageShell title="Termos de Serviço" updatedAt="28 de junho de 2026" locale="pt">
+    <LegalPageShell title="Termos de Serviço" updatedAt="29 de dezembro de 2026" locale="pt">
       <LegalSection title="1. Descrição do serviço">
         <p>
           A Kingdom Fight School disponibiliza uma plataforma digital de gestão escolar e experiência do aluno
@@ -100,13 +100,13 @@ export default async function TermosPage() {
       </LegalSection>
       <LegalSection title="4. Pagamentos e cancelamentos">
         <p>
-          Planos e subscrições podem ser processados através da Stripe, com renovação automática conforme o ciclo
+          Planos e subscrições podem ser processados através da Revolut, com renovação automática conforme o ciclo
           escolhido. Em caso de atraso no pagamento da mensalidade, aplica-se um período de tolerância até ao fim
           do dia 10 (horário de Lisboa) do mês em causa, após o qual o acesso ao plano pode ser suspenso até
           regularização. Pagamentos presenciais registados pela escola seguem as regras comunicadas no balcão.
         </p>
         <p>
-          Podes gerir subscrições Stripe na área financeira do aluno ou contactar a escola para esclarecimentos
+          Podes gerir subscrições na área financeira do aluno ou contactar a escola para esclarecimentos
           sobre cancelamentos e reembolsos.
         </p>
       </LegalSection>
