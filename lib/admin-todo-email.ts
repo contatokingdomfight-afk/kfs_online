@@ -51,7 +51,7 @@ const SUMMARY: Partial<Record<AdminTodoKind, string>> = {
   pausas: "Acompanhar quem está em pausa e quem regressou",
 };
 
-function esc(s: string): string {
+export function esc(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
@@ -102,7 +102,7 @@ function totalAmount(group: AdminTodoGroup): string | null {
   return `${total % 1 === 0 ? total.toFixed(0) : total.toFixed(2).replace(".", ",")} €`;
 }
 
-const BTN = "display:inline-block;padding:11px 16px;border-radius:8px;font-size:14px;font-weight:600;text-decoration:none;margin:0 8px 8px 0;";
+export const BTN = "display:inline-block;padding:11px 16px;border-radius:8px;font-size:14px;font-weight:600;text-decoration:none;margin:0 8px 8px 0;";
 
 export type TodoEmail = { kind: AdminTodoKind; count: number; subject: string; html: string; text: string };
 
