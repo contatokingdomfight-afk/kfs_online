@@ -5,6 +5,7 @@ import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { getCurrentDbUser } from "@/lib/auth/get-current-user";
 import { getCurrentStudentId } from "@/lib/auth/get-current-student";
 import { canBuyCourse, courseAccessReason, loadAcademyAccess, loadCourseThumbnails, loadPublicCourses } from "@/lib/academy/access";
+import { COURSE_SALES_OPEN } from "@/lib/academy/sales";
 import { AcademyCheckoutButton } from "@/components/academy/CheckoutButton";
 import { LojaHeader } from "@/components/loja/LojaHeader";
 import { PublicSiteFooter } from "@/components/PublicSiteFooter";
@@ -42,6 +43,8 @@ export default async function AcademyCursoPage({ params, searchParams }: Props) 
   const reason = courseAccessReason(course, access);
   if (!course.show_in_academy && !reason) notFound();
   const here = `/academy/${id}`;
+  const canBuy = COURSE_SALES_OPEN && canBuyCourse(course);
+  const passOnSale = COURSE_SALES_OPEN && course.in_pass;
   const thumb = (await loadCourseThumbnails(admin, [course]))[course.id];
 
   const { data: mods } = await admin
@@ -112,7 +115,7 @@ export default async function AcademyCursoPage({ params, searchParams }: Props) 
         ) : (
           <>
             <section className="card" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
-              {canBuyCourse(course) ? (
+              {canBuy ? (
                 <>
                   <strong style={{ fontSize: 24 }}>{euro(course.price ?? 0)}</strong>
                   <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>Pagamento único · acesso para sempre</span>
@@ -120,9 +123,9 @@ export default async function AcademyCursoPage({ params, searchParams }: Props) 
               ) : null}
               {!user ? (
                 <>
-                  <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5 }}>Para comprar e ver as aulas é preciso ter conta e entrar. Voltas automaticamente a este curso.</p>
+                  <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5 }}>{COURSE_SALES_OPEN ? "Para comprar e ver as aulas" : "Para ver as aulas"} é preciso ter conta e entrar. Voltas automaticamente a este curso.</p>
                   <Link href={`/sign-in?next=${encodeURIComponent(here)}`} className="btn btn-primary" style={{ minHeight: 46, display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 700, textDecoration: "none" }}>
-                    Entrar para comprar
+                    {COURSE_SALES_OPEN ? "Entrar para comprar" : "Entrar"}
                   </Link>
                   <Link href={`/sign-up?next=${encodeURIComponent(here)}`} style={{ textAlign: "center", fontSize: 14, color: "var(--primary-text)", fontWeight: 600 }}>
                     Ainda não tenho conta
@@ -130,13 +133,13 @@ export default async function AcademyCursoPage({ params, searchParams }: Props) 
                 </>
               ) : (
                 <>
-                  {canBuyCourse(course) ? <AcademyCheckoutButton kind="course" courseId={course.id} label="Comprar curso" /> : null}
-                  {course.in_pass ? (
+                  {canBuy ? <AcademyCheckoutButton kind="course" courseId={course.id} label="Comprar curso" /> : null}
+                  {passOnSale ? (
                     <Link href="/academy/planos" className="btn" style={{ minHeight: 46, display: "inline-flex", alignItems: "center", justifyContent: "center", textDecoration: "none", fontWeight: 700 }}>
                       Ou subscrever o Passe
                     </Link>
                   ) : null}
-                  {!canBuyCourse(course) && !course.in_pass ? (
+                  {!canBuy && !passOnSale ? (
                     <p style={{ margin: 0, fontSize: 14, color: "var(--text-secondary)" }}>
                       {course.included_in_digital_plan ? "Este curso está incluído nos planos de aluno Kingdom." : "Este curso não está disponível de momento."}
                     </p>

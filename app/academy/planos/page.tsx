@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getCurrentDbUser } from "@/lib/auth/get-current-user";
 import { ACADEMY_PASS_PRICES } from "@/lib/academy/access";
+import { COURSE_SALES_OPEN } from "@/lib/academy/sales";
 import { AcademyCheckoutButton } from "@/components/academy/CheckoutButton";
 import { LojaHeader } from "@/components/loja/LojaHeader";
 import { PublicSiteFooter } from "@/components/PublicSiteFooter";
@@ -17,6 +19,7 @@ const box: React.CSSProperties = { padding: 18, display: "flex", flexDirection: 
 const list: React.CSSProperties = { margin: "8px 0 0", paddingLeft: 18, fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.8 };
 
 export default async function AcademyPlanosPage() {
+  if (!COURSE_SALES_OPEN) redirect("/academy");
   const user = await getCurrentDbUser();
   const next = encodeURIComponent("/academy/planos");
   return (
