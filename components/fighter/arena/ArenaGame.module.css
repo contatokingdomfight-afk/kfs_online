@@ -151,7 +151,7 @@
 .cmpBarL { justify-content: flex-end; }
 .cmpBarL i { background: #f97316; }
 .cmpBarR i { background: #a855f7; }
-.thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1cqw; margin: 0 0 1.4cqw; }
+.thumbs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1cqw; margin: 0 0 1.4cqw; }
 .thumb { display: flex; flex-direction: column; gap: .4cqw; padding: .4cqw; border-radius: .8cqw; border: .25cqw solid #262d3d; background: #0b0d12; color: #cbd5e1; font: 600 1.1cqw Inter, system-ui, sans-serif; cursor: pointer; }
 .thumb canvas { width: 100%; height: auto; aspect-ratio: 16 / 9; image-rendering: pixelated; border-radius: .4cqw; }
 .thumbOn { border-color: #f97316; color: #fde047; }
@@ -185,3 +185,43 @@
   filter: drop-shadow(.4cqw 0 0 #140c1c) drop-shadow(-.4cqw 0 0 #140c1c) drop-shadow(0 .4cqw 0 #140c1c) drop-shadow(0 -.4cqw 0 #140c1c); text-shadow: none; animation: arcadePop .25s ease-out; }
 .arcade .msg small { -webkit-text-fill-color: #ffffff; color: #ffffff;  font-size: 1.8cqw; }
 @keyframes arcadePop { from { transform: scale(1.6); } to { transform: scale(1); } }
+
+/* Botão em destaque (aprender os comandos novos) */
+.hot { border-color: #f97316; color: #fdba74; }
+
+/* Telemóvel ao alto: os ecrãs de início, pausa e fim ocupam o ecrã todo, com letra legível (os tamanhos de cima são para 16:9). */
+.upright .stage { width: 100cqw; height: 100cqh; aspect-ratio: auto; }
+.upright .canvas { object-fit: cover; }
+.upright .hud { display: none; }
+.upright .screen { padding: calc(env(safe-area-inset-top, 0px) + 12px) 12px calc(env(safe-area-inset-bottom, 0px) + 12px); touch-action: auto; }
+.upright .panel { width: 100%; padding: 18px 14px; border-radius: 14px; touch-action: pan-y; }
+.upright .panel h2 { font-size: 20px; margin: 0 0 12px; }
+.upright .panel p { font-size: 15px; margin: 0 0 12px; }
+.upright .note.note { font-size: 13px !important; margin: 10px 0 0 !important; }
+.upright .vs { gap: 6px; margin-bottom: 12px; }
+.upright .vsSide { gap: 4px; }
+.upright .vsSide svg { width: 104px; }
+.upright .vsSide b { font-size: 11px; line-height: 1.4; }
+.upright .vsSide span:last-child { font-size: 12px; }
+.upright .vsMid { font-size: 20px; }
+.upright .compare { gap: 6px; max-width: none; margin-bottom: 14px; }
+.upright .cmpRow { grid-template-columns: 26px 1fr 62px 1fr 26px; gap: 6px; font-size: 13px; }
+.upright .cmpVal { font-size: 10px; }
+.upright .cmpBarL, .upright .cmpBarR { height: 9px; }
+.upright .stages { gap: 8px; margin-bottom: 14px; }
+.upright .stageBtn { font-size: 14px; min-height: 40px; padding: 8px 13px; gap: 6px; }
+.upright .thumbs { display: flex; gap: 8px; margin: 0 0 14px; overflow-x: auto; touch-action: pan-x pan-y; }
+.upright .thumb { flex: 0 0 122px; gap: 5px; padding: 4px; border-width: 2px; border-radius: 8px; font-size: 12px; }
+.upright .row { gap: 8px; }
+.upright .btn { font-size: 15px; min-height: 44px; padding: 10px 16px; border-radius: 9px; }
+.upright .big { font-size: 16px; padding: 14px 28px; }
+.upright .adv { font-size: 14px; max-width: none; margin-bottom: 14px; }
+.upright .adv kbd { font-size: 10px; padding: 3px 6px; }
+.upright .stats { grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+.upright .stat { padding: 10px; border-radius: 9px; }
+.upright .stat b { font-size: 16px; margin-bottom: 5px; }
+.upright .stat span { font-size: 13px; }
+.upright .reward { font-size: 12px; line-height: 1.5; margin: 0 0 12px; }
+.upright .tip { font-size: 14px !important; padding: 10px 12px; border-left-width: 4px; margin: 0 0 14px; }
+/* O teclado e a lista de golpes precisam de deslizar dentro do jogo. */
+.panel { touch-action: pan-y; }

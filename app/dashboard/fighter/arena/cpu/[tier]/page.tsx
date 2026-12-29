@@ -4,6 +4,7 @@ import { getCurrentStudentId } from "@/lib/auth/get-current-student";
 import { requirePlan } from "@/lib/require-plan";
 import { ArenaGame } from "@/components/fighter/arena/ArenaGame";
 import { ALL_SPECIALS, ARENA_MODALITIES, cpuLook, getCpuTier, tierRank, tiersOf } from "@/lib/fighter/arena/config";
+import { saveFighterSize } from "@/app/dashboard/fighter/size-action";
 import { loadArenaFighter, loadCpuLadder } from "@/lib/fighter/arena/arena.server";
 import type { StageId } from "@/lib/fighter/arena/stages";
 import { recordArenaMatch } from "../../actions";
@@ -43,6 +44,7 @@ export default async function ArenaCpuPage({ params }: Props) {
         opponentNote={`${modalityName} · sparring ${rank} de ${ladder.length} · ${tier.style}`}
         schoolName={me.schoolName}
         onFinish={recordArenaMatch.bind(null, { mode: "CPU", cpuTier: tier.tier })}
+        onSaveSize={me.needsSize ? saveFighterSize : undefined}
         exitHref={`/dashboard/fighter/arena${modality === "muaythai" ? "" : `?modalidade=${modality}`}`}
         specialChoices={me.legend ? ALL_SPECIALS : undefined}
         nextHref={next ? `/dashboard/fighter/arena/cpu/${next.tier}` : null}

@@ -11,8 +11,10 @@ import { loadFighterAttributes } from "../fighter-attributes.server";
 import { loadFighterAvatar, loadFighterTraits } from "../fighter.server";
 import { buildFighterLook } from "../look";
 import { defaultLookFor, resolveEquipped } from "../catalog";
+import { resolveStyle } from "../style";
 import { ARENA_DAILY_SCORED_MATCHES, LEGEND_AI, cpuTierStatus, type CpuWins, LEGEND_ATTRS, aiFromColleague, arenaAgeGroup, isLegend, specialFromTraits, type ArenaAiProfile, type ArenaAttributes, type ArenaFighterSetup } from "./config";
 import type { FighterLook } from "../pixel-fighter";
+import { bodyOf, toCm } from "./body";
 import { computeBadgeStats } from "@/lib/gamification";
 import { techLevelsFromClasses } from "./techniques";
 
@@ -33,7 +35,7 @@ export function arenaName(fullName: string | null | undefined, nickname: string 
   return parts.length === 1 ? parts[0] : `${parts[0]} ${parts[parts.length - 1][0]}.`;
 }
 
-type StudentCore = { id: string; schoolId: string | null; schoolName: string | null; status: string; name: string; email: string | null; role: string | null; dateOfBirth: string | null; nickname: string | null };
+type StudentCore = { id: string; schoolId: string | null; schoolName: string | null; status: string; name: string; email: string | null; role: string | null; dateOfBirth: string | null; nickname: string | null; heightCm: number | null; weightKg: number | null };
 
 export async function loadStudentsCore(ids: string[]): Promise<Map<string, StudentCore>> {
   const out = new Map<string, StudentCore>();
@@ -41,21 +43,24 @@ export async function loadStudentsCore(ids: string[]): Promise<Map<string, Stude
   const c = db();
   const [{ data: students }, { data: profiles }] = await Promise.all([
     c.from("Student").select("id, schoolId, status, School(name), User!Student_userId_fkey(name, email, role)").in("id", ids),
-    c.from("StudentProfile").select("studentId, dateOfBirth, nickname").in("studentId", ids),
+    c.from("StudentProfile").select("studentId, dateOfBirth, nickname, heightCm, weightKg").in("studentId", ids),
   ]);
-  const prof = new Map(((profiles ?? []) as { studentId: string; dateOfBirth: string | null; nickname: string | null }[]).map((p) => [p.studentId, p]));
+  const prof = new Map(((profiles ?? []) as { studentId: string; dateOfBirth: string | null; nickname: string | null; heightCm: number | null; weightKg: number | null }[]).map((p) => [p.studentId, p]));
   for (const s of (students ?? []) as unknown as { id: string; schoolId: string | null; status: string; School: { name: string | null } | null; User: { name: string | null; email: string | null; role: string | null } | null }[]) {
     const p = prof.get(s.id);
     out.set(s.id, {
       id: s.id, schoolId: s.schoolId, schoolName: s.School?.name ?? null, status: s.status, name: s.User?.name ?? "", email: s.User?.email ?? null, role: s.User?.role ?? null,
-      dateOfBirth: p?.dateOfBirth ?? null, nickname: p?.nickname ?? null,
+      dateOfBirth: p?.dateOfBirth ?? null, nickname: p?.nickname ?? null, heightCm: p?.heightCm ?? null, weightKg: p?.weightKg ?? null,
     });
   }
   return out;
 }
 
-/** Lutador completo de um aluno (o próprio ou um colega no Desafio). */
-export async function loadArenaFighter(studentId: string): Promise<(ArenaFighterSetup & { classes: number; traits: string[]; schoolId: string | null; schoolName: string; ageGroup: "kids" | "geral" }) | null> {
+/**
+ * Lutador completo de um aluno (o próprio ou, com `rival`, um colega no Desafio).
+ * As medidas da ficha não saem daqui: seguem só as proporções do corpo e, de um colega, só a altura relativa.
+ */
+export async function loadArenaFighter(studentId: string, opts: { rival?: boolean } = {}): Promise<(ArenaFighterSetup & { /** Falta a altura ou o peso na ficha. */ needsSize: boolean; classes: number; traits: string[]; schoolId: string | null; schoolName: string; ageGroup: "kids" | "geral" }) | null> {
   const core = (await loadStudentsCore([studentId])).get(studentId);
   if (!core) return null;
   const c = db();
@@ -76,7 +81,8 @@ export async function loadArenaFighter(studentId: string): Promise<(ArenaFighter
   return {
     name: arenaName(core.name, core.nickname),
     level: level.level,
-    look: buildFighterLook(avatar, codes, grade?.gradeName ? grade.colors : null, { legend }),
+    look: { ...buildFighterLook(avatar, codes, grade?.gradeName ? grade.colors : null, { legend }), body: bodyOf(core.heightCm, opts.rival ? null : core.weightKg) },
+    needsSize: !toCm(core.heightCm) || !(Number(core.weightKg) > 0),
     attrs: legend ? LEGEND_ATTRS : { ...NEUTRAL, ...attributes },
     legend,
     special: specialFromTraits(codes),
@@ -184,7 +190,7 @@ export async function listChallengeOpponents(studentId: string, limit = 300): Pr
       return {
         studentId: s.id,
         name: arenaName(s.name, s.nickname),
-        look: buildFighterLook({ ...base, equipped: resolveEquipped(a?.equipped ?? {}, null) }, traitsBy.get(s.id) ?? [], g?.gradeName ? g.colors : null, { legend: isLegend(s.id) }),
+        look: buildFighterLook({ ...base, style: resolveStyle(a?.equipped, resolveEquipped(a?.equipped ?? {}, null)) }, traitsBy.get(s.id) ?? [], g?.gradeName ? g.colors : null, { legend: isLegend(s.id) }),
         legend: isLegend(s.id),
         wins: r.w,
         losses: r.l,

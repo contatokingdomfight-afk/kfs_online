@@ -299,6 +299,8 @@ export function cpuLook(t: CpuTier): FighterLook {
 
 /** O Fighter do aluno com o equipamento de outra modalidade (Boxe: camisola e luvas; Jiu-Jitsu: kimono). */
 export function modalityLook(look: FighterLook, modality: ArenaModality, legend = false): FighterLook {
+  // Do estilo do aluno, no Boxe e no Jiu-Jitsu ficam a barba, o brinco e as tatuagens.
+  if (modality !== "muaythai" && look.style) look = { ...look, style: { ...look.style, prajied: null, neck: null, bandana: null, shirt: null, top: null } };
   if (modality === "boxe") return { ...look, outfit: "boxe", outfitColor: look.shortsTrim, headgear: null };
   if (modality === "bjj") return { ...look, outfit: "gi", outfitColor: legend ? "#1e3a8a" : "#f4f4f5", beltColor: legend ? "#0a0a0a" : "#f4f4f5", gloves: look.skin, headgear: null };
   return look;

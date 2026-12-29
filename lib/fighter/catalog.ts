@@ -20,7 +20,15 @@ export const HAIR_STYLES = [
   { id: "moicano", label: "Moicano" },
   { id: "rabo", label: "Rabo-de-cavalo" },
   { id: "afro", label: "Afro" },
+  { id: "degrade", label: "Degradê" },
+  { id: "espetado", label: "Espetado" },
+  { id: "trancas", label: "Tranças" },
+  { id: "dreads", label: "Dreads" },
+  { id: "comprido", label: "Comprido" },
+  { id: "coque", label: "Coque" },
 ] as const;
+/** Cabelos que entram no aspeto inicial (os seis de sempre: os alunos que não mexeram no Fighter ficam iguais). */
+const INITIAL_HAIRS = 6;
 
 export const HAIR_COLORS = [
   { id: "h1", label: "Preto", hex: "#1f1a17" },
@@ -28,7 +36,12 @@ export const HAIR_COLORS = [
   { id: "h3", label: "Louro", hex: "#d6b46a" },
   { id: "h4", label: "Ruivo", hex: "#b4532a" },
   { id: "h5", label: "Grisalho", hex: "#9ca3af" },
-  { id: "h6", label: "Pintado", hex: "#7c3aed" },
+  { id: "h6", label: "Roxo", hex: "#7c3aed" },
+  { id: "h7", label: "Platinado", hex: "#f1e9d2" },
+  { id: "h8", label: "Vermelho", hex: "#dc2626" },
+  { id: "h9", label: "Rosa", hex: "#ec4899" },
+  { id: "h10", label: "Azul", hex: "#1d4ed8" },
+  { id: "h11", label: "Verde", hex: "#16a34a" },
 ] as const;
 
 export type SkinToneId = (typeof SKIN_TONES)[number]["id"];
@@ -45,7 +58,8 @@ export type UnlockRule =
   | { kind: "level"; min: number }
   | { kind: "classes"; min: number }
   | { kind: "weeks"; min: number }
-  | { kind: "grade" };
+  | { kind: "grade" }
+  /** Ganhou um torneio da Arena. */ | { kind: "trophy" };
 
 export type WardrobeItem = {
   id: string;
@@ -101,6 +115,8 @@ export type UnlockContext = {
   consecutiveWeeks: number;
   /** Já tem um grau atribuído (exame ou migração) em alguma modalidade. */
   hasGrade: boolean;
+  /** Torneios da Arena ganhos. */
+  trophies?: number;
   /** Lendas da escola: o armário inteiro está desbloqueado. */
   everything?: boolean;
 };
@@ -118,6 +134,8 @@ export function isUnlocked(rule: UnlockRule, ctx: UnlockContext): boolean {
       return ctx.consecutiveWeeks >= rule.min;
     case "grade":
       return ctx.hasGrade;
+    case "trophy":
+      return (ctx.trophies ?? 0) > 0;
   }
 }
 
@@ -133,6 +151,8 @@ export function unlockLabel(rule: UnlockRule): string {
       return `${rule.min} semanas seguidas`;
     case "grade":
       return "Primeiro grau";
+    case "trophy":
+      return "Ganhar um torneio";
   }
 }
 
@@ -269,7 +289,7 @@ export function defaultLookFor(studentId: string): { skinTone: SkinToneId; hairS
   const h = hashString(studentId);
   return {
     skinTone: "s3",
-    hairStyle: HAIR_STYLES[(h >>> 8) % HAIR_STYLES.length].id,
+    hairStyle: HAIR_STYLES[(h >>> 8) % INITIAL_HAIRS].id,
     // Cabelos mais comuns primeiro (preto/castanho/louro).
     hairColor: HAIR_COLORS[(h >>> 16) % 3].id,
   };

@@ -57,6 +57,27 @@ function blend(a: Pose, b: Pose, t: number): Pose {
   for (const k of POSE_KEYS) o[k] = a[k] + (b[k] - a[k]) * t;
   return o;
 }
+// Defesas do Muay Thai (comandos por gestos).
+/** Desvio: o corpo roda e entra por fora do golpe. */
+const SLIP: Pose = { ...GUARD, lean: 27, head: -16, tw: 0.65, uF: 74, fF: 162, uB: 58, fB: 166, tF: 60, sF: -26, ftF: 84, tB: -8, sB: -64, ftB: 42 };
+/** Bloqueio ao corpo: cotovelos em baixo. */
+const BODY: Pose = { ...GUARD, lean: -3, head: 12, tw: 0.35, uF: 34, fF: 158, uB: 52, fB: 172, tF: 30, sF: -8, tB: -12, sB: -40 };
+/** Contra o chute alto: os dois antebraços ao alto. */
+const ARMS: Pose = { ...GUARD, lean: -8, head: 14, tw: 0.3, uF: 104, fF: 178, uB: 96, fB: 184, tF: 28, sF: -2 };
+/** Canela: joelho bem alto, perna na vertical, guarda fechada. */
+const SHIN: Pose = { ...GUARD, lean: -9, head: 12, uF: 62, fF: 160, uB: 56, fB: 166, tF: 116, sF: 4, ftF: 42, tB: 2, sB: -8, ftB: 86 };
+/** Pose da defesa conforme o golpe que vem (null = a de sempre). */
+function defensePose(f: Fighter, o: Fighter): Pose | null {
+  if (f.state === "dodge" && f.slip) return f.t < 16 ? SLIP : GUARD;
+  if ((f.shinUp && f.state === "block") || (f.guard === "shin" && f.guardT > 0 && (f.state === "block" || f.state === "idle" || f.state === "walk"))) return SHIN;
+  if (f.guard) return null;
+  if (f.parryT && (f.state === "idle" || f.state === "walk" || f.state === "block")) return VPOSES.parry;
+  const m = f.state === "block" && o.state === "attack" ? o.move : null;
+  if (!m) return null;
+  if (m.hy >= 190) return f.side === "c" ? SHIN : null;
+  return m.hy >= 140 ? BODY : m.pose === "kickHigh" ? ARMS : null;
+}
+
 /** Quanto o boneco se pode chegar (ou afastar) para o golpe bater mesmo no alvo. */
 const MAX_REACH = 34;
 /** Distância mínima no desenho: o motor deixa-os chegar a 40, o que tapava a guarda dos dois. */
@@ -102,7 +123,7 @@ export class VectorAnimator {
     if (key !== this.key || f.t < this.lastT) this.enter(key, f, o);
     this.lastT = f.t;
     if (f.state === "attack" && f.move) this.attack(f, o, foe, dt);
-    else { this.trail = this.trail.slice(1); this.step *= Math.exp(-dt / 4); this.settle(f, dt, clinchLead); }
+    else { this.trail = this.trail.slice(1); this.step *= Math.exp(-dt / 4); this.settle(f, o, dt, clinchLead); }
     const x = this.baseX(f);
     this.rig = solve(this.pose, x, f.face, this.anchor, f.h);
     const lying = f.state === "down" || f.state === "ko", head = this.rig.head.x;
@@ -191,7 +212,9 @@ export class VectorAnimator {
   }
 
   /** Estados sem golpe: aproxima-se da pose certa (`speed` = quadros para lá chegar). */
-  private settle(f: Fighter, dt: number, clinchLead: boolean) {
+  private settle(f: Fighter, o: Fighter, dt: number, clinchLead: boolean) {
+    const guard = f.noJump ? null : defensePose(f, o);
+    if (guard) { this.pose = blend(this.pose, guard, 1 - Math.exp(-dt / 1.8)); return; }
     let to: Pose = GUARD, speed = 4;
     const s = Math.sin(this.clock * 0.064);
     // Defesa no tempo certo: mostra a parada (ou a canela) por instantes.

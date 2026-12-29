@@ -4,7 +4,7 @@
  * desenhadas por esta ordem antes dos lutadores. O chão dos lutadores fica sempre em y = 246.
  */
 
-export type StageId = "kingdom" | "ringue" | "ginasio" | "templo"
+export type StageId = "kingdom" | "ringue" | "ginasio" | "templo" | "loikroh" | "manop"
   // Modo História (abrem na Arena depois de vencido o mestre de cada porta)
   | "aldeia" | "porto" | "tempestade" | "fosso" | "mosteiro" | "bambu" | "trono" | "forja" | "nuvens";
 
@@ -13,6 +13,8 @@ export const STAGES: { id: StageId; name: string; icon: string; desc: string }[]
   { id: "ringue", name: "Ringue", icon: "🥊", desc: "Noite de combate com público" },
   { id: "ginasio", name: "Ginásio", icon: "🏋️", desc: "Tatamis e sacos de boxe" },
   { id: "templo", name: "Templo", icon: "🛕", desc: "Ringue ao ar livre ao pôr do sol" },
+  { id: "loikroh", name: "Loikroh", icon: "🇹🇭", desc: "Estádio de Muay Thai em Chiang Mai" },
+  { id: "manop", name: "Yokkao Manop Gym", icon: "🐯", desc: "Ginásio de Muay Thai em Chiang Mai" },
 ];
 
 /** Cenários do Modo História «O Caminho do Dragão». */
@@ -90,11 +92,11 @@ function ringue(school: string, logo: Logo): Stage {
   const label = school.toUpperCase().slice(0, 22);
   const back = layer((c) => {
     c.fillStyle = grad(c, 0, 140, [[0, "#0d0a1d"], [1, "#2a1846"]]); c.fillRect(0, 0, W, 140);
-    rect(c, 0, 66, W, 76, "#140f22");
+    rect(c, 0, 66, W, 94, "#140f22");
     banner(c, label, 46, "#f97316");
     c.fillStyle = grad(c, 160, 270, [[0, "#5b6b8c"], [1, "#39445f"]]); c.fillRect(0, 160, W, 110);
     for (let x = 0; x < W; x += 48) rect(c, x, 160, 1, 92, "#ffffff0d");
-    // Logótipo no tapete
+    // Círculo do centro do ringue
     c.strokeStyle = "#ffffff1f"; c.lineWidth = 2; c.beginPath(); c.ellipse(240, 208, 70, 16, 0, 0, Math.PI * 2); c.stroke();
   });
   const front = layer((c) => {
@@ -104,9 +106,8 @@ function ringue(school: string, logo: Logo): Stage {
   return {
     draw(ctx, t) {
       ctx.drawImage(back, 0, 0);
-      const big = logo(30), mat = logo(56);
+      const big = logo(30);
       if (big) { ctx.fillStyle = "#0b0d12"; ctx.fillRect(222, 12, 36, 34); ctx.strokeStyle = "#f97316"; ctx.lineWidth = 1; ctx.strokeRect(222.5, 12.5, 35, 33); ctx.drawImage(big, 225, 14); }
-      if (mat) { ctx.save(); ctx.globalAlpha = 0.28; ctx.drawImage(mat, 212, 196, 56, 24); ctx.restore(); }
       // Holofotes a varrer
       ctx.save(); ctx.globalCompositeOperation = "lighter";
       for (const [x0, ph] of [[120, 0], [360, 2]] as const) {
@@ -371,11 +372,204 @@ function kingdom(logo: Logo): Stage {
   };
 }
 
+const steelLine = (c: C2D, pts: number[], col: string, w: number) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); c.stroke(); };
+/** Asna de telhado: duas barras paralelas com ziguezague. */
+const roofTruss = (c: C2D, x0: number, y0: number, x1: number, y1: number, h: number, n: number, col: string) => {
+  steelLine(c, [x0, y0, x1, y1], col, 2); steelLine(c, [x0, y0 + h, x1, y1 + h], col, 2);
+  const zig: number[] = [];
+  for (let i = 0; i <= n; i++) zig.push(x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n + (i % 2 ? h : 0));
+  steelLine(c, zig, col, 1);
+};
+
+// ---------------------------------------------------------------- Loikroh (Chiang Mai)
+
+/** Estádio de Muay Thai coberto: telhado de chapa, asnas de ferro, postes com caixas de luz e bares de néon ao fundo. */
+function loikroh(): Stage {
+  const steel = "#7c8088", dim = "#4b4f58";
+  /** Emblema redondo do estádio. */
+  const seal = (c: C2D, x: number, y: number, r: number) => {
+    c.fillStyle = "#facc15"; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+    c.fillStyle = "#17130a"; c.beginPath(); c.arc(x, y, r - 1.5, 0, Math.PI * 2); c.fill();
+    c.fillStyle = "#facc15"; c.font = `bold ${Math.max(3, r * 0.44)}px sans-serif`; c.textAlign = "center"; c.fillText("LOIKROH", x, y + r * 0.3, r * 1.75);
+    c.beginPath(); c.moveTo(x - r * 0.42, y - r * 0.18); c.lineTo(x, y - r * 0.72); c.lineTo(x + r * 0.42, y - r * 0.18); c.fill();
+    rect(c, x - r * 0.4, y + r * 0.45, r * 0.8, 1, "#facc15");
+  };
+  /** Poste branco redondo com caixa de luz em cima (frente e lado). */
+  const post = (c: C2D, x: number, top: number, bottom: number, k: number, face: string, side: string, turn: 1 | -1) => {
+    const w = 7 * k, bw = 34 * k, bh = 25 * k, sw = 11 * k, by = top - bh - 5 * k;
+    rect(c, x - w / 2, top, w, bottom - top, "#d9dce2"); rect(c, x - w / 2, top, w * 0.28, bottom - top, "#ffffff"); rect(c, x + w * 0.24, top, w * 0.26, bottom - top, "#9aa0ac");
+    rect(c, x - w * 0.8, top + 2 * k, w * 1.6, 3 * k, "#f4f5f7"); c.fillStyle = "#f4f5f7"; c.beginPath(); c.arc(x, top - k, w * 0.7, 0, Math.PI * 2); c.fill();
+    const fx = turn === 1 ? x - bw / 2 - sw / 2 : x - bw / 2 + sw / 2;
+    rect(c, fx, by, bw, bh, face); rect(c, turn === 1 ? fx + bw : fx - sw, by, sw, bh, side); rect(c, fx, by + bh - 2 * k, bw, 2 * k, "#ffffff66");
+    seal(c, fx + bw / 2, by + bh / 2, bh * 0.43);
+  };
+  const LAMPS = [[96, 8, 5], [214, 34, 6], [304, 10, 5], [166, 52, 3.5], [262, 55, 3.5]] as const;
+  const back = layer((c) => {
+    c.fillStyle = grad(c, 0, 112, [[0, "#2b2e38"], [0.6, "#1d2029"], [1, "#12141b"]]); c.fillRect(0, 0, W, 112);
+    // Chapa ondulada, a abrir a partir do fundo
+    for (let i = -40; i <= 40; i++) steelLine(c, [240 + i * 9, 70, 240 + i * 26, 0], i % 2 ? "#ffffff0b" : "#0000002e", 1.5);
+    for (const y of [14, 34, 52, 66]) rect(c, 0, y, W, 1, "#00000050");
+    roofTruss(c, 60, 58, 420, 58, 10, 26, dim); roofTruss(c, -10, -6, 92, 60, 9, 9, steel); roofTruss(c, 490, -6, 388, 60, 9, 9, steel);
+    for (const x of [84, 388]) { rect(c, x, 0, 2, 150, steel); rect(c, x + 8, 0, 2, 150, dim); for (let y = 2; y < 146; y += 10) steelLine(c, [x + 1, y, x + 9, y + 10], dim, 1); }
+    // Parede do fundo, letreiros e bares com néon
+    rect(c, 0, 78, W, 26, "#3a3d47"); rect(c, 0, 78, W, 1, "#5b5f6b");
+    for (const [x, w, col, ink, label] of [[150, 58, "#d8d4cc", "#b91c1c", "MUAY THAI"], [214, 52, "#e7e3da", "#27272a", "CHIANG MAI"], [272, 46, "#1f2937", "#cbd5e1", "THAILAND"], [6, 66, "#2a2d36", "#a1a1aa", "FIGHT NIGHT"], [410, 62, "#2a2d36", "#a1a1aa", "TONIGHT"]] as const) {
+      rect(c, x, 82, w, 18, col); c.fillStyle = ink; c.font = "bold 7px sans-serif"; c.textAlign = "center"; c.fillText(label, x + w / 2, 94, w - 6);
+    }
+    rect(c, 0, 104, W, 10, "#191a21"); for (let x = 0; x < W; x += 6) rect(c, x, 104, 1, 10, "#0006");
+    rect(c, 0, 114, W, 48, "#0d0b14");
+    for (let i = 0; i < 46; i++) rect(c, rnd(i * 5 + 3) * W, 122 + rnd(i * 9 + 1) * 20, 3 + rnd(i) * 9, 3 + rnd(i * 2) * 8, ["#3b1d4a", "#1e2a5a", "#4a1830", "#14323a"][i % 4]);
+    // Lona escura do ringue, com o emblema amarelo ao centro
+    c.fillStyle = grad(c, 160, 254, [[0, "#3b3f49"], [1, "#565b66"]]); c.fillRect(0, 160, W, 94);
+    for (const [rx, ry, col] of [[92, 21, "#d6a90f"], [86, 18.5, "#33363f"], [78, 16, "#d6a90f"], [75, 14.8, "#33363f"]] as const) { c.fillStyle = col; c.beginPath(); c.ellipse(240, 206, rx, ry, 0, 0, Math.PI * 2); c.fill(); }
+    c.save(); c.translate(240, 211); c.scale(1, 0.55); c.fillStyle = "#d6a90f"; c.textAlign = "center"; c.font = "bold 26px sans-serif"; c.fillText("LOIKROH", 0, 2, 128); c.restore();
+    steelLine(c, [96, 254, 132, 162], "#8f1d2c", 2); steelLine(c, [384, 254, 348, 162], "#8f1d2c", 2);
+  });
+  const front = layer((c) => {
+    // Postes do fundo e conta-assaltos
+    post(c, 126, 124, 166, 0.62, "#eab308", "#a37c06", 1); post(c, 354, 124, 166, 0.62, "#dc2626", "#8f1414", -1);
+    rect(c, 119, 56, 14, 46, "#7f1d1d"); rect(c, 131, 56, 3, 46, "#4c0f0f");
+    // Cordas: azul à esquerda, brancas a meio, vermelho e branco à direita
+    [126, 139, 152].forEach((y, i) => {
+      rect(c, 40, y, 150, 3, "#2563eb"); rect(c, 190, y, 118, 3, "#e5e7eb"); rect(c, 308, y, 132, 3, i === 1 ? "#e5e7eb" : "#dc2626"); rect(c, 40, y + 3, 400, 1, "#0005");
+      steelLine(c, [40, y + 1.5, 14, y + 8 + i * 3], "#2563eb", 3); steelLine(c, [440, y + 1.5, 466, y + 8 + i * 3], i === 1 ? "#e5e7eb" : "#dc2626", 3);
+    });
+    for (const [x, col] of [[176, "#1e3a8a"], [300, "#9ca3af"]] as const) rect(c, x, 123, 4, 36, col);
+    rect(c, 34, 120, 13, 42, "#1d4ed8"); rect(c, 34, 120, 4, 42, "#3b82f6"); rect(c, 433, 120, 13, 42, "#d1d5db"); rect(c, 433, 120, 4, 42, "#f9fafb");
+    for (const y of [124, 137, 150]) { rect(c, 32, y, 17, 6, "#1e3a8a"); rect(c, 431, y, 17, 6, "#f3f4f6"); }
+    // Postes da frente
+    post(c, 22, 92, 252, 1.15, "#1d4ed8", "#1e3a8a", 1); post(c, 458, 92, 252, 1.15, "#eab308", "#a37c06", -1);
+    // Saia do ringue
+    rect(c, 0, 252, W, 18, "#161a3a"); rect(c, 0, 252, W, 2, "#0007");
+    c.fillStyle = "#eab308"; c.font = "bold 12px sans-serif"; c.textAlign = "center"; c.fillText("LOIKROH BOXING STADIUM · CHIANG MAI", 240, 266, 440);
+  });
+  const beams = layer((c) => {
+    c.globalCompositeOperation = "lighter";
+    for (const [x, y, r] of LAMPS) {
+      const g = c.createRadialGradient(x, y, 1, x, y, r * 9); g.addColorStop(0, "#ffffff70"); g.addColorStop(0.3, "#cfe0ff26"); g.addColorStop(1, "#cfe0ff00"); c.fillStyle = g; c.fillRect(x - r * 9, y - r * 9, r * 18, r * 18);
+      const b = c.createLinearGradient(x, y, x + 150, y + 42); b.addColorStop(0, "#bcd4ff30"); b.addColorStop(1, "#bcd4ff00"); c.fillStyle = b; c.beginPath(); c.moveTo(x, y - 1); c.lineTo(x + 150, y + 34); c.lineTo(x + 150, y + 50); c.lineTo(x, y + 2); c.fill();
+      c.fillStyle = "#ffffff"; c.beginPath(); c.ellipse(x, y, r * 1.5, r * 0.8, 0, 0, Math.PI * 2); c.fill();
+    }
+  });
+  return {
+    draw(ctx, t) {
+      ctx.drawImage(back, 0, 0);
+      // Néons dos bares (um deles falha de vez em quando)
+      const NEON = [[0, 118, 70, "#22c55e"], [78, 120, 62, "#ef4444"], [196, 118, 150, "#d946ef"], [352, 120, 44, "#ef4444"], [400, 118, 80, "#6366f1"]] as const;
+      ctx.save(); ctx.globalCompositeOperation = "lighter";
+      NEON.forEach(([x, y, w, col], i) => {
+        const on = i === 1 && rnd(Math.floor(t / 5)) > 0.9 ? 0.25 : 0.8 + Math.sin(t * 0.05 + i) * 0.12;
+        ctx.globalAlpha = on; ctx.fillStyle = col; ctx.fillRect(x, y, w, 2); ctx.globalAlpha = on * 0.16; ctx.fillRect(x, y - 5, w, 26);
+      });
+      ctx.restore();
+      // Público à volta do ringue
+      const TOPS = ["#1f2a44", "#2b2233", "#3a2430", "#20343a", "#38383f"];
+      for (let row = 0; row < 2; row++) for (let i = 0; i < 44; i++) {
+        const x = i * 11 + row * 5, y = 138 + row * 9 + (Math.sin(t * 0.11 + i * 1.9 + row * 2) > 0.7 ? -1 : 0);
+        ctx.fillStyle = TOPS[Math.floor(rnd(i * 3 + row) * 5)]; ctx.fillRect(x, y + 5, 9, 9);
+        ctx.fillStyle = ["#6b4a3a", "#8a6248", "#4a332a"][Math.floor(rnd(i * 11 + row) * 3)]; ctx.fillRect(x + 2, y, 5, 5); ctx.fillStyle = "#15121a"; ctx.fillRect(x + 2, y - 1, 5, 2);
+        if (rnd(i * 7 + row) > 0.9 && Math.sin(t * 0.09 + i) > 0.6) { ctx.fillStyle = "#e0f2fe"; ctx.fillRect(x + 3, y - 4, 3, 2); }
+      }
+      ctx.drawImage(front, 0, 0);
+      // Conta-assaltos: acende um número de cada vez
+      const lit = Math.floor(t / 180) % 5;
+      ctx.font = "bold 8px sans-serif"; ctx.textAlign = "center";
+      for (let i = 0; i < 5; i++) { ctx.fillStyle = i === lit ? "#ef4444" : "#991b1b"; ctx.fillRect(120, 57 + i * 9, 11, 8); ctx.fillStyle = i === lit ? "#ffffff" : "#fca5a5"; ctx.fillText(String(i + 1), 125.5, 64 + i * 9); }
+      ctx.drawImage(beams, 0, 0);
+    },
+  };
+}
+
+// ---------------------------------------------------------------- Yokkao Manop Gym (Chiang Mai)
+
+/** Ginásio aberto: telhado de chapa clara com asnas amarelas, bandeirinhas, mural amarelo e preto e sacos à volta do ringue. */
+function manop(): Stage {
+  const yellow = "#eab308", dark = "#a87f08", ink = "#14130f";
+  /** Ondas do mural e da saia do ringue (riscos grossos e curvos, sempre iguais). */
+  const swirls = (c: C2D, x: number, y: number, w: number, h: number, base: string, cols: string[], n: number, seed: number) => {
+    c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); rect(c, x, y, w, h, base); c.lineCap = "round";
+    for (let i = 0; i < n; i++) {
+      const cx = x + (w * (i + 0.5)) / n + (rnd(seed + i) - 0.5) * 14, cy = y + h * (0.2 + rnd(seed + i * 3) * 0.6), k = h * (0.35 + rnd(seed + i * 5) * 0.4), side = i % 2 ? 1 : -1;
+      c.strokeStyle = cols[i % cols.length]; c.lineWidth = h * (0.14 + rnd(seed + i * 7) * 0.12);
+      c.beginPath(); c.moveTo(cx - k * 1.6, cy + side * k); c.bezierCurveTo(cx - k * 0.4, cy + side * k * 1.3, cx - k * 0.6, cy - side * k, cx + k * 0.4, cy - side * k * 0.7); c.bezierCurveTo(cx + k * 1.3, cy - side * k * 0.3, cx + k * 0.8, cy + side * k * 0.7, cx + k * 0.1, cy + side * k * 0.2); c.stroke();
+    }
+    c.restore();
+  };
+  /** Nome com contorno preto, como nos letreiros do ginásio. */
+  const sign = (c: C2D, text: string, x: number, y: number, size: number, max: number) => {
+    c.font = `bold ${size}px sans-serif`; c.textAlign = "center"; c.lineJoin = "round"; c.lineWidth = size * 0.34; c.strokeStyle = ink; c.strokeText(text, x, y, max); c.fillStyle = "#f8fafc"; c.fillText(text, x, y, max);
+  };
+  const back = layer((c) => {
+    // Telhado de chapa, claro da luz do dia
+    c.fillStyle = grad(c, 0, 72, [[0, "#6f747b"], [1, "#a9adb2"]]); c.fillRect(0, 0, W, 72);
+    for (let i = -44; i <= 44; i++) steelLine(c, [240 + i * 8, 66, 240 + i * 25, 0], i % 2 ? "#ffffff20" : "#0000001f", 1.5);
+    for (const y of [16, 36, 52]) rect(c, 0, y, W, 1, "#00000030");
+    rect(c, 0, 62, W, 4, "#eef2f5");
+    for (const [x, k] of [[-20, 1], [500, -1]] as const) { roofTruss(c, x, 34, 240, 6, 9, 13, dark); steelLine(c, [x, 60, x + k * 110, 34], dark, 2); }
+    for (const [x, k] of [[60, 1], [420, -1]] as const) roofTruss(c, x, 58, x + k * 180, 44, 6, 12, "#c99a0a");
+    // Mural amarelo e preto e o portão aberto para a rua
+    swirls(c, 0, 66, W, 98, yellow, [ink, "#facc15", ink, "#f8fafc"], 11, 4);
+    rect(c, 128, 74, 196, 32, ink); sign(c, "YOKKAO MANOP GYM", 226, 97, 19, 182);
+    rect(c, 352, 84, 54, 80, "#e8eef0"); c.fillStyle = "#e8eef0"; c.beginPath(); c.arc(379, 86, 27, Math.PI, 0); c.fill();
+    rect(c, 352, 118, 54, 46, "#cfe3d2"); for (let i = 0; i < 12; i++) rect(c, 353 + rnd(i) * 46, 104 + rnd(i * 4) * 28, 7, 6, i % 2 ? "#7fae7c" : "#5d9460");
+    for (let x = 354; x < 406; x += 7) rect(c, x, 112, 1, 52, "#ffffffb0");
+    // Espelho e prateleira de luvas
+    rect(c, 22, 88, 72, 40, "#3f3f46"); rect(c, 24, 90, 68, 36, "#9fb2ba"); c.fillStyle = "#ffffff30"; c.beginPath(); c.moveTo(34, 126); c.lineTo(58, 90); c.lineTo(70, 90); c.lineTo(46, 126); c.fill();
+    rect(c, 130, 134, 190, 3, "#27272a");
+    for (let i = 0; i < 17; i++) { const col = ["#dc2626", "#f8fafc", "#18181b", "#facc15", "#7c3aed", "#14b8a6", "#65a30d", "#2563eb"][i % 8]; rect(c, 133 + i * 11, 126, 8, 8, col); rect(c, 134 + i * 11, 124, 5, 3, col); }
+    // Postes amarelos
+    for (const x of [106, 336, 438]) { rect(c, x, 40, 7, 124, yellow); rect(c, x + 5, 40, 2, 124, dark); }
+    // Chão preto com o nome
+    c.fillStyle = grad(c, 160, 254, [[0, "#2f3135"], [1, "#46484d"]]); c.fillRect(0, 160, W, 94);
+    for (let x = -60; x <= 540; x += 60) steelLine(c, [240 + (x - 240) * 0.8, 160, x, 254], "#ffffff0c", 1);
+    c.save(); c.translate(240, 208); c.scale(1, 0.55); c.textAlign = "center"; c.font = "bold 40px sans-serif"; c.fillStyle = "#c9ccd1"; c.fillText("YOKKAO", 0, 6, 190); c.font = "bold 20px sans-serif"; c.fillStyle = yellow; c.fillText("CHIANG MAI", 0, 32, 150); c.restore();
+    c.fillStyle = "#c9ccd1"; for (const x of [122, 358]) { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? 5 : 12; c.lineTo(x + Math.cos(a) * q, 206 + Math.sin(a) * q * 0.55); } c.fill(); }
+  });
+  const front = layer((c) => {
+    // Cordas pretas à esquerda e brancas à direita, com as amarelas do fundo por trás
+    for (const y of [134, 146]) rect(c, 60, y, 360, 2, "#c99a0a");
+    [122, 137, 152].forEach((y) => {
+      rect(c, 14, y, 226, 4, "#18181b"); rect(c, 240, y, 226, 4, "#f4f4f5"); rect(c, 14, y + 4, 452, 1, "#0005");
+      for (let x = 24; x < 460; x += 22) rect(c, x, y + 1, 9, 2, x < 236 ? "#d4d4d8" : "#52525b");
+    });
+    rect(c, 236, 119, 8, 40, "#18181b"); rect(c, 238, 124, 4, 30, "#f4f4f5");
+    for (const [x, col, edge] of [[8, "#27272a", "#52525b"], [456, "#f4f4f5", "#a1a1aa"]] as const) { rect(c, x, 108, 16, 62, col); rect(c, x + 12, 108, 4, 62, edge); rect(c, x + 3, 114, 8, 3, yellow); }
+    swirls(c, 0, 252, W, 18, "#f4f4f5", [ink, "#c6dc1c", ink], 26, 9); rect(c, 0, 252, W, 2, "#0008");
+    rect(c, 146, 254, 188, 15, ink); c.font = "bold 12px sans-serif"; c.textAlign = "center"; c.fillStyle = "#f8fafc"; c.fillText("YOKKAO MANOP GYM", 240, 266, 176); rect(c, 0, 267, W, 3, ink);
+  });
+  const FLAGS = [["#dc2626", "#ffffff", "#1d4ed8"], ["#15803d", "#ffffff", "#dc2626"], ["#1d4ed8", "#facc15", "#1d4ed8"], ["#ffffff", "#dc2626", "#ffffff"], ["#15803d", "#facc15", "#15803d"], ["#ffffff", "#1d4ed8", "#dc2626"]];
+  const heavyBag = (ctx: C2D, x: number, top: number, w: number, h: number, a: number, col: string, shade: string) => {
+    ctx.save(); ctx.translate(x, top); ctx.rotate(a);
+    rect(ctx, -w * 0.3, 0, 1, 16, "#18181b"); rect(ctx, w * 0.3, 0, 1, 16, "#18181b"); rect(ctx, -w / 2, 16, w, h, col); rect(ctx, w / 2 - w * 0.28, 16, w * 0.28, h, shade);
+    rect(ctx, -w / 2, 22, w, 8, "#18181b"); rect(ctx, -w / 2, h, w, 8, "#18181b"); ctx.restore();
+  };
+  return {
+    draw(ctx, t) {
+      ctx.drawImage(back, 0, 0);
+      // Bandeirinhas ao vento
+      for (let i = 0; i < 27; i++) {
+        const x = i * 18 + 3, y = 66 + Math.sin((i / 26) * Math.PI * 3) ** 2 * 4, f = FLAGS[(i * 5) % 6], sway = Math.sin(t * 0.05 + i * 0.8);
+        rect(ctx, i * 18, y - 1, 18, 1, "#3f3f46");
+        f.forEach((col, k) => rect(ctx, x + k * 4, y + (k === 2 && sway > 0.3 ? 1 : 0), 4, 8, col));
+      }
+      // Lâmpadas compridas
+      ctx.save(); ctx.globalCompositeOperation = "lighter";
+      for (const [x, y] of [[92, 34], [352, 34], [214, 24]] as const) { rect(ctx, x, y, 42, 2, "#ffffff"); glow(ctx, x + 21, y + 1, 34, "rgba(255,255,255,.13)"); }
+      // Luz do dia a entrar pelo portão
+      ctx.fillStyle = "#fff7d614"; ctx.beginPath(); ctx.moveTo(352, 90); ctx.lineTo(406, 90); ctx.lineTo(330, 252); ctx.lineTo(200, 252); ctx.fill(); ctx.restore();
+      heavyBag(ctx, 58, 58, 22, 74, Math.sin(t * 0.02) * 0.03, "#dc2626", "#991b1b"); heavyBag(ctx, 88, 58, 18, 62, Math.sin(t * 0.02 + 1.4) * 0.03, "#eab308", "#a16207"); heavyBag(ctx, 424, 58, 22, 74, Math.sin(t * 0.02 + 2.6) * 0.03, "#27272a", "#111113");
+      ctx.drawImage(front, 0, 0);
+    },
+  };
+}
+
 export function createStage(id: StageId, schoolName: string, logoImg?: HTMLImageElement | null): Stage {
   const logo = logoMaker(logoImg);
   if (id === "kingdom") return kingdom(logo);
   if (id === "ginasio") return ginasio(schoolName, logo);
   if (id === "templo") return templo(schoolName, logo);
+  if (id === "loikroh") return loikroh();
+  if (id === "manop") return manop();
   if (id === "aldeia") return aldeia();
   if (id === "porto") return porto();
   if (id === "tempestade") return tempestade();

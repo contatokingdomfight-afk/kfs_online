@@ -15,6 +15,7 @@ import {
 } from "./catalog";
 import type { FighterAvatarState } from "./look";
 import { isLegend } from "./arena/config";
+import { resolveStyle } from "./style";
 
 export type FighterTraitRow = { code: string; kind: string; note: string | null; createdAt: string };
 
@@ -27,6 +28,12 @@ function admin(): SupabaseClient | null {
   return getAdminClientOrNull().client ?? null;
 }
 
+/** Peças e estilo a partir do que está gravado em "equipped". */
+function outfit(raw: Record<string, unknown>) {
+  const equipped = resolveEquipped(raw, null);
+  return { equipped, style: resolveStyle(raw, equipped) };
+}
+
 /** Sorteia uma Marca livre e cria o avatar do aluno (aspeto inicial diferente por aluno). */
 async function createAvatar(db: SupabaseClient, studentId: string): Promise<LoadedFighterAvatar | null> {
   const look = defaultLookFor(studentId);
@@ -36,7 +43,7 @@ async function createAvatar(db: SupabaseClient, studentId: string): Promise<Load
     const { error } = await db
       .from("FighterAvatar")
       .insert({ studentId, signatureCode: code, ...look, equipped: {} });
-    if (!error) return { signatureCode: code, ...look, equipped: resolveEquipped({}, null), persisted: true };
+    if (!error) return { signatureCode: code, ...look, ...outfit({}), persisted: true };
     // 23505 = Marca já usada (ou avatar criado noutro pedido em paralelo): tenta de novo / relê.
     if (error.code !== "23505") {
       console.error("[fighter] createAvatar:", error.message);
@@ -54,7 +61,7 @@ function rowToAvatar(row: Record<string, unknown>): LoadedFighterAvatar {
     skinTone: String(row.skinTone),
     hairStyle: String(row.hairStyle),
     hairColor: String(row.hairColor),
-    equipped: resolveEquipped((row.equipped as Record<string, unknown>) ?? {}, null),
+    ...outfit((row.equipped as Record<string, unknown>) ?? {}),
     persisted: true,
   };
 }
@@ -65,7 +72,7 @@ function provisionalAvatar(studentId: string): LoadedFighterAvatar {
   for (const ch of studentId) h = (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0;
   let code = h % EMBLEM_CODE_SPACE;
   while (!isGoodEmblemCode(code)) code = (code + 7919) % EMBLEM_CODE_SPACE;
-  return { signatureCode: code, ...defaultLookFor(studentId), equipped: resolveEquipped({}, null), persisted: false };
+  return { signatureCode: code, ...defaultLookFor(studentId), ...outfit({}), persisted: false };
 }
 
 /** Avatar do aluno; com `create`, cria-o no primeiro acesso. */
@@ -111,16 +118,18 @@ export async function loadFighterGrade(studentId: string): Promise<{ name: strin
 /** Progresso real que desbloqueia peças do armário. */
 export async function loadUnlockContext(fallback: SupabaseClient, studentId: string): Promise<UnlockContext> {
   const db = admin() ?? fallback;
-  const [level, stats, grades] = await Promise.all([
+  const [level, stats, grades, cups] = await Promise.all([
     loadStudentLevel(db, studentId),
     computeBadgeStats(db, studentId),
     db.from("StudentGrade").select("id").eq("studentId", studentId).limit(1),
+    db.from("ArenaTournament").select("id", { count: "exact", head: true }).eq("championStudentId", studentId),
   ]);
   return {
     level: level.level,
     totalClasses: stats.totalClasses,
     consecutiveWeeks: stats.consecutiveWeeks,
     hasGrade: (grades.data ?? []).length > 0,
+    trophies: cups.count ?? 0,
     everything: isLegend(studentId),
   };
 }
