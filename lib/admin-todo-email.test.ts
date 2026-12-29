@@ -35,12 +35,12 @@ describe("buildTodoEmails", () => {
     expect(buildTodoEmails([group({ items })], ORIGIN, "semanal")[0].subject).toBe("A tratar: Pagamentos em atraso (2 alunos, 67,50 €)");
   });
 
-  it("nunca leva telefone, mensagem nem nome completo", () => {
+  it("alunos: nunca leva telefone, mensagem nem nome completo", () => {
     const g = group({
-      kind: "experimentais",
-      title: "Experimentais por converter",
-      columns: ["Nome", "Aula", "Quando", "Contacto", ""],
-      items: [item({ kind: "experimentais", key: "t1:", cells: [{ text: "Boxe" }, { text: "há 2 dias" }, { text: "912345678" }], whatsappUrl: "https://wa.me/351912345678?text=Ola" })],
+      kind: "semplano",
+      title: "Registados sem plano",
+      columns: ["Aluno", "Modalidade", "Registado", "Contacto", ""],
+      items: [item({ kind: "semplano", key: "s1:", cells: [{ text: "Boxe" }, { text: "há 2 dias" }, { text: "com telefone" }], whatsappUrl: "https://wa.me/351912345678?text=Ola" })],
     });
     const [e] = buildTodoEmails([g], ORIGIN, "semanal");
     for (const body of [e.subject, e.html, e.text]) {
@@ -48,7 +48,21 @@ describe("buildTodoEmails", () => {
       expect(body).not.toContain("wa.me");
       expect(body).not.toContain("Silva");
     }
-    expect(e.text).toContain(`${ORIGIN}/admin/a-tratar/whatsapp?tipo=experimentais&id=t1`);
+    expect(e.text).toContain(`${ORIGIN}/admin/a-tratar/whatsapp?tipo=semplano&id=s1`);
+  });
+
+  it("só as experimentais levam o link direto do WhatsApp", () => {
+    const wa = "https://wa.me/351912345678?text=Ola";
+    const groups = ADMIN_TODO_ORDER.map((kind) => group({ kind, items: [item({ kind, whatsappUrl: wa })] }));
+    const emails = [...buildTodoEmails(groups, ORIGIN, "diario"), ...buildTodoEmails(groups, ORIGIN, "semanal")];
+    expect(emails.filter((e) => (e.html + e.text).includes("wa.me")).map((e) => e.kind).sort()).toEqual(["confirmar", "experimentais"]);
+  });
+
+  it("experimental com nome suspeito passa pela plataforma", () => {
+    const items = [item({ kind: "confirmar", key: "t1:x", name: "https://mau.test Silva", whatsappUrl: "https://wa.me/351912345678?text=mau.test" })];
+    const [e] = buildTodoEmails([group({ kind: "confirmar", items })], ORIGIN, "diario");
+    expect(e.html + e.text).not.toContain("wa.me");
+    expect(e.text).toContain("/admin/a-tratar/whatsapp?tipo=confirmar&id=t1");
   });
 
   it("saúde: só o número", () => {

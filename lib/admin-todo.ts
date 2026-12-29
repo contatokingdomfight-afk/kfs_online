@@ -120,16 +120,22 @@ export type AdminTodoOptions = {
   birthdayDays?: number;
   /** Datas por extenso em vez de «hoje»/«amanhã» (um e-mail pode ser lido mais tarde). */
   absoluteDates?: boolean;
+  /**
+   * Só os alertas deste aluno (abrir um contacto sem ler a escola toda). Encomendas, experimentais
+   * e exames não são lidos.
+   */
+  onlyStudentId?: string;
 };
 
 /** Os alertas do «A tratar hoje», já sem os itens marcados como «Feito». */
 export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string | null, options: AdminTodoOptions = {}): Promise<AdminTodoGroup[]> {
-  const { birthdayDays, absoluteDates = false } = options;
+  const { birthdayDays, absoluteDates = false, onlyStudentId } = options;
   const today = calendarDateLisbon(new Date());
   const origin = getPublicOrigin();
 
   let studentsQuery = supabase.from("Student").select("id, userId, schoolId, status, statusChangedAt, planId, createdAt, primaryModality, paymentDueDay");
   studentsQuery = filterSchoolOrReal(studentsQuery, schoolId);
+  if (onlyStudentId) studentsQuery = studentsQuery.eq("id", onlyStudentId);
   const [{ data: rawStudents }, adminUserIds, done] = await Promise.all([studentsQuery, fetchAdminUserIdSet(supabase), loadDoneKeys(supabase)]);
   type S = { id: string; userId: string; schoolId: string; status: string; statusChangedAt: string | null; planId: string | null; createdAt: string; primaryModality: string | null; paymentDueDay?: number | null };
   const students = ((rawStudents ?? []) as S[]).filter((s) => !adminUserIds.has(s.userId));
@@ -225,7 +231,7 @@ export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string |
     }
   };
   const loadPendingOrders = async () => {
-    const orderRows = (await loadOrders(supabase, { statuses: ["PENDING_PAYMENT"], limit: 100 })).filter(
+    const orderRows = (onlyStudentId ? [] : await loadOrders(supabase, { statuses: ["PENDING_PAYMENT"], limit: 100 })).filter(
       (o) => !o.schoolId || (schoolId ? o.schoolId === schoolId : o.schoolId !== DEMO_SCHOOL_ID)
     );
     const orderStudentIds = [...new Set(orderRows.map((o) => o.studentId).filter((x): x is string => Boolean(x)))];
@@ -307,6 +313,7 @@ export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string |
   };
   type TrialRow = { id: string; name: string; contact: string | null; modality: string | null; lessonDate: string | null; lessonId: string | null; convertedToStudent: boolean | null };
   const loadTrials = async () => {
+    if (onlyStudentId) return { upcoming: [], trialTime: new Map<string, string>(), trials: [] as TrialRow[] };
     // TrialClass não tem schoolId: a escola vem da aula (lessonId). Com escola escolhida, só as
     // inscrições em aulas dessa escola (igual a /admin/experimentais); sem isto o diretor via as das outras.
     const trialLessonScope = schoolId
@@ -347,6 +354,7 @@ export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string |
     return { upcoming, trialTime, trials: ((trials ?? []) as TrialRow[]).filter(isReal) };
   };
   const loadReadiness = async () => {
+    if (onlyStudentId) return [];
     const { data: publishedTemplates } = await supabase.from("GraduationTemplate").select("modalityCode").eq("isPublished", true);
     return Promise.all(
       ((publishedTemplates ?? []) as { modalityCode: string }[]).map(async (t) => ({ t, readiness: await loadModalityReadiness(supabase, t.modalityCode).catch(() => null) }))
