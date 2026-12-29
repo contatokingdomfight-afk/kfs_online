@@ -102,6 +102,8 @@ export class GestureGame {
   private back = document.createElement("canvas");
   private body: Record<Side, Body>;
   private reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /** Lista de golpes à vista, a que devia estar e desde quando. */
+  private hint: { shown: Family; want: Family; since: number } = { shown: "livre", want: "livre", since: 0 };
   private camX = 240; private z = 0; private air = 0; private punch = 0; private freeze = 0; private hurt = 0;
   private hp: [number, number] = [100, 100]; private combo = 0; private comboT = 0;
   private seen = new WeakSet<object>();
@@ -433,12 +435,18 @@ export class GestureGame {
     const sp = this.bar("special");
     sp.style.setProperty("--p", String(clamp(e.p.sp / (e.p.moves.special.cost ?? 50), 0, 1))); sp.toggleAttribute("data-on", e.ready);
     // O que cada gesto da direita faz neste momento.
-    const hints = this.bar("hints"), f = this.family, id = `${f}${e.p.face}`;
+    // Ao alto a lista está sempre à vista: não muda nos saltos, tem sempre as mesmas linhas e só troca quando o
+    // estado dura (um toque rápido na defesa não a faz piscar).
+    const tall = this.layout === "tall", now = performance.now(), want = tall && this.family === "ar" ? "livre" : this.family;
+    if (want !== this.hint.want) this.hint = { ...this.hint, want, since: now };
+    if (want !== this.hint.shown && (!tall || now - this.hint.since > 250)) this.hint.shown = want;
+    const hints = this.bar("hints"), f = this.hint.shown, id = `${f}${e.p.face}`;
     if (hints.dataset.c !== id) {
       hints.dataset.c = id; hints.dataset.family = f;
-      hints.replaceChildren(...SIGNS.filter(([g]) => MOVES[f][g]).flatMap(([g, sign, key]) => {
+      hints.replaceChildren(...SIGNS.filter(([g]) => tall || MOVES[f][g]).flatMap(([g, sign, key]) => {
         const i = document.createElement("i"), s = document.createElement("span");
-        i.textContent = this.layout === "pc" ? key : g === "side" && e.p.face === -1 ? "←" : sign; s.textContent = MOVES[f][g]![1];
+        const name = MOVES[f][g]?.[1];
+        i.textContent = !name ? "\u00a0" : this.layout === "pc" ? key : g === "side" && e.p.face === -1 ? "←" : sign; s.textContent = name ?? "\u00a0";
         return [i, s];
       }));
     }

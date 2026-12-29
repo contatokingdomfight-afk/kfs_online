@@ -105,7 +105,7 @@ export function GesturePlay({ player, opponent, createStage, lesson, training, f
         ? <button type="button" className={g.go} onClick={() => onLesson(nextLesson)}>{goOn}</button>
         : <button type="button" className={g.skip} onClick={() => gameRef.current?.goTo(step + 1)}>Saltar passo</button>)}
       <div className={g.sys}>
-        {onTurn && <button type="button" className={g.turn} onClick={onTurn} aria-label={rotated ? "Jogar ao alto" : "Jogar deitado"} title={rotated ? "Jogar ao alto" : "Jogar deitado"}>⟳</button>}
+        {onTurn && <button type="button" onClick={onTurn} aria-label={rotated ? "Jogar ao alto" : "Jogar deitado"} title={rotated ? "Jogar ao alto" : "Jogar deitado"}>⟳</button>}
         <button type="button" onClick={onPause} aria-label={paused ? "Continuar" : "Pausa"}>{paused ? "▶" : "II"}</button>
       </div>
     </div>
