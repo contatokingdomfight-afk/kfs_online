@@ -101,7 +101,7 @@ export function ProdutosManager({
           className={tab === "cadastro" ? `${styles.tab} ${styles.tabActive}` : styles.tab}
           onClick={() => setTab("cadastro")}
         >
-          Cadastro
+          Registo
         </button>
         <button
           type="button"
