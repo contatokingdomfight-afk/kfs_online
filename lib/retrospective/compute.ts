@@ -220,10 +220,11 @@ export function computePhysical(entries: RetroPhysicalEntry[]): RetroPhysical | 
 export type RetroMatch = { mode: string; won: boolean; opponentId: string | null };
 export type RetroArena = { wins: number; fights: number; challenges: number; rivalId: string | null };
 
-export function computeArena(rows: RetroMatch[]): RetroArena | null {
+/** `canBeRival`: o perfil da escola e a equipa contam nos combates, mas não são o rival de ninguém. */
+export function computeArena(rows: RetroMatch[], canBeRival: (id: string) => boolean = () => true): RetroArena | null {
   const wins = rows.filter((r) => r.won).length;
   if (wins === 0) return null;
   const challenges = rows.filter((r) => r.mode === "DESAFIO");
-  const rivals = countBy(challenges.filter((r) => r.opponentId), (r) => r.opponentId!);
+  const rivals = countBy(challenges.filter((r) => r.opponentId && canBeRival(r.opponentId)), (r) => r.opponentId!);
   return { wins, fights: rows.length, challenges: challenges.length, rivalId: rivals[0] && rivals[0][1] >= 2 ? rivals[0][0] : null };
 }

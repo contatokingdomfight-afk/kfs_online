@@ -19,10 +19,15 @@
 .rays::before{content:"";position:absolute;left:50%;top:36%;width:340cqw;height:340cqw;margin:-170cqw 0 0 -170cqw;background:repeating-conic-gradient(#c4141f 0 7deg,#6f0b13 7deg 15deg)}
 .rays::after{content:"";position:absolute;inset:0;background:radial-gradient(56cqw 36cqw at 50% 36%,rgba(10,10,12,.92) 30%,transparent),radial-gradient(circle at 50% 36%,transparent 0 24%,#0a0a0c 76%)}
 .ring{background:radial-gradient(62cqw 52cqw at 50% 40%,rgba(255,42,55,.7),transparent),linear-gradient(#0a0a0c 22%,transparent 44%,transparent 56%,#0a0a0c 74%),url(/retrospetiva/ringue.webp) 50% 0/cover}
-.duel{background:linear-gradient(158deg,transparent 55.9%,#f0f1f3 56.1% 56.6%,transparent 56.8%),linear-gradient(158deg,#0a0a0c 6%,#8d0d17 34%,#d01826 56.4%,#26282e 56.4%,#0a0a0c 88%)}
-.rival{padding:3cqw 0}
+.duel{background:linear-gradient(169deg,transparent 55.9%,#f0f1f3 56.1% 56.6%,transparent 56.8%),linear-gradient(169deg,#0a0a0c 6%,#8d0d17 34%,#d01826 56.4%,#26282e 56.4%,#0a0a0c 88%)}
+.rival{display:flex;align-items:center;gap:4cqw}
+.rival>div:last-child{flex:1;min-width:0}
+.rival .k{font-size:4.6cqw;white-space:nowrap}
+.portrait{flex:none;width:36cqw;height:36cqw;padding:1cqw;background:linear-gradient(150deg,#fff,#7c8189 30%,#e8eaec 52%,#5f646c 78%,#cfd2d7);clip-path:polygon(22% 0,78% 0,100% 22%,100% 78%,78% 100%,22% 100%,0 78%,0 22%)}
+.portrait>div{width:100%;height:100%;overflow:hidden;background:radial-gradient(circle at 50% 35%,#4a4e57,#141518);clip-path:inherit}
+.portrait img,.portrait svg{display:block;width:100%;height:100%;object-fit:cover}
 .alone{margin-bottom:50cqw}
-.rival2{margin-top:23cqw;text-align:right}
+.rival2{margin-top:18cqw;flex-direction:row-reverse;text-align:right}
 .stairs{background:radial-gradient(90cqw 80cqw at 100% 38%,#8d0d17,transparent 75%)}
 .steps{position:absolute;z-index:-1;inset:auto 0 0;height:124cqw;display:flex;align-items:flex-end}
 .steps i{flex:1;background:linear-gradient(#ff3440,#8d0d17 34%,#1a0406 88%);opacity:calc(.35 + var(--d) * .16);border-top:1.2cqw solid #f0f1f3;box-shadow:-2cqw 0 4cqw rgba(0,0,0,.55)}
@@ -68,6 +73,8 @@
 .prog span{flex:1;height:.9cqw;background:rgba(255,255,255,.35);overflow:hidden}
 .prog i{display:block;height:100%;background:#fff}
 .pause{right:calc(1.5cqw + 44px)!important}
+.sound{right:calc(1.5cqw + 88px)!important}
+.soundOn{position:absolute;z-index:6;top:calc(5cqw + env(safe-area-inset-top));left:4cqw;height:44px;padding:0 16px 0 12px;display:flex;align-items:center;gap:8px;border:0;border-radius:22px;background:#fff;color:#141414;font:700 15px var(--font-inter),system-ui,sans-serif;cursor:pointer}
 .sparks{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
 .sparks i{position:absolute;bottom:-3cqw;width:1.1cqw;height:1.1cqw;border-radius:50%;background:#ff6a4a;box-shadow:0 0 2.4cqw .5cqw rgba(255,60,50,.8);opacity:0}
 .sparks i:nth-child(3n){width:.7cqw;height:.7cqw;background:#ffd0a8}
@@ -79,7 +86,7 @@
 .close{position:absolute;z-index:6;top:calc(5cqw + env(safe-area-inset-top));right:1.5cqw;width:44px;height:44px;border:0;background:none;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .tap{touch-action:manipulation;user-select:none;-webkit-touch-callout:none;position:absolute;z-index:0;top:0;bottom:0;width:50%;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .tapL{left:0}.tapR{right:0}
-.tap:focus-visible,.close:focus-visible,.nav:focus-visible{outline:3px solid #facc15;outline-offset:-4px}
+.tap:focus-visible,.close:focus-visible,.nav:focus-visible,.soundOn:focus-visible{outline:3px solid #facc15;outline-offset:-4px}
 
 /* Entrada de cada cartão. */
 .play .card{animation:card .5s cubic-bezier(.2,.8,.2,1) both}

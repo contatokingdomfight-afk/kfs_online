@@ -94,5 +94,6 @@ describe("retrospetiva: físico e Arena", () => {
     expect(computeArena([{ mode: "CPU", won: false, opponentId: null }])).toBeNull();
     expect(computeArena([{ mode: "DESAFIO", won: true, opponentId: "x" }])?.rivalId).toBeNull();
     expect(computeArena([{ mode: "DESAFIO", won: true, opponentId: "x" }, { mode: "DESAFIO", won: false, opponentId: "x" }])).toEqual({ wins: 1, fights: 2, challenges: 2, rivalId: "x" });
+    expect(computeArena([{ mode: "DESAFIO", won: true, opponentId: "escola" }, { mode: "DESAFIO", won: false, opponentId: "escola" }], (id) => id !== "escola")?.rivalId).toBeNull();
   });
 });
