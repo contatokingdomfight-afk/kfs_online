@@ -81,6 +81,32 @@ export function computeTraining(rows: RetroAttendance[]): RetroTraining | null {
   };
 }
 
+/* ---------- Rivais ---------- */
+
+/** Colega com quem partilhou aulas: treinos juntos e total de treinos dele no ano. */
+export type RetroMate = { id: string; shared: number; total: number };
+
+/** Menos do que isto não é rivalidade, é coincidência. */
+export const RIVAL_MIN_SHARED = 5;
+
+/**
+ * Os colegas com quem mais treinou. Entre quem tem números próximos (até 20% do primeiro) ganha
+ * aquele cujos treinos mais coincidem com os do aluno; senão, os mais assíduos da escola seriam
+ * os rivais de toda a gente.
+ */
+export function pickRivals(myClasses: number, mates: RetroMate[], count = 2): RetroMate[] {
+  const match = (m: RetroMate) => m.shared / Math.max(1, myClasses + m.total - m.shared);
+  let pool = mates.filter((m) => m.shared >= RIVAL_MIN_SHARED);
+  const out: RetroMate[] = [];
+  while (out.length < count && pool.length > 0) {
+    const top = Math.max(...pool.map((m) => m.shared));
+    const best = pool.filter((m) => m.shared >= top * 0.8).sort((a, b) => match(b) - match(a) || b.shared - a.shared || a.id.localeCompare(b.id))[0];
+    out.push(best);
+    pool = pool.filter((m) => m !== best);
+  }
+  return out.sort((a, b) => b.shared - a.shared);
+}
+
 /* ---------- Performance ---------- */
 
 export type RetroEvaluation = { date: string; modality: string | null; scores: Record<string, number> | null };
