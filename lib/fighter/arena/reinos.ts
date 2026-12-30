@@ -145,7 +145,13 @@ export function reinoProgress(id: ReinoId, matches: { realmFoe: number; won: boo
 
 // ------------------------------------------------------------------ calendário
 
-/** Meses (dia 1) em que o torneio é «Os 5 Reinos» em vez da chave por fases. */
-export const REINOS_MONTHS: ReadonlySet<string> = new Set(["2027-01-01"]);
+/**
+ * Meses (dia 1, ex.: "2027-02-01") em que o torneio é «Os 5 Reinos» em vez da chave por fases.
+ * Vazio: estava marcado para janeiro de 2027 e foi adiado até a narração estar pronta (2026-12-30).
+ */
+export const REINOS_MONTHS: ReadonlySet<string> = new Set<string>();
+/** Meses (dia 1) sem torneio nenhum: não abrem inscrições no fim do mês anterior. */
+export const NO_TOURNAMENT_MONTHS: ReadonlySet<string> = new Set(["2027-01-01"]);
 export const reinosMonthKey = (y: number, m0: number) => new Date(Date.UTC(y, m0, 1)).toISOString().slice(0, 10);
+export const isNoTournamentMonth = (y: number, m0: number) => NO_TOURNAMENT_MONTHS.has(reinosMonthKey(y, m0));
 export const isReinosMonth = (y: number, m0: number) => REINOS_MONTHS.has(reinosMonthKey(y, m0));
