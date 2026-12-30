@@ -1,7 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import { RetroStory } from "@/components/retrospective/RetroStory";
 import { getCurrentStudentId } from "@/lib/auth/get-current-student";
-import { RETRO_FOR_STUDENTS, RETRO_YEAR } from "@/lib/retrospective/config";
+import { getCurrentDbUser } from "@/lib/auth/get-current-user";
+import { RETRO_YEAR, canSeeOwnRetro } from "@/lib/retrospective/config";
 import { loadStudentRetrospective } from "@/lib/retrospective/load.server";
 import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { getLocaleFromCookies } from "@/lib/theme-locale-server";
@@ -9,9 +10,9 @@ import { getLocaleFromCookies } from "@/lib/theme-locale-server";
 export const dynamic = "force-dynamic";
 export const metadata = { title: `Retrospetiva ${RETRO_YEAR}` };
 
-/** A retrospetiva do próprio aluno. Fechada enquanto RETRO_FOR_STUDENTS estiver desligado. */
+/** A retrospetiva do próprio aluno. Por agora só para quem também é administrador (`canSeeOwnRetro`). */
 export default async function DashboardRetrospetivaPage() {
-  if (!RETRO_FOR_STUDENTS) notFound();
+  if (!canSeeOwnRetro((await getCurrentDbUser())?.role)) notFound();
   const studentId = await getCurrentStudentId();
   if (!studentId) redirect("/sign-in");
   const db = getAdminClientOrNull().client;

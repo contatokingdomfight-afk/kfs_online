@@ -1,20 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { createPortal } from "react-dom";
+import { useCallback, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { mondayOf, type RetroPhysicalId } from "@/lib/retrospective/compute";
 import { RETRO_MIN_CLASSES } from "@/lib/retrospective/config";
 import type { RetroStudent } from "@/lib/retrospective/types";
-import { anton } from "./font";
 import { RetroFighter } from "./RetroFighter";
-import { shareRetroImage } from "./share-image";
+import { Logo, Rows, ShareButton, Steel, StoryPlayer, cx, fmt, vars, type Locale, type StoryCard as Card } from "./StoryPlayer";
 import s from "./Retro.module.css";
-
-type Locale = "pt" | "en";
-type Card = { id: string; body: ReactNode };
 
 const AXES = {
   pt: { tecnico: "Técnico", tatico: "Tático", fisico: "Físico", mental: "Mental", teorico: "Teórico" },
@@ -24,23 +18,6 @@ const EXERCISES: Record<Locale, Record<RetroPhysicalId, string>> = {
   pt: { flexoes_1min: "Flexões em 1 min", abdominais_1min: "Abdominais em 1 min", agach_2min: "Agachamentos em 2 min", agach_1min: "Agachamentos em 1 min", burpees_3min: "Burpees em 3 min", corda_1min: "Corda em 1 min", prancha: "Prancha" },
   en: { flexoes_1min: "Push-ups in 1 min", abdominais_1min: "Sit-ups in 1 min", agach_2min: "Squats in 2 min", agach_1min: "Squats in 1 min", burpees_3min: "Burpees in 3 min", corda_1min: "Rope in 1 min", prancha: "Plank" },
 };
-
-const cx = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(" ");
-const vars = (d: number, extra?: CSSProperties) => ({ "--d": d, ...extra }) as CSSProperties;
-const Steel = ({ size, center, plain, count, children }: { size: number; center?: boolean; plain?: boolean; count?: number; children: ReactNode }) => (
-  <p className={cx(s.steel, center && s.center, plain ? s.plain : s.slam)} data-fit={size} style={{ fontSize: `${size}cqw` }}>
-    {count != null ? <span data-count={count}>{count}</span> : children}
-  </p>
-);
-const Rows = ({ rows }: { rows: ([string, string] | null | false)[] }) => (
-  <dl className={cx(s.rows, s.a, s.a3)}>
-    {rows.filter((r): r is [string, string] => !!r).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
-  </dl>
-);
-const Logo = ({ width, top }: { width: number; top: number }) => (
-  // eslint-disable-next-line @next/next/no-img-element
-  <img src="/retrospetiva/logo.webp" alt="Kingdom Fight School" className={cx(s.logo, s.obj)} style={{ width: `${width}cqw`, left: `${(100 - width) / 2}cqw`, top: `${top}cqw` }} />
-);
 
 function Calendar({ dates, year, locale }: { dates: string[]; year: number; locale: Locale }) {
   const on = new Set(dates), start = mondayOf(`${dates[0].slice(0, 7)}-01`), end = `${year}-12-31`;
@@ -59,10 +36,6 @@ function Calendar({ dates, year, locale }: { dates: string[]; year: number; loca
       <div className={s.months}>{months.map((m, i) => (months.length <= 7 || i % 2 === 0) && <span key={m.label} style={{ left: `${m.at * 100}%` }}>{m.label}</span>)}</div>
     </div>
   );
-}
-
-function fmt(ymd: string, o: Intl.DateTimeFormatOptions, locale: Locale): string {
-  return new Date(`${ymd}T12:00:00Z`).toLocaleDateString(locale === "pt" ? "pt-PT" : "en-GB", { ...o, timeZone: "UTC" });
 }
 
 function Radar({ axes, locale }: { axes: NonNullable<RetroStudent["performance"]>["axes"]; locale: Locale }) {
@@ -252,90 +225,10 @@ function summary(d: RetroStudent, locale: Locale): { value: string; label: strin
 
 export function RetroStory({ data, locale, backHref, preview = false }: { data: RetroStudent; locale: Locale; backHref: string; preview?: boolean }) {
   const router = useRouter();
-  const [index, setIndex] = useState(0);
-  const [mounted, setMounted] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
   const pt = locale === "pt";
-
-  const share = useCallback(async () => {
-    setBusy(true); setFailed(false);
-    try {
-      const display = getComputedStyle(root.current!).getPropertyValue("--font-retro").trim() || "Impact";
-      await shareRetroImage({ title: data.firstName, subtitle: pt ? `${data.year} na Kingdom` : `${data.year} at Kingdom`, stats: summary(data, locale), fileName: `kingdom-${data.year}.png` }, display);
-    } catch (e) {
-      console.error("[retrospetiva] partilhar:", e);
-      setFailed(true);
-    } finally { setBusy(false); }
-  }, [data, locale, pt]);
-
-  const shareButton = data.canShare
-    ? <button type="button" className={cx(s.btn, s.a, s.a3)} onClick={share} disabled={busy}>{failed ? (pt ? "Não deu. Tentar de novo" : "Failed. Try again") : busy ? (pt ? "A preparar…" : "Preparing…") : pt ? "Partilhar imagem" : "Share image"}</button>
+  const share = data.canShare
+    ? <ShareButton locale={locale} image={{ title: data.firstName, subtitle: pt ? `${data.year} na Kingdom` : `${data.year} at Kingdom`, stats: summary(data, locale), fileName: `kingdom-${data.year}.png` }} />
     : null;
-  const cards = buildCards(data, locale, shareButton, preview);
-  const last = cards.length - 1;
-  const go = useCallback((d: number) => setIndex((i) => Math.max(0, Math.min(last, i + d))), [last]);
   const close = useCallback(() => router.push(backHref), [router, backHref]);
-
-  useEffect(() => {
-    setMounted(true);
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = overflow; };
-  }, []);
-
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.key === "ArrowRight") go(1); else if (e.key === "ArrowLeft") go(-1); else if (e.key === "Escape") close(); };
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [go, close]);
-
-  // Os títulos encolhem até caber (nomes compridos, graus com várias cores).
-  useLayoutEffect(() => {
-    if (!mounted) return;
-    const fit = () => root.current?.querySelectorAll<HTMLElement>("[data-fit]").forEach((e) => {
-      let size = Number(e.dataset.fit);
-      e.style.fontSize = `${size}cqw`;
-      for (let n = 0; n < 4 && e.scrollWidth > e.clientWidth + 1; n++) { size *= (e.clientWidth / e.scrollWidth) * 0.985; e.style.fontSize = `${size}cqw`; }
-    });
-    fit();
-    let alive = true;
-    document.fonts?.ready.then(() => { if (alive) fit(); });
-    window.addEventListener("resize", fit);
-    return () => { alive = false; window.removeEventListener("resize", fit); };
-  }, [index, mounted]);
-
-  // Os números grandes contam até ao valor.
-  useEffect(() => {
-    if (!mounted || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const els = [...(root.current?.querySelectorAll<HTMLElement>("[data-main] [data-count]") ?? [])];
-    if (els.length === 0) return;
-    const t0 = performance.now();
-    let raf = requestAnimationFrame(function tick(now) {
-      const k = Math.max(0, Math.min(1, (now - t0) / 900));
-      els.forEach((e) => { e.textContent = String(Math.round(Number(e.dataset.count) * (1 - (1 - k) ** 3))); });
-      if (k < 1) raf = requestAnimationFrame(tick);
-    });
-    return () => { cancelAnimationFrame(raf); els.forEach((e) => { e.textContent = e.dataset.count ?? ""; }); };
-  }, [index, mounted]);
-
-  if (!mounted) return null;
-  const side = (i: number) => <div className={cx(s.box, s.side, !cards[i] && s.hide)} aria-hidden ref={(el) => { el?.setAttribute("inert", ""); }}>{cards[i] && <div key={cards[i].id} className={s.card}>{cards[i].body}</div>}</div>;
-  return createPortal(
-    <div ref={root} className={cx(s.stage, anton.variable)} role="dialog" aria-modal="true" aria-label={pt ? `Retrospetiva ${data.year}` : `${data.year} in review`}>
-      {side(index - 1)}
-      <div className={cx(s.box, s.play)} data-main>
-        {cards.length > 1 && <div className={s.prog} aria-hidden>{cards.map((c, i) => <i key={c.id} className={i <= index ? s.on : undefined} />)}</div>}
-        {index > 0 && <button type="button" className={cx(s.tap, s.tapL)} onClick={() => go(-1)} aria-label={pt ? "Cartão anterior" : "Previous card"} />}
-        {index < last && <button type="button" className={cx(s.tap, s.tapR)} onClick={() => go(1)} aria-label={pt ? "Cartão seguinte" : "Next card"} />}
-        <div key={cards[index].id} className={s.card} aria-live="polite">{cards[index].body}</div>
-        <button type="button" className={s.close} onClick={close} aria-label={pt ? "Fechar" : "Close"}><X size={26} aria-hidden /></button>
-      </div>
-      {side(index + 1)}
-      {index > 0 && <button type="button" className={cx(s.nav, s.navL)} onClick={() => go(-1)} aria-label={pt ? "Cartão anterior" : "Previous card"}><ChevronLeft size={24} aria-hidden /></button>}
-      {index < last && <button type="button" className={cx(s.nav, s.navR)} onClick={() => go(1)} aria-label={pt ? "Cartão seguinte" : "Next card"}><ChevronRight size={24} aria-hidden /></button>}
-    </div>,
-    document.body
-  );
+  return <StoryPlayer cards={buildCards(data, locale, share, preview)} locale={locale} label={pt ? `Retrospetiva ${data.year}` : `${data.year} in review`} onClose={close} />;
 }
