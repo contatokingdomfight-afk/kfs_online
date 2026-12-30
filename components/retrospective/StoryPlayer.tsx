@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ChevronLeft, ChevronRight, Pause, Play, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pause, Play, Volume2, VolumeX, X } from "lucide-react";
+import { RetroBeat } from "./beat";
 import { anton } from "./font";
 import { shareRetroImage, type ShareImage } from "./share-image";
 import s from "./Retro.module.css";
@@ -12,6 +13,8 @@ export type StoryCard = { id: string; body: ReactNode };
 
 /** Premir mais do que isto é «segurar para parar», não avançar. */
 const HOLD_MS = 260;
+/** Quem ligou o som uma vez volta a tê-lo da próxima. */
+const SOUND_KEY = "kfs-retro-som";
 const SPARKS = [6, 14, 21, 29, 38, 46, 53, 61, 68, 77, 85, 93];
 
 /** 1048 → «1 048», também nos números de quatro algarismos. */
@@ -67,6 +70,9 @@ export function StoryPlayer({ cards, locale, label, onClose }: { cards: StoryCar
   const [mounted, setMounted] = useState(false);
   const [paused, setPaused] = useState(false);
   const [held, setHeld] = useState(false);
+  const [sound, setSound] = useState(false);
+  const beat = useRef<RetroBeat | null>(null);
+  const shown = useRef(0);
   const pressedAt = useRef(0);
   const root = useRef<HTMLDivElement>(null);
   const pt = locale === "pt", last = cards.length - 1;
@@ -89,6 +95,40 @@ export function StoryPlayer({ cards, locale, label, onClose }: { cards: StoryCar
     window.addEventListener("pointercancel", release);
     return () => { window.removeEventListener("keydown", key); window.removeEventListener("pointerup", release); window.removeEventListener("pointercancel", release); };
   }, [go, onClose]);
+
+  useEffect(() => {
+    try { setSound(localStorage.getItem(SOUND_KEY) === "1"); } catch { /* sem armazenamento */ }
+  }, []);
+  function toggleSound() {
+    const on = !sound;
+    setSound(on);
+    try { localStorage.setItem(SOUND_KEY, on ? "1" : "0"); } catch { /* sem armazenamento */ }
+  }
+
+  useEffect(() => {
+    if (!sound) return;
+    let b: RetroBeat;
+    try { b = new RetroBeat(); } catch { return; }
+    beat.current = b;
+    b.play(true);
+    b.card(shown.current, last, false);
+    return () => { beat.current = null; b.close(); };
+  }, [sound, last]);
+
+  useEffect(() => {
+    if (shown.current === index) return;
+    shown.current = index;
+    beat.current?.card(index, last, true);
+  }, [index, last]);
+
+  // A batida para com a pausa, ao segurar (não num simples toque) e quando se sai da página.
+  useEffect(() => {
+    if (!sound) return;
+    const sync = () => beat.current?.play(!paused && !held && !document.hidden);
+    const timer = setTimeout(sync, held ? HOLD_MS : 0);
+    document.addEventListener("visibilitychange", sync);
+    return () => { clearTimeout(timer); document.removeEventListener("visibilitychange", sync); };
+  }, [sound, paused, held]);
 
   // Os títulos encolhem até caber (nomes compridos, graus com várias cores).
   useLayoutEffect(() => {
@@ -125,13 +165,16 @@ export function StoryPlayer({ cards, locale, label, onClose }: { cards: StoryCar
   return createPortal(
     <div ref={root} className={cx(s.stage, anton.variable)} role="dialog" aria-modal="true" aria-label={label}>
       {side(index - 1)}
-      <div className={cx(s.box, s.play, stopped && s.stopped)} data-main onPointerDown={() => { pressedAt.current = performance.now(); setHeld(true); }} onContextMenu={(e) => e.preventDefault()}>
+      <div className={cx(s.box, s.play, stopped && s.stopped)} data-main onPointerDown={() => { pressedAt.current = performance.now(); setHeld(true); }} onClickCapture={() => { if (!paused) beat.current?.play(true); }} onContextMenu={(e) => e.preventDefault()}>
         {/* A barra a encher é o relógio: quando acaba, passa ao cartão seguinte. */}
         {cards.length > 1 && <div className={s.prog} aria-hidden>{cards.map((c, i) => <span key={c.id}>{i < index ? <i /> : i === index ? <i key={index} className={s.now} onAnimationEnd={() => { if (index < last) go(1); }} /> : null}</span>)}</div>}
         {index > 0 && <button type="button" className={cx(s.tap, s.tapL)} onClick={() => tap(-1)} aria-label={pt ? "Cartão anterior" : "Previous card"} />}
         {index < last && <button type="button" className={cx(s.tap, s.tapR)} onClick={() => tap(1)} aria-label={pt ? "Cartão seguinte" : "Next card"} />}
         <div key={cards[index].id} className={s.card} style={{ "--dir": dir } as CSSProperties} aria-live="polite">{cards[index].body}</div>
         <div className={s.sparks} aria-hidden>{SPARKS.map((x, i) => <i key={x} style={{ left: `${x}%`, animationDelay: `${-((i * 1.7) % 6)}s`, animationDuration: `${4.5 + (i % 4)}s` }} />)}</div>
+        {index === 0 && !sound
+          ? <button type="button" className={s.soundOn} onClick={toggleSound}><Volume2 size={20} aria-hidden />{pt ? "Ligar som" : "Sound on"}</button>
+          : <button type="button" className={cx(s.close, cards.length > 1 ? s.sound : s.pause)} onClick={toggleSound} aria-pressed={sound} aria-label={pt ? "Som" : "Sound"}>{sound ? <Volume2 size={23} aria-hidden /> : <VolumeX size={23} aria-hidden />}</button>}
         {cards.length > 1 && <button type="button" className={cx(s.close, s.pause)} onClick={() => setPaused((p) => !p)} aria-label={paused ? (pt ? "Continuar" : "Play") : pt ? "Parar" : "Pause"}>{paused ? <Play size={22} aria-hidden /> : <Pause size={22} aria-hidden />}</button>}
         <button type="button" className={s.close} onClick={onClose} aria-label={pt ? "Fechar" : "Close"}><X size={26} aria-hidden /></button>
       </div>

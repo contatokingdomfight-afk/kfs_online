@@ -1,12 +1,15 @@
 import type { FighterLook } from "@/lib/fighter/pixel-fighter";
 import type { RetroArena, RetroPerformance, RetroPhysical, RetroSlot, RetroTraining } from "./compute";
 
+/** Colega de treino: a foto de perfil ou, sem ela, o boneco do jogo. */
+export type RetroRival = { name: string; shared: number; photo: string | null; look: FighterLook };
+
 export type RetroStudent = {
   year: number;
   firstName: string;
   training: RetroTraining & { modalityName: string };
   /** Até dois colegas com quem mais treinou. */
-  rivals: { name: string; shared: number }[];
+  rivals: RetroRival[];
   /** KIDS: o cartão fala de parceiros de treino, não de rivais. */
   kids: boolean;
   performance: RetroPerformance | null;

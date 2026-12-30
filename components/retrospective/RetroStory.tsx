@@ -7,6 +7,7 @@ import { mondayOf, type RetroPhysicalId } from "@/lib/retrospective/compute";
 import { RETRO_MIN_CLASSES } from "@/lib/retrospective/config";
 import type { RetroStudent } from "@/lib/retrospective/types";
 import { RetroFighter } from "./RetroFighter";
+import { RivalPortrait } from "./RivalPortrait";
 import { Logo, Rows, ShareButton, Steel, StoryPlayer, cx, fmt, vars, type Locale, type StoryCard as Card } from "./StoryPlayer";
 import s from "./Retro.module.css";
 
@@ -124,8 +125,11 @@ function buildCards(d: RetroStudent, locale: Locale, share: ReactNode, preview: 
       <div className={s.sp} />
       {d.rivals.map((r, i) => (
         <div key={i} className={cx(s.rival, i > 0 && s.rival2, !two && s.alone)}>
-          <Steel size={26}>{r.name}</Steel>
-          <p className={s.k}>{T(`${r.shared} treinos lado a lado`, `${r.shared} classes side by side`)}</p>
+          <RivalPortrait rival={r} />
+          <div>
+            <Steel size={22}>{r.name}</Steel>
+            <p className={s.k}>{T(`${r.shared} treinos juntos`, `${r.shared} classes together`)}</p>
+          </div>
         </div>
       ))}
       <div className={s.sp} />

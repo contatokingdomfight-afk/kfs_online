@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { DEMO_SCHOOL_ID } from "@/lib/demo";
 import { getCriterionToCategory, getCriterionToDimensionCode } from "@/lib/evaluation-config";
 import { FIGHTER_CARD_KIDS_MAX_AGE, calculateAge } from "@/lib/fighter-card-age";
-import { loadFighterAvatar, loadFighterGrade, loadFighterTraits } from "@/lib/fighter/fighter.server";
+import { loadFighterAvatar, loadFighterGrade, loadFighterTraits, type LoadedFighterAvatar } from "@/lib/fighter/fighter.server";
 import { isLegend } from "@/lib/fighter/arena/config";
 import { buildFighterLook } from "@/lib/fighter/look";
 import { fetchAllPages, inChunks } from "@/lib/graduation/queries";
@@ -12,6 +12,7 @@ import { MODALITY_LABELS } from "@/lib/lesson-utils";
 import { lisbonMonthBoundsIso, todayYmdLisbon } from "@/lib/lisbon-payment-dates";
 import { loadAllEvaluationConfigs } from "@/lib/load-evaluation-config";
 import type { ModalityConfig } from "@/lib/performance-utils";
+import { rewriteSupabaseLegacyStoragePublicUrl } from "@/lib/supabase/rewrite-storage-public-url";
 import { scopedSchoolIds, type SchoolScope } from "@/lib/school-scope-rules";
 import { RIVAL_MIN_SHARED, computeArena, computePerformance, computePhysical, computeTraining, pickRivals, topSlots, totalHours, type RetroAttendance, type RetroPhysicalEntry } from "./compute";
 import { RETRO_YEAR } from "./config";
@@ -89,7 +90,11 @@ export async function loadStudentRetrospective(db: SupabaseClient, studentId: st
   const gradeRow = grades.data?.[0];
   const gradeInfo = gradeRow ? (await db.from("GraduationGrade").select("name, colors").eq("id", gradeRow.gradeId).maybeSingle()).data : null;
 
-  const arena = computeArena((matches.data ?? []).map((m) => ({ mode: m.mode as string, won: Boolean(m.won), opponentId: (m.opponentStudentId as string | null) ?? null })));
+  const fights = (matches.data ?? []).map((m) => ({ mode: m.mode as string, won: Boolean(m.won), opponentId: (m.opponentStudentId as string | null) ?? null }));
+  const opponents = await inChunks([...new Set(fights.flatMap((m) => (m.opponentId ? [m.opponentId] : [])))], async (c) =>
+    ((await db.from("Student").select("id, User!Student_userId_fkey(role)").in("id", c)).data ?? []) as unknown as { id: string; User: { role: string } | null }[]);
+  const studentsOnly = new Set(opponents.filter((o) => o.User?.role === "ALUNO").map((o) => o.id));
+  const arena = computeArena(fights, (id) => studentsOnly.has(id));
   let rivalName: string | null = null;
   if (arena?.rivalId) {
     const { data } = await db.from("Student").select("User!Student_userId_fkey(name), StudentProfile(nickname)").eq("id", arena.rivalId).maybeSingle();
@@ -97,11 +102,7 @@ export async function loadStudentRetrospective(db: SupabaseClient, studentId: st
     rivalName = shownName(one(x?.StudentProfile)?.nickname, x?.User?.name) || null;
   }
 
-  let look: RetroStudent["look"] = null;
-  if (avatar.persisted) {
-    const [traits, g] = await Promise.all([loadFighterTraits(studentId), loadFighterGrade(studentId)]);
-    look = buildFighterLook(avatar, traits.map((t) => t.code), g.colors, { legend: isLegend(studentId) });
-  }
+  const look = avatar.persisted ? await loadLook(studentId, avatar) : null;
 
   const s = student.data as unknown as { primaryModality: string | null; User: { name: string | null } | null; StudentProfile: One<{ dateOfBirth: string | null }> };
   const age = calculateAge(one(s.StudentProfile)?.dateOfBirth);
@@ -132,7 +133,13 @@ function isKid(primaryModality: string | null, age: number | null): boolean {
   return KIDS.test(primaryModality ?? "") || (age != null && age <= FIGHTER_CARD_KIDS_MAX_AGE);
 }
 
-/** Os colegas com quem mais treinou, só pelo primeiro nome ou alcunha. KIDS só com KIDS, adultos só com adultos. */
+/** O boneco do aluno; quem ainda não o criou tem o aspeto provisório que já aparece na Arena. */
+async function loadLook(studentId: string, known?: LoadedFighterAvatar) {
+  const [avatar, traits, grade] = await Promise.all([known ?? loadFighterAvatar(studentId), loadFighterTraits(studentId), loadFighterGrade(studentId)]);
+  return buildFighterLook(avatar, traits.map((t) => t.code), grade.colors, { legend: isLegend(studentId) });
+}
+
+/** Os colegas com quem mais treinou (só alunos: nem a equipa nem o perfil da escola), só pelo primeiro nome ou alcunha. KIDS só com KIDS, adultos só com adultos. */
 async function loadRivals(db: SupabaseClient, studentId: string, mine: { lessonId: string; date: string }[], kids: boolean, r: { from: string; to: string }): Promise<RetroStudent["rivals"]> {
   const key = (lessonId: string, date: string) => `${lessonId}|${date.slice(0, 10)}`;
   const myKeys = new Set(mine.map((a) => key(a.lessonId, a.date)));
@@ -148,24 +155,26 @@ async function loadRivals(db: SupabaseClient, studentId: string, mine: { lessonI
   const together = perStudent((await read("lessonId", [...new Set(mine.map((a) => a.lessonId))])).filter((x) => x.studentId !== studentId && myKeys.has(key(x.lessonId, x.occurrenceDate))));
   const ids = [...together].filter(([, k]) => k.size >= RIVAL_MIN_SHARED).map(([id]) => id);
   if (ids.length === 0) return [];
-  type Person = { id: string; primaryModality: string | null; User: { name: string | null } | null; StudentProfile: One<{ nickname: string | null; dateOfBirth: string | null }> };
+  type Person = { id: string; primaryModality: string | null; User: { name: string | null; role: string; avatarUrl: string | null } | null; StudentProfile: One<{ nickname: string | null; dateOfBirth: string | null }> };
   const [totals, people] = await Promise.all([
     read("studentId", ids).then(perStudent),
     inChunks(ids, async (c) => {
-      const { data, error } = await db.from("Student").select("id, primaryModality, User!Student_userId_fkey(name), StudentProfile(nickname, dateOfBirth)").in("id", c);
+      const { data, error } = await db.from("Student").select("id, primaryModality, User!Student_userId_fkey(name, role, avatarUrl), StudentProfile(nickname, dateOfBirth)").in("id", c);
       if (error) throw new Error(error.message);
       return (data ?? []) as unknown as Person[];
     }),
   ]);
   const shortName = (p: Person) => shownName(one(p.StudentProfile)?.nickname, p.User?.name);
-  const byId = new Map(people.filter((p) => shortName(p) && isKid(p.primaryModality, calculateAge(one(p.StudentProfile)?.dateOfBirth)) === kids).map((p) => [p.id, p]));
+  const byId = new Map(people.filter((p) => p.User?.role === "ALUNO" && shortName(p) && isKid(p.primaryModality, calculateAge(one(p.StudentProfile)?.dateOfBirth)) === kids).map((p) => [p.id, p]));
   const picked = pickRivals(myKeys.size, [...byId.keys()].map((id) => ({ id, shared: together.get(id)!.size, total: totals.get(id)?.size ?? 0 })));
   const names = picked.map((x) => shortName(byId.get(x.id)!));
   // Dois rivais com o mesmo nome: junta-se a inicial do apelido.
   const same = names.length === 2 && names[0].toLowerCase() === names[1].toLowerCase();
+  const looks = await Promise.all(picked.map((x) => loadLook(x.id)));
   return picked.map((x, i) => {
-    const last = (byId.get(x.id)!.User?.name ?? "").trim().split(/\s+/).slice(1).pop();
-    return { name: same && last ? `${names[i]} ${last[0]}.` : names[i], shared: x.shared };
+    const user = byId.get(x.id)!.User;
+    const last = (user?.name ?? "").trim().split(/\s+/).slice(1).pop();
+    return { name: same && last ? `${names[i]} ${last[0]}.` : names[i], shared: x.shared, photo: user?.avatarUrl ? rewriteSupabaseLegacyStoragePublicUrl(user.avatarUrl) ?? user.avatarUrl : null, look: looks[i] };
   });
 }
 
