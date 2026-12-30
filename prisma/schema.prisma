@@ -184,6 +184,24 @@ model Student {
   /// Quando a recompensa de indicação foi atribuída ao indicador — guarda de idempotência.
   referralRewardGrantedAt   DateTime?
   referralCredits           ReferralCredit[]
+  statusHistory             StudentStatusHistory[]
+}
+
+/// Histórico de mudanças de estado (gravado por trigger no Student).
+model StudentStatusHistory {
+  id              String         @id @default(dbgenerated("(gen_random_uuid())::text"))
+  studentId       String
+  student         Student        @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  schoolId        String?
+  fromStatus      StudentStatus?
+  toStatus        StudentStatus
+  changedAt       DateTime       @default(now()) @db.Timestamptz(6)
+  source          String         @default("SISTEMA")
+  changedByUserId String?
+  note            String?
+
+  @@index([studentId, changedAt(sort: Desc)])
+  @@index([schoolId, changedAt(sort: Desc)])
 }
 
 /// Créditos de indicação por atribuir/atribuídos na mensalidade presencial do indicador.
