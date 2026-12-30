@@ -27,10 +27,15 @@ export function buildPaymentReceiptMessage(studentFirstName: string, whatLabel: 
   return `Olá ${name}! 👋 Aqui é da Kingdom Fight School. Confirmamos a receção do teu pagamento: ${whatLabel} — ${amountLabel} (${methodLabel}). Obrigado! 🥋`;
 }
 
+/** Frase com a referência do aluno (KFS-0143) para o descritivo da transferência; vazia se ainda não tiver código. */
+function transferReferenceHint(paymentRef: string | null | undefined): string {
+  return paymentRef ? ` Se pagares por transferência, escreve ${paymentRef} no descritivo.` : "";
+}
+
 /** Mensagem padrão de lembrete de mensalidade em atraso. */
-export function buildPaymentOverdueMessage(studentFirstName: string): string {
+export function buildPaymentOverdueMessage(studentFirstName: string, paymentRef?: string | null): string {
   const name = studentFirstName.trim() || "tudo bem";
-  return `Olá ${name}! 👋 Aqui é da Kingdom Fight School. Notamos que a tua mensalidade está em atraso — passa na secretaria ou regulariza o pagamento para manteres o acesso às aulas e à plataforma. Qualquer dúvida, é só responder por aqui. Obrigado! 🥋`;
+  return `Olá ${name}! 👋 Aqui é da Kingdom Fight School. Notamos que a tua mensalidade está em atraso — passa na secretaria ou regulariza o pagamento para manteres o acesso às aulas e à plataforma.${transferReferenceHint(paymentRef)} Qualquer dúvida, é só responder por aqui. Obrigado! 🥋`;
 }
 
 /** Mensagem para lembrar documentos de adesão pendentes (comprovativo/contrato/termo), com link direto para assinar. */
@@ -73,9 +78,9 @@ export function buildTrialFollowUpMessage(name: string, modalityLabel: string, p
 }
 
 /** Seguro desportivo e/ou matrícula por pagar (`whatLabel`: ex. «o seguro desportivo de 2026 (25 €)»). */
-export function buildFeesOverdueMessage(studentFirstName: string, whatLabel: string): string {
+export function buildFeesOverdueMessage(studentFirstName: string, whatLabel: string, paymentRef?: string | null): string {
   const name = studentFirstName.trim() || "tudo bem";
-  return `Olá ${name}! 👋 Aqui é da Kingdom Fight School. Reparámos que ${whatLabel} ainda está por pagar. O seguro é obrigatório para treinar — podes regularizar na secretaria. Se já pagaste, ignora esta mensagem. Obrigado! 🥋`;
+  return `Olá ${name}! 👋 Aqui é da Kingdom Fight School. Reparámos que ${whatLabel} ainda está por pagar. O seguro é obrigatório para treinar — podes regularizar na secretaria.${transferReferenceHint(paymentRef)} Se já pagaste, ignora esta mensagem. Obrigado! 🥋`;
 }
 
 /** Encomenda da loja por pagar: dados para transferência e referência. */
@@ -119,9 +124,9 @@ export function buildPauseCheckInMessage(studentFirstName: string): string {
 }
 
 /** Lembrete simpático antes do prazo da mensalidade (dia de pagamento do aluno). */
-export function buildDueSoonMessage(studentFirstName: string, dueLabel: string): string {
+export function buildDueSoonMessage(studentFirstName: string, dueLabel: string, paymentRef?: string | null): string {
   const name = studentFirstName.trim() || "tudo bem";
-  return `Olá ${name}! 👋 Aqui é da Kingdom Fight School. Só para lembrar que a mensalidade deste mês vence ${dueLabel}. Se já pagaste, ignora esta mensagem. Obrigado! 🥋`;
+  return `Olá ${name}! 👋 Aqui é da Kingdom Fight School. Só para lembrar que a mensalidade deste mês vence ${dueLabel}.${transferReferenceHint(paymentRef)} Se já pagaste, ignora esta mensagem. Obrigado! 🥋`;
 }
 
 /** Kingdom Week: aviso quando o aluno chega à última aula do mês (ou já a esgotou). */

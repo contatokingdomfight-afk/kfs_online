@@ -48,6 +48,11 @@ describe("buildFarewellMessage", () => {
 });
 
 describe("buildPaymentOverdueMessage", () => {
+  it("inclui a referência KFS só quando o aluno tem código", () => {
+    expect(buildPaymentOverdueMessage("Ana", "KFS-0143")).toContain("escreve KFS-0143 no descritivo");
+    expect(buildPaymentOverdueMessage("Ana", null)).not.toContain("descritivo");
+  });
+
   it("includes the student's first name", () => {
     expect(buildPaymentOverdueMessage("Ana")).toContain("Olá Ana!");
   });
