@@ -32,6 +32,7 @@ const ORDERED_PATH_RULES: readonly Rule[] = [
   { prefix: "/admin/experimentais", read: "admin:comercial:read", write: "admin:comercial:write" },
   { prefix: "/admin/leads", read: "admin:comercial:read", write: "admin:comercial:write" },
   { prefix: "/admin/escolas", read: "admin:escolas:read", write: "admin:escolas:write" },
+  { prefix: "/admin/retrospetiva", read: "admin:alunos:read", write: "admin:alunos:write" },
   { prefix: "/admin/alunos", read: "admin:alunos:read", write: "admin:alunos:write" },
   { prefix: "/admin/documentos-adesao", read: "admin:alunos:read", write: "admin:alunos:write" },
   { prefix: "/admin/familias", read: "admin:alunos:read", write: "admin:alunos:write" },

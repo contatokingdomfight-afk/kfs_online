@@ -40,6 +40,7 @@ import { getMembershipDocumentsStatus } from "@/lib/membership-documents-status"
 import { PendingAdesaoCard } from "./PendingAdesaoCard";
 import { TrainingLoadAlert } from "./TrainingLoadAlert";
 import { HomeExamStatus } from "./HomeExamStatus";
+import { HomeRetroCard } from "./HomeRetroCard";
 import { HomeNextAction } from "./HomeNextAction";
 import { PendingAdesaoClickGuard } from "./PendingAdesaoClickGuard";
 
@@ -348,6 +349,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </h1>
         <p className="cap-first" style={{ margin: "2px 0 0", fontSize: 14, color: "var(--text-secondary)" }}>{todayLabel}</p>
       </header>
+      {studentId && (
+        <Suspense fallback={null}>
+          <HomeRetroCard studentId={studentId} locale={locale as "pt" | "en"} />
+        </Suspense>
+      )}
       {studentId && hasPlan && (
         <Suspense fallback={null}>
           <HomeExamStatus studentId={studentId} />

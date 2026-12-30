@@ -1,0 +1,32 @@
+.page{display:flex;flex-direction:column;gap:18px;min-width:0;padding-bottom:96px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.top h1{margin:0;font-size:clamp(22px,5vw,26px);font-weight:800}
+.grid{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.tile{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;min-width:0}
+.tile h2{margin:0 0 8px;font-size:15px;font-weight:600}
+.tile small{display:block;font-size:14px;color:var(--text-secondary)}
+.big{margin:0;font-family:var(--font-retro),Impact,sans-serif;font-size:44px;line-height:1.15}
+.hero{position:relative;overflow:hidden;min-height:200px;border:0;color:#fff;background:radial-gradient(280px 220px at 84% 60%,#e01a27,transparent 78%),#1b1b1f}
+.hero small{color:#fff;max-width:20ch}
+.hero .big{font-size:60px;width:max-content;background:linear-gradient(172deg,#fff 12%,#c3c7cd 34%,#80858d 50%,#f5f6f7 56%,#a9adb4 76%,#6b7078 96%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #6d0a12)}
+.hero img{position:absolute;right:10px;bottom:12px;width:92px;height:auto}
+.list{margin:0}
+.list>div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;font-size:15px}
+.list>div+div{border-top:1px solid var(--border)}
+.list dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+.bars{display:flex;align-items:flex-end;gap:8px;height:170px}
+.bar{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;text-align:center;font-size:13px}
+.bar b{font-variant-numeric:tabular-nums}
+.bar i{display:block;margin:4px 0 6px;background:var(--text-secondary);opacity:.55;min-height:3px;border-radius:3px 3px 0 0}
+.bar.best i{background:var(--primary);opacity:1}
+.private{background:transparent}
+.people{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;list-style:none;margin:12px 0 0;padding:0}
+.people a{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:46px;padding:8px 14px;border:1px solid var(--border);border-radius:10px;color:var(--text-primary);text-decoration:none;font-size:15px}
+.people a:hover{border-color:var(--primary)}
+.people span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.people span:last-child{color:var(--text-secondary);font-size:14px;white-space:nowrap}
+@media (min-width:900px){
+  .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .wide{grid-column:span 2}
+  .hero img{width:172px;right:24px}
+}
