@@ -7,6 +7,8 @@
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "kfs-online" }],
   "kv_namespaces": [{ "binding": "NEXT_INC_CACHE_KV", "id": "73f31954dab74bda96131b981ba63faa" }],
+  // Redimensiona /_next/image (cloudflare/images.ts guarda o resultado). Grátis até 5000 versões por mês.
+  "images": { "binding": "IMAGES" },
   "observability": { "enabled": true },
   // Sem sourcemaps: passaram o limite de 60 MiB da Cloudflare e a publicação falhava (2026-12-28).
   "upload_source_maps": false,

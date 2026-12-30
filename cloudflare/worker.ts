@@ -5,6 +5,7 @@
  */
 // @ts-expect-error — gerado por `opennextjs-cloudflare build`
 import { default as handler } from "../.open-next/worker.js";
+import { isImageRequest, serveImage } from "./images";
 
 type Env = { CRON_SECRET?: string; NEXT_PUBLIC_SITE_URL?: string };
 type Ctx = { waitUntil(p: Promise<unknown>): void };
@@ -22,7 +23,11 @@ const CRON_ROUTES: Record<string, string[]> = {
 };
 
 export default {
-  fetch: handler.fetch,
+  async fetch(request: Request, env: Env, ctx: Ctx): Promise<Response> {
+    if (!isImageRequest(request)) return handler.fetch(request, env, ctx);
+    const edgeCache = (caches as unknown as { default: Parameters<typeof serveImage>[2] }).default;
+    return serveImage(request, ctx, edgeCache, () => handler.fetch(request, env, ctx));
+  },
 
   async scheduled(event: { cron: string }, env: Env, ctx: Ctx) {
     const origin = env.NEXT_PUBLIC_SITE_URL ?? "https://www.kingdomfight.com";
