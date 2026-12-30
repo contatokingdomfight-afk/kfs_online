@@ -10,7 +10,7 @@ import { getLocaleFromCookies } from "@/lib/theme-locale-server";
 export const dynamic = "force-dynamic";
 export const metadata = { title: `Retrospetiva ${RETRO_YEAR}` };
 
-/** A retrospetiva do próprio aluno. Por agora só para quem também é administrador (`canSeeOwnRetro`). */
+/** A retrospetiva do próprio aluno. Quem a pode abrir: `canSeeOwnRetro`. */
 export default async function DashboardRetrospetivaPage() {
   if (!canSeeOwnRetro((await getCurrentDbUser())?.role)) notFound();
   const studentId = await getCurrentStudentId();
