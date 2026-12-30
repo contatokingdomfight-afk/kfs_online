@@ -3,7 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { DEMO_SCHOOL_ID } from "@/lib/demo";
 import { getCriterionToCategory, getCriterionToDimensionCode } from "@/lib/evaluation-config";
-import { calculateAge } from "@/lib/fighter-card-age";
+import { FIGHTER_CARD_KIDS_MAX_AGE, calculateAge } from "@/lib/fighter-card-age";
 import { loadFighterAvatar, loadFighterGrade, loadFighterTraits } from "@/lib/fighter/fighter.server";
 import { isLegend } from "@/lib/fighter/arena/config";
 import { buildFighterLook } from "@/lib/fighter/look";
@@ -13,7 +13,7 @@ import { lisbonMonthBoundsIso, todayYmdLisbon } from "@/lib/lisbon-payment-dates
 import { loadAllEvaluationConfigs } from "@/lib/load-evaluation-config";
 import type { ModalityConfig } from "@/lib/performance-utils";
 import { scopedSchoolIds, type SchoolScope } from "@/lib/school-scope-rules";
-import { computeArena, computePerformance, computePhysical, computeTraining, topSlots, totalHours, type RetroAttendance, type RetroPhysicalEntry } from "./compute";
+import { RIVAL_MIN_SHARED, computeArena, computePerformance, computePhysical, computeTraining, pickRivals, topSlots, totalHours, type RetroAttendance, type RetroPhysicalEntry } from "./compute";
 import { RETRO_YEAR } from "./config";
 import type { RetroSchool, RetroStudent } from "./types";
 
@@ -54,15 +54,15 @@ export async function loadStudentRetrospective(db: SupabaseClient, studentId: st
   const r = yearRange(year);
   const [student, attendance] = await Promise.all([
     db.from("Student").select("id, primaryModality, User!Student_userId_fkey(name), StudentProfile(dateOfBirth)").eq("id", studentId).maybeSingle(),
-    db.from("Attendance").select("occurrenceDate, rpe, Lesson(modality, startTime, endTime)").eq("studentId", studentId).eq("status", "CONFIRMED").gte("occurrenceDate", r.from).lte("occurrenceDate", r.to).limit(1000),
+    db.from("Attendance").select("lessonId, occurrenceDate, rpe, Lesson(modality, startTime, endTime)").eq("studentId", studentId).eq("status", "CONFIRMED").gte("occurrenceDate", r.from).lte("occurrenceDate", r.to).limit(1000),
   ]);
   if (student.error) throw new Error(student.error.message);
   if (attendance.error) throw new Error(attendance.error.message);
   if (!student.data) return null;
 
-  const rows: RetroAttendance[] = ((attendance.data ?? []) as unknown as { occurrenceDate: string; rpe: number | string | null; Lesson: LessonEmbed }[])
+  const rows: (RetroAttendance & { lessonId: string })[] = ((attendance.data ?? []) as unknown as { lessonId: string; occurrenceDate: string; rpe: number | string | null; Lesson: LessonEmbed }[])
     .filter((a) => a.Lesson)
-    .map((a) => ({ date: a.occurrenceDate.slice(0, 10), rpe: a.rpe == null ? null : Number(a.rpe), ...a.Lesson! }));
+    .map((a) => ({ lessonId: a.lessonId, date: a.occurrenceDate.slice(0, 10), rpe: a.rpe == null ? null : Number(a.rpe), ...a.Lesson! }));
   const training = computeTraining(rows);
   if (!training) return null;
 
@@ -94,7 +94,7 @@ export async function loadStudentRetrospective(db: SupabaseClient, studentId: st
   if (arena?.rivalId) {
     const { data } = await db.from("Student").select("User!Student_userId_fkey(name), StudentProfile(nickname)").eq("id", arena.rivalId).maybeSingle();
     const x = data as unknown as { User: { name: string | null } | null; StudentProfile: One<{ nickname: string | null }> } | null;
-    rivalName = one(x?.StudentProfile)?.nickname?.trim() || firstName(x?.User?.name) || null;
+    rivalName = shownName(one(x?.StudentProfile)?.nickname, x?.User?.name) || null;
   }
 
   let look: RetroStudent["look"] = null;
@@ -105,11 +105,15 @@ export async function loadStudentRetrospective(db: SupabaseClient, studentId: st
 
   const s = student.data as unknown as { primaryModality: string | null; User: { name: string | null } | null; StudentProfile: One<{ dateOfBirth: string | null }> };
   const age = calculateAge(one(s.StudentProfile)?.dateOfBirth);
+  const kids = isKid(s.primaryModality, age);
+  const rivals = await loadRivals(db, studentId, rows, kids, r);
   const bestRank = Number(rank.data?.[0]?.rank ?? 0);
   return {
     year,
     firstName: firstName(s.User?.name) || "Atleta",
     training: { ...training, modalityName: nameOf(training.modality) },
+    rivals,
+    kids,
     performance: computePerformance(evals.map((e) => ({ date: lisbonYmd(e.created_at as string), modality: e.modality as string | null, scores: e.scores as Record<string, number> | null })), byModality),
     physical: computePhysical([
       ...(logs.data ?? []).map((l) => ({ id: l.exercise as string, date: String(l.performedOn).slice(0, 10), value: Number(l.value) })),
@@ -124,10 +128,56 @@ export async function loadStudentRetrospective(db: SupabaseClient, studentId: st
   };
 }
 
+function isKid(primaryModality: string | null, age: number | null): boolean {
+  return KIDS.test(primaryModality ?? "") || (age != null && age <= FIGHTER_CARD_KIDS_MAX_AGE);
+}
+
+/** Os colegas com quem mais treinou, só pelo primeiro nome ou alcunha. KIDS só com KIDS, adultos só com adultos. */
+async function loadRivals(db: SupabaseClient, studentId: string, mine: { lessonId: string; date: string }[], kids: boolean, r: { from: string; to: string }): Promise<RetroStudent["rivals"]> {
+  const key = (lessonId: string, date: string) => `${lessonId}|${date.slice(0, 10)}`;
+  const myKeys = new Set(mine.map((a) => key(a.lessonId, a.date)));
+  type Row = { studentId: string; lessonId: string; occurrenceDate: string };
+  const read = (column: "lessonId" | "studentId", ids: string[]) => inChunks(ids, (c) => fetchAllPages<Row>((a, b) =>
+    db.from("Attendance").select("id, studentId, lessonId, occurrenceDate").in(column, c).eq("status", "CONFIRMED").gte("occurrenceDate", r.from).lte("occurrenceDate", r.to).order("id").range(a, b) as never));
+  const perStudent = (rows: Row[]) => {
+    const m = new Map<string, Set<string>>();
+    for (const x of rows) m.set(x.studentId, (m.get(x.studentId) ?? new Set<string>()).add(key(x.lessonId, x.occurrenceDate)));
+    return m;
+  };
+
+  const together = perStudent((await read("lessonId", [...new Set(mine.map((a) => a.lessonId))])).filter((x) => x.studentId !== studentId && myKeys.has(key(x.lessonId, x.occurrenceDate))));
+  const ids = [...together].filter(([, k]) => k.size >= RIVAL_MIN_SHARED).map(([id]) => id);
+  if (ids.length === 0) return [];
+  type Person = { id: string; primaryModality: string | null; User: { name: string | null } | null; StudentProfile: One<{ nickname: string | null; dateOfBirth: string | null }> };
+  const [totals, people] = await Promise.all([
+    read("studentId", ids).then(perStudent),
+    inChunks(ids, async (c) => {
+      const { data, error } = await db.from("Student").select("id, primaryModality, User!Student_userId_fkey(name), StudentProfile(nickname, dateOfBirth)").in("id", c);
+      if (error) throw new Error(error.message);
+      return (data ?? []) as unknown as Person[];
+    }),
+  ]);
+  const shortName = (p: Person) => shownName(one(p.StudentProfile)?.nickname, p.User?.name);
+  const byId = new Map(people.filter((p) => shortName(p) && isKid(p.primaryModality, calculateAge(one(p.StudentProfile)?.dateOfBirth)) === kids).map((p) => [p.id, p]));
+  const picked = pickRivals(myKeys.size, [...byId.keys()].map((id) => ({ id, shared: together.get(id)!.size, total: totals.get(id)?.size ?? 0 })));
+  const names = picked.map((x) => shortName(byId.get(x.id)!));
+  // Dois rivais com o mesmo nome: junta-se a inicial do apelido.
+  const same = names.length === 2 && names[0].toLowerCase() === names[1].toLowerCase();
+  return picked.map((x, i) => {
+    const last = (byId.get(x.id)!.User?.name ?? "").trim().split(/\s+/).slice(1).pop();
+    return { name: same && last ? `${names[i]} ${last[0]}.` : names[i], shared: x.shared };
+  });
+}
+
 type One<T> = T | T[] | null;
 /** O PostgREST devolve objeto ou lista conforme a relação. */
 function one<T>(v: One<T> | undefined): T | null {
   return Array.isArray(v) ? v[0] ?? null : v ?? null;
+}
+/** Alcunha ou primeiro nome. Há quem escreva o nome completo na alcunha: aí mostra-se só o primeiro. */
+function shownName(nickname: string | null | undefined, name: string | null | undefined): string {
+  const nick = nickname?.trim() ?? "";
+  return nick && nick.length <= 14 ? nick : firstName(name);
 }
 function firstName(name: string | null | undefined): string {
   return (name ?? "").trim().split(/\s+/)[0] ?? "";

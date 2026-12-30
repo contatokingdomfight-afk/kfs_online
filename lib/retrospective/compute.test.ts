@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ModalityConfig } from "@/lib/performance-utils";
-import { computeArena, computePerformance, computePhysical, computeTraining, lessonMinutes, longestWeekStreak, topSlots, weekdayOf } from "./compute";
+import { computeArena, computePerformance, computePhysical, computeTraining, lessonMinutes, longestWeekStreak, pickRivals, topSlots, weekdayOf } from "./compute";
 
 const aula = (date: string, over = {}) => ({ date, modality: "MUAY_THAI", startTime: "19:00", endTime: "21:00", rpe: null as number | null, ...over });
 
@@ -30,6 +30,18 @@ describe("retrospetiva: treinos", () => {
 
   it("aula mais dura: a de maior cansaço, a primeira em caso de empate", () => {
     expect(computeTraining([aula("2026-11-03", { rpe: 8.5 }), aula("2026-11-04", { rpe: 9 }), aula("2026-11-05", { rpe: 9 })])?.hardest).toEqual({ date: "2026-11-04", rpe: 9 });
+  });
+});
+
+describe("retrospetiva: rivais", () => {
+  it("com números próximos ganha quem treina ao mesmo ritmo, não o mais assíduo da escola", () => {
+    const r = pickRivals(20, [{ id: "assiduo", shared: 18, total: 90 }, { id: "ritmo", shared: 16, total: 20 }, { id: "longe", shared: 9, total: 9 }]);
+    expect(r.map((x) => x.id)).toEqual(["assiduo", "ritmo"]);
+    expect(pickRivals(20, [{ id: "assiduo", shared: 18, total: 90 }, { id: "ritmo", shared: 16, total: 20 }], 1)[0].id).toBe("ritmo");
+  });
+  it("menos de 5 treinos juntos não conta", () => {
+    expect(pickRivals(20, [{ id: "a", shared: 4, total: 4 }])).toEqual([]);
+    expect(pickRivals(20, [{ id: "a", shared: 5, total: 9 }, { id: "b", shared: 4, total: 4 }])).toHaveLength(1);
   });
 });
 

@@ -5,6 +5,10 @@ export type RetroStudent = {
   year: number;
   firstName: string;
   training: RetroTraining & { modalityName: string };
+  /** Até dois colegas com quem mais treinou. */
+  rivals: { name: string; shared: number }[];
+  /** KIDS: o cartão fala de parceiros de treino, não de rivais. */
+  kids: boolean;
   performance: RetroPerformance | null;
   physical: RetroPhysical | null;
   /** Só quando o aluno já criou o avatar. */

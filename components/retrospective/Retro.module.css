@@ -19,6 +19,10 @@
 .rays::before{content:"";position:absolute;left:50%;top:36%;width:340cqw;height:340cqw;margin:-170cqw 0 0 -170cqw;background:repeating-conic-gradient(#c4141f 0 7deg,#6f0b13 7deg 15deg)}
 .rays::after{content:"";position:absolute;inset:0;background:radial-gradient(56cqw 36cqw at 50% 36%,rgba(10,10,12,.92) 30%,transparent),radial-gradient(circle at 50% 36%,transparent 0 24%,#0a0a0c 76%)}
 .ring{background:radial-gradient(62cqw 52cqw at 50% 40%,rgba(255,42,55,.7),transparent),linear-gradient(#0a0a0c 22%,transparent 44%,transparent 56%,#0a0a0c 74%),url(/retrospetiva/ringue.webp) 50% 0/cover}
+.duel{background:linear-gradient(158deg,transparent 55.9%,#f0f1f3 56.1% 56.6%,transparent 56.8%),linear-gradient(158deg,#0a0a0c 6%,#8d0d17 34%,#d01826 56.4%,#26282e 56.4%,#0a0a0c 88%)}
+.rival{padding:3cqw 0}
+.alone{margin-bottom:50cqw}
+.rival2{margin-top:23cqw;text-align:right}
 .stairs{background:radial-gradient(90cqw 80cqw at 100% 38%,#8d0d17,transparent 75%)}
 .steps{position:absolute;z-index:-1;inset:auto 0 0;height:124cqw;display:flex;align-items:flex-end}
 .steps i{flex:1;background:linear-gradient(#ff3440,#8d0d17 34%,#1a0406 88%);opacity:calc(.35 + var(--d) * .16);border-top:1.2cqw solid #f0f1f3;box-shadow:-2cqw 0 4cqw rgba(0,0,0,.55)}
@@ -91,6 +95,9 @@
 /* E o que nunca para enquanto o cartão está aberto. */
 .play .steel:not(.plain){background:linear-gradient(105deg,transparent 42%,#fff 50%,transparent 58%) 160% 0/260% 100% no-repeat,linear-gradient(172deg,#fff 12%,#c3c7cd 34%,#80858d 50%,#f5f6f7 56%,#a9adb4 76%,#6b7078 96%);-webkit-background-clip:text;background-clip:text}
 .play .slam{animation:slam .55s .1s cubic-bezier(.2,.9,.25,1) both,shine 3.4s 1.1s ease-in-out infinite}
+.play .rival{animation:fromLeft .6s .45s cubic-bezier(.2,.9,.25,1) both}
+.play .rival2{animation:fromRight .6s .85s cubic-bezier(.2,.9,.25,1) both}
+.play .duel{animation:crowd 1.6s ease-in-out infinite alternate}
 .play .logo{animation:obj .9s cubic-bezier(.2,.8,.2,1) both,float 2.4s .9s ease-in-out infinite alternate}
 .play .photo{animation:obj .9s cubic-bezier(.2,.8,.2,1) both,near 8s ease-out both}
 .play .fighter{animation:obj .7s cubic-bezier(.2,.8,.2,1) both}
@@ -104,6 +111,8 @@
 @keyframes card{from{opacity:0;transform:translateX(calc(var(--dir,1) * 22cqw)) scale(.94)}}
 @keyframes up{from{opacity:0;transform:translateY(9cqw)}}
 @keyframes row{from{opacity:0;transform:translateX(-10cqw)}}
+@keyframes fromLeft{from{opacity:0;transform:translateX(-60cqw)}}
+@keyframes fromRight{from{opacity:0;transform:translateX(60cqw)}}
 @keyframes slam{0%{opacity:0;transform:scale(2.3)}70%{opacity:1;transform:scale(.95)}}
 @keyframes shine{0%{background-position:160% 0,0 0}55%,100%{background-position:-60% 0,0 0}}
 @keyframes obj{from{opacity:0;transform:scale(.7) translateY(8cqw)}}

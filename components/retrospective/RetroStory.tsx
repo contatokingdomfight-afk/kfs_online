@@ -115,6 +115,24 @@ function buildCards(d: RetroStudent, locale: Locale, share: ReactNode, preview: 
     </> },
   ];
 
+  if (d.rivals.length > 0) {
+    const two = d.rivals.length > 1;
+    cards.push({ id: "rivais", body: <>
+      <div className={cx(s.layer, s.duel)} /><div className={cx(s.layer, s.beams)} />
+      <p className={cx(s.k, s.center, s.a)}>{T("Quem mais treinou ao teu lado", "Who trained by your side the most")}</p>
+      <p className={cx(s.head, s.center, s.a)} style={{ fontSize: "11.5cqw" }}>{d.kids ? (two ? T("Os teus parceiros de treino", "Your training partners") : T("O teu parceiro de treino", "Your training partner")) : two ? T("Os teus maiores rivais", "Your biggest rivals") : T("O teu maior rival", "Your biggest rival")}</p>
+      <div className={s.sp} />
+      {d.rivals.map((r, i) => (
+        <div key={i} className={cx(s.rival, i > 0 && s.rival2, !two && s.alone)}>
+          <Steel size={26}>{r.name}</Steel>
+          <p className={s.k}>{T(`${r.shared} treinos lado a lado`, `${r.shared} classes side by side`)}</p>
+        </div>
+      ))}
+      <div className={s.sp} />
+      <p className={cx(s.k, s.center, s.a, s.a3)}>{d.kids ? T(`Em ${d.year + 1} há mais!`, `More to come in ${d.year + 1}!`) : T(`Quem vai a mais treinos em ${d.year + 1}?`, `Who will train more in ${d.year + 1}?`)}</p>
+    </> });
+  }
+
   const p = d.performance;
   if (p) cards.push({ id: "performance", body: <>
     <div className={cx(s.layer, s.low)} />
@@ -185,7 +203,7 @@ function buildCards(d: RetroStudent, locale: Locale, share: ReactNode, preview: 
     <Steel size={76} center count={ar.wins}>{ar.wins}</Steel>
     <p className={cx(s.head, s.center, s.a, s.a2)} style={{ fontSize: "17cqw" }}>{ar.wins === 1 ? T("vitória", "win") : T("vitórias", "wins")}</p>
     <div className={s.sp} />
-    <Rows rows={[[T("Combates", "Fights"), String(ar.fights)], ar.challenges > 0 && [T("Desafios a colegas", "Challenges"), String(ar.challenges)], ar.rivalName ? [T("Rival do ano", "Rival of the year"), ar.rivalName] : null]} />
+    <Rows rows={[[T("Combates", "Fights"), String(ar.fights)], ar.challenges > 0 && [T("Desafios a colegas", "Challenges"), String(ar.challenges)], ar.rivalName ? [T("Rival na Arena", "Arena rival"), ar.rivalName] : null]} />
   </> });
 
   if (p) cards.push({ id: "foco", body: <>
