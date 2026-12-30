@@ -1,6 +1,7 @@
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { isShopOnlyUser } from "@/lib/auth/shop-only";
+import { DEMO_SCHOOL_ID, isTestEmail } from "@/lib/demo";
 
 /**
  * Sincroniza o utilizador do Supabase Auth com a tabela User (e cria Student se não existir).
@@ -131,7 +132,8 @@ export async function syncUser(supabaseUser: SupabaseUser) {
     const { error: studentError } = await supabase.from("Student").insert({
       id: newStudentId,
       userId,
-      schoolId: defaultSchool.id,
+      // Contas de teste ficam na Escola Demo: não aparecem nos alunos, ranking nem Financeiro reais.
+      schoolId: isTestEmail(supabaseUser.email) ? DEMO_SCHOOL_ID : defaultSchool.id,
       status: "ATIVO",
     });
 
