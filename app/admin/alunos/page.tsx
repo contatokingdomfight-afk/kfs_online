@@ -513,7 +513,7 @@ export default async function AdminAlunosPage({ searchParams }: { searchParams: 
                     )}
                     <span style={pill("var(--bg)", insColor)}>{INSURANCE_STATUS_LABEL[insStatus]}</span>
                     {registrationMode === "PRESENTIAL" && (
-                      <span title="Conta criada pela secretaria com senha inicial" style={pill("var(--surface)", "var(--text-secondary)")}>
+                      <span title="Conta criada pela secretaria com palavra-passe inicial" style={pill("var(--surface)", "var(--text-secondary)")}>
                         Presencial
                       </span>
                     )}

@@ -129,7 +129,7 @@ export default async function AdminFinanceiroMensalidadesPage({ searchParams }: 
     const first = it.name.split(/\s+/)[0] ?? "";
     const overdue = it.referenceMonth ? isTuitionOverdue(today, it.referenceMonth) : true;
     it.reminderUrl = it.phone
-      ? buildWhatsAppUrl(it.phone, overdue ? buildPaymentOverdueMessage(first) : buildDueSoonMessage(first, "no dia de pagamento"))
+      ? buildWhatsAppUrl(it.phone, overdue ? buildPaymentOverdueMessage(first, it.paymentRef) : buildDueSoonMessage(first, "no dia de pagamento", it.paymentRef))
       : null;
   }
   const order = { month: 0, older: 1, fees: 2, orders: 3 } as const;

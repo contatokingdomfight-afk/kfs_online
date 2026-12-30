@@ -26,7 +26,7 @@ export default async function AdminCoachesNovoPage() {
         Novo coach
       </h1>
       <p style={{ margin: "0 0 clamp(20px, 5vw, 24px) 0", fontSize: "clamp(14px, 3.5vw, 16px)", color: "var(--text-secondary)", lineHeight: 1.5 }}>
-        O coach receberá um email de convite para definir a senha e aceder à área de professor.
+        O coach receberá um email de convite para definir a palavra-passe e aceder à área de professor.
       </p>
       <NovoCoachForm />
     </div>

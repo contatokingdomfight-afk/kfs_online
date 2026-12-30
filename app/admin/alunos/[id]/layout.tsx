@@ -74,9 +74,9 @@ export default async function AdminAlunoLayout({ children, params }: Props) {
     ? buildWhatsAppUrl(
         phone,
         summary.tuition.lateTotal > 0
-          ? buildPaymentOverdueMessage(firstName)
+          ? buildPaymentOverdueMessage(firstName, paymentRef)
           : summary.fees.lateTotal > 0
-            ? buildFeesOverdueMessage(firstName, summary.fees.detail.replace(/ ·.*/, "").replace(/^seguro/, "o seguro desportivo").replace(/^matrícula/, "a matrícula").replace(" por pagar", "") + ` (${summary.fees.lateTotal.toFixed(0)} €)`)
+            ? buildFeesOverdueMessage(firstName, summary.fees.detail.replace(/ ·.*/, "").replace(/^seguro/, "o seguro desportivo").replace(/^matrícula/, "a matrícula").replace(" por pagar", "") + ` (${summary.fees.lateTotal.toFixed(0)} €)`, paymentRef)
             : summary.documents.missing.length
               ? buildDocumentsPendingMessage(firstName, `${getPublicOrigin()}/adesao`)
               : `Olá ${firstName}! 👋 Aqui é da Kingdom Fight School.`

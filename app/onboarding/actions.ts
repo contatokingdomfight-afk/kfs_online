@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentStudentId } from "@/lib/auth/get-current-student";
 import { invalidateStudentGateCache } from "@/lib/student-gate-cache";
+import { isTestEmail } from "@/lib/demo";
 
 export type CompleteOnboardingResult = { error?: string };
 
@@ -38,7 +39,9 @@ export async function completeOnboarding(formData: FormData): Promise<CompleteOn
 
   const supabase = await createClient();
 
-  if (schoolId) {
+  // Contas de teste ficam sempre na Escola Demo (ver isTestEmail).
+  const { data: authData } = await supabase.auth.getUser();
+  if (schoolId && !isTestEmail(authData.user?.email)) {
     // Só escolas abertas (não a Demo) e só antes de ter plano: depois disso a mudança é do admin.
     // Service role: o RLS de Student não deixa o aluno mudar a escola e falhava em silêncio (0 linhas, sem erro).
     const admin = createAdminClient();

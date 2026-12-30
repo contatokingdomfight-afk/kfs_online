@@ -26,6 +26,17 @@ export function isDemoEmail(email: string | null | undefined): boolean {
   return /^demo\.(aluno|professor)\d*@kingdomfight\.com$/.test(email.trim().toLowerCase());
 }
 
+/**
+ * Contas de teste (email @local.test ou com «+teste»): vão sempre para a Escola Demo, que o Admin Geral
+ * não conta em «Todas» nem entra no ranking, crons ou Financeiro das escolas reais. Ao contrário das
+ * contas demo, podem gravar (servem para testar fluxos).
+ */
+export function isTestEmail(email: string | null | undefined): boolean {
+  if (!email) return false;
+  const e = email.trim().toLowerCase();
+  return e.endsWith("@local.test") || /\+teste[^@]*@/.test(e);
+}
+
 export function parseDemoRole(value: string | null | undefined): DemoRole | null {
   return value === "aluno" || value === "professor" ? value : null;
 }

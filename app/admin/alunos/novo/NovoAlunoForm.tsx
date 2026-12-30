@@ -134,7 +134,7 @@ export function NovoAlunoForm() {
           style={{ fontSize: 14 }}
           onClick={() => setMode("presencial")}
         >
-          Cadastro presencial
+          Registo presencial
         </button>
         <button
           type="button"
@@ -153,7 +153,7 @@ export function NovoAlunoForm() {
       ) : mode === "invite" ? (
         <form action={inviteAction} className="card" style={cardStyle}>
           <p style={{ margin: 0, fontSize: 14, color: "var(--text-secondary)", lineHeight: 1.5 }}>
-            Envia um email ao aluno para definir a senha. Podes ignorar o convite e gerir só o financeiro no admin.
+            Envia um email ao aluno para definir a palavra-passe. Podes ignorar o convite e gerir só o financeiro no admin.
           </p>
           <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             <span style={labelStyle}>Email *</span>
@@ -238,7 +238,7 @@ export function NovoAlunoForm() {
             </label>
           )}
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <span style={labelStyle}>Senha inicial</span>
+            <span style={labelStyle}>Palavra-passe inicial</span>
             <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, cursor: "pointer" }}>
               <input
                 type="checkbox"
@@ -247,7 +247,7 @@ export function NovoAlunoForm() {
                 onChange={(e) => setAutoPassword(e.target.checked)}
                 value="true"
               />
-              Gerar senha automaticamente
+              Gerar palavra-passe automaticamente
             </label>
             {!autoPassword && (
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -263,7 +263,7 @@ export function NovoAlunoForm() {
                   autoComplete="new-password"
                 />
                 <button type="button" className="btn btn-secondary" onClick={handleGeneratePassword}>
-                  Sugerir senha
+                  Sugerir palavra-passe
                 </button>
               </div>
             )}

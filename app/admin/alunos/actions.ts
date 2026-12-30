@@ -17,6 +17,7 @@ import {
   getFamilyContext,
 } from "@/lib/family-group";
 import { cancelAutoPayOnSchoolChange } from "@/lib/autopay/service";
+import { markStatusChangeByAdmin } from "@/lib/student-status-history";
 import { stripe } from "@/lib/stripe/server";
 import { createConfirmedAuthUser, generateInitialPassword } from "@/lib/admin-create-auth-user";
 import {
@@ -386,6 +387,7 @@ export async function updateStudent(
 
   const { error: studentError } = await supabase.from("Student").update(updates).eq("id", studentId);
   if (studentError) return { error: studentError.message };
+  if (newStatus) await markStatusChangeByAdmin(supabase, studentId, dbUser.id);
 
   if (becomingFamilyPlan) {
     const planResult = await assignFamilyPlanToStudent(supabase, studentId, "TITULAR");
@@ -592,6 +594,7 @@ export async function setStudentFullAccess(
     })
     .eq("id", studentId);
   if (error) return { error: error.message };
+  await markStatusChangeByAdmin(supabase, studentId, dbUser.id);
 
   revalidatePath("/admin/alunos");
   revalidatePath(`/admin/alunos/${studentId}`);

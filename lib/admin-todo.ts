@@ -30,6 +30,7 @@ import { KINGDOM_WEEK_MONTHLY_CAP } from "@/lib/drop-in-sessions-pricing";
 import { loadModalityReadiness } from "@/lib/graduation/load-modality-readiness";
 import { normalizeDueDay } from "@/lib/lisbon-payment-dates";
 import { DEMO_SCHOOL_ID } from "@/lib/demo";
+import { studentPaymentReference } from "@/lib/revolut/match";
 import { filterSchoolOrReal, filterSchools } from "@/lib/school-scope-rules";
 import { loadPausesByStudent, isPauseActiveOn, PAUSE_FOLLOW_UP_DAYS } from "@/lib/tuition-pause";
 import {
@@ -133,7 +134,7 @@ export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string |
   const today = calendarDateLisbon(new Date());
   const origin = getPublicOrigin();
 
-  let studentsQuery = supabase.from("Student").select("id, userId, schoolId, status, statusChangedAt, planId, createdAt, primaryModality, paymentDueDay");
+  let studentsQuery = supabase.from("Student").select("id, userId, schoolId, status, statusChangedAt, planId, createdAt, primaryModality, paymentDueDay, paymentCode");
   studentsQuery = filterSchoolOrReal(studentsQuery, schoolId);
   if (onlyStudentId) studentsQuery = studentsQuery.eq("id", onlyStudentId);
   const [{ data: rawStudents }, adminUserIds, done] = await Promise.all([studentsQuery, fetchAdminUserIdSet(supabase), loadDoneKeys(supabase)]);
@@ -157,6 +158,7 @@ export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string |
     const phone = phoneByStudent.get(studentId);
     return phone ? buildWhatsAppUrl(phone, message) : null;
   };
+  const refOf = (s: unknown) => studentPaymentReference((s as { paymentCode?: number | null }).paymentCode ?? null);
   const notDone = (it: AdminTodoItem) => !done.has(`${it.kind}|${it.key}`);
   const planNames = new Map<string, string>();
   const planMonthlyCap = new Map<string, number>();
@@ -461,7 +463,7 @@ export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string |
           { text: `${months.length} ${months.length === 1 ? "mês" : "meses"}` },
         ],
         urgency: l.total,
-        whatsappUrl: wa(s.id, buildPaymentOverdueMessage(firstName(nameOf(s)))),
+        whatsappUrl: wa(s.id, buildPaymentOverdueMessage(firstName(nameOf(s)), refOf(s))),
         href: `/admin/alunos/${s.id}`,
       };
     })
@@ -499,7 +501,7 @@ export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string |
         ],
         // Quem treinou nos últimos 30 dias vem primeiro; depois o valor.
         urgency: (trained ? 1_000_000 : 0) + f.total,
-        whatsappUrl: wa(s.id, buildFeesOverdueMessage(firstName(nameOf(s)), what)),
+        whatsappUrl: wa(s.id, buildFeesOverdueMessage(firstName(nameOf(s)), what, refOf(s))),
         href: `/admin/alunos/${s.id}/plano-seguro`,
       };
     })
@@ -781,7 +783,7 @@ export async function loadAdminTodo(supabase: SupabaseClient, schoolId: string |
           { text: `vence ${dueLabel}`, tone: d.daysLeft <= 1 ? ("amber" as const) : undefined },
         ],
         urgency: -d.daysLeft,
-        whatsappUrl: wa(s.id, buildDueSoonMessage(firstName(nameOf(s)), dueLabel)),
+        whatsappUrl: wa(s.id, buildDueSoonMessage(firstName(nameOf(s)), dueLabel, refOf(s))),
         href: `/admin/alunos/${s.id}`,
       };
     })

@@ -7,7 +7,7 @@ import { calculateAge } from "@/lib/fighter-card-age";
 import { ARENA_MODALITIES, arenaAgeGroup, isLegend, type ArenaModality } from "./config";
 import { arenaName, loadStudentsCore } from "./arena.server";
 import { createInAppNotification } from "@/lib/notifications/in-app";
-import { isReinosMonth } from "./reinos";
+import { isNoTournamentMonth, isReinosMonth } from "./reinos";
 
 /**
  * Torneio do mês da Arena (por pontos).
@@ -86,8 +86,8 @@ export function registrationMonth(now = new Date()): { y: number; m0: number; cl
   if (sp && t.d >= sp.regFrom && t.d <= sp.regTo) return { y: t.y, m0: t.m0, closesDay: sp.regTo, drawDay: drawDay(t.y, t.m0) };
   if (t.d < 25) return null;
   const next = t.m0 === 11 ? { y: t.y + 1, m0: 0 } : { y: t.y, m0: t.m0 + 1 };
-  // Meses dos Reinos não têm inscrição (quem joga, entra).
-  if (isReinosMonth(next.y, next.m0)) return null;
+  // Meses dos Reinos não têm inscrição (quem joga, entra); há meses sem torneio.
+  if (isReinosMonth(next.y, next.m0) || isNoTournamentMonth(next.y, next.m0)) return null;
   return { ...next, closesDay: lastDay(t.y, t.m0), drawDay: drawDay(next.y, next.m0) };
 }
 

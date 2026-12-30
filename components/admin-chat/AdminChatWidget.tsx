@@ -362,7 +362,7 @@ export function AdminChatWidget() {
             pushBot(
               `Aluno criado com sucesso!\nLogin: ${result.loginEmail}${passwordLine}${
                 result.synthetic ? "\n(email interno gerado para menor de idade)" : ""
-              }\n\nAnota a senha — não volta a aparecer.`,
+              }\n\nAnota a palavra-passe — não volta a aparecer.`,
               [{ label: "Ir para a ficha do aluno", value: `__nav__/admin/alunos/${result.studentId}` }],
               true
             );
